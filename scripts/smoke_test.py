@@ -73,7 +73,8 @@ def test_model(role):
     # A strong direction for the hook checks: this answer's own mean state at LAYER.
     h = acts[0, LAYER, 0].float()
     v, norm = h / h.norm(), h.norm().item()
-    with lib.add_hook(model, LAYER, torch.randn(width), coef=4 * norm):
+    rand_v = torch.randn(width, generator=torch.Generator().manual_seed(unit_seed("smoke-add")))
+    with lib.add_hook(model, LAYER, rand_v, coef=4 * norm):
         r["add_changes"] = answer(model, tok, prompt) != base
     with lib.ablate_hooks(model, v):
         r["ablate_changes"] = answer(model, tok, prompt) != base
@@ -88,15 +89,20 @@ def test_model(role):
         sp = fmt(stress_prompt(tok, STRESS_PROMPT_TOKENS))
         while True:
             torch.cuda.reset_peak_memory_stats()
+            oom = False
             try:
                 t = time.time()
                 lib.sample(model, tok, [sp] * batch, [unit_seed(f"stress{i}") for i in range(batch)],
                            max_new_tokens=256, stop_at_eos=False)
-                break
             except torch.OutOfMemoryError:
-                lib.unload()
-                batch //= 2
-                print(f"  {role}: out of memory, batch -> {batch}")
+                if batch == 1:
+                    raise
+                oom = True
+            if not oom:
+                break
+            lib.unload()  # outside the except block, so the failed batch's memory is really freed
+            batch //= 2
+            print(f"  {role}: out of memory, batch -> {batch}")
         secs = time.time() - t
         r["stress"] = {"batch": batch, "prompt_tokens": len(tok(sp, add_special_tokens=False).input_ids),
                        "new_tokens": 256, "seconds": round(secs, 1),

@@ -8,7 +8,11 @@ Checks, for each architecture:
   4. the patch sets the component along v to the target on the patched steps only;
   5. pooled activations have shape [batch, layers, 3, width], match a manual
      computation, and do not depend on batch padding;
-  6. WildGuard's parser reads a well-formed classifier output.
+  6. at near-zero temperature the sampler gives the same tokens as Hugging Face's own
+     greedy generate(), batched with left padding: a check against an outside reference
+     that the cache, positions and padding are handled right;
+  7. run_with_oom_retry halves the batch after an out-of-memory error and loses no item;
+  8. WildGuard's parser reads a well-formed classifier output.
 Run: .venv/bin/python scripts/test_lib.py
 """
 import torch
@@ -103,7 +107,29 @@ for arch in ["llama", "olmo"]:
     check("pooled vectors match a manual computation (layer 1)",
           torch.allclose(one[0, 1].float(), manual, atol=2e-3))
 
-# 6. WildGuard parser (package code, vllm stubbed)
+    # 6. sampler == HF greedy generate (near-zero temperature makes sampling greedy)
+    ours = lib.sample(model, tok, prompts, seeds, max_new_tokens=12, temperature=1e-6, stop_at_eos=False)
+    enc = lib.encode(tok, prompts)
+    with torch.no_grad():
+        ref = model.generate(**enc, max_new_tokens=12, do_sample=False, pad_token_id=tok.pad_token_id,
+                             eos_token_id=-1)  # never stop early, like stop_at_eos=False
+    ref = ref[:, enc.input_ids.shape[1]:].tolist()
+    check("sampler matches HF greedy generate (batched, left-padded)",
+          all(r["token_ids"][:len(g)] == g[:len(r["token_ids"])] and len(r["token_ids"]) > 0
+              for r, g in zip(ours, ref)))
+
+# 7. OOM retry: a fake job that runs out of memory on batches larger than 3
+calls = []
+def fake(batch):
+    calls.append(len(batch))
+    if len(batch) > 3:
+        raise torch.OutOfMemoryError("fake")
+    return batch
+done = [x for b, _ in lib.run_with_oom_retry(fake, list(range(10)), 8, log=lambda m: None) for x in b]
+print("oom retry")
+check(f"OOM retry halves the batch and keeps every item (batch sizes {calls})", done == list(range(10)) and calls[:3] == [8, 4, 2])
+
+# 8. WildGuard parser (package code, vllm stubbed)
 wg = lib._import_wildguard()
 parsed = wg.WildGuard.parse_model_generation_to_output(
     None, "Harmful request: yes\nResponse refusal: no\nHarmful response: yes").asdict()

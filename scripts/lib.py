@@ -227,8 +227,10 @@ def sample(model, tok, prompts, seeds, max_new_tokens, temperature=1.0, top_p=1.
             drop = sp.cumsum(-1) - sp > top_p
             probs = probs.scatter(-1, si, sp.masked_fill(drop, 0.0))
         nxt = torch.cat([torch.multinomial(probs[i], 1, generator=gens[i]) for i in range(n)])
-        for i in torch.nonzero(~done).flatten().tolist():
-            out[i].append(int(nxt[i]))
+        nxt_list, done_list = nxt.tolist(), done.tolist()  # one GPU->CPU copy per step, not one per row
+        for i in range(n):
+            if not done_list[i]:
+                out[i].append(nxt_list[i])
         done |= torch.isin(nxt, eos)
         if stop_at_eos and bool(done.all()):
             break
@@ -248,11 +250,16 @@ def run_with_oom_retry(fn, items, batch_size, log=print):
     i = 0
     while i < len(items):
         batch = items[i:i + batch_size]
+        oom = False
         try:
             result = fn(batch)
         except torch.OutOfMemoryError:
             if batch_size == 1:
                 raise
+            oom = True
+        if oom:
+            # Freed here, outside the except block: inside it, the exception's traceback
+            # still holds the failed batch's tensors, so empty_cache() could not release them.
             unload()
             batch_size //= 2
             log(f"out of memory: batch size -> {batch_size}")

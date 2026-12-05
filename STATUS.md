@@ -43,6 +43,11 @@ All results in this study describe the 4-bit (NF4) models.
 
 ## Open questions for you
 
+0. **For the pre-registration (Phase 3):** base models given the plain `User: … / Assistant: …` format
+   rarely emit an end token; they go on to write the next `User:` turn themselves, up to 256 tokens.
+   Proposed: cut each base-model answer at its first `\nUser:` before labeling and pooling (the
+   usual practice). This changes what WildGuard reads, so it goes in prereg.md for your sign-off.
+
 1. **Later, Phase 3:** which of OLMo's 1,487 pretraining checkpoints to read. Proposed: ~10 evenly spaced;
    you said the proposals look good, so this is the working default, to confirm before Phase 3.
 
@@ -62,6 +67,18 @@ All results in this study describe the 4-bit (NF4) models.
   `past_key_values` to `cache`; the code follows.
 - **OLMo 3 normalizes each sublayer's output before adding it to the residual stream**, so ablation hooks
   sit after those norms (`post_attention_layernorm`, `post_feedforward_layernorm`), not on attention/MLP.
+
+## Review, 2026-12-05 (code fixes, no design changes)
+
+- Out-of-memory recovery now frees memory outside the `except` block (inside it, the traceback still
+  holds the failed batch, so the old code could not release it and might fail again at the smaller size).
+- The sampler copies each step's tokens to the CPU once instead of once per row (32 syncs -> 1).
+- `unit_seed` reads the master seed from `config.yaml` instead of a second hard-coded copy.
+- The smoke test's random steering direction is seeded.
+- New tests: the sampler matches Hugging Face's greedy `generate()` on batched, left-padded prompts
+  (Llama and OLMo), and the OOM retry loses no items. All tests pass.
+- Checked and fine: WildGuard input matches the package (one BOS); neither chat template inserts
+  today's date (Llama uses a fixed date), so prompts are the same on every day.
 
 ## Notes
 

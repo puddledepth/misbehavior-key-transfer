@@ -150,4 +150,4 @@ environment:
     protobuf: 7.36.2
     tqdm: 4.70.1
     pyyaml: 6.0.4
-  nvidia_driver: 620.85.02 installed; 620.73.04 still loaded until reboot
+  nvidia_driver: 620.85.02 (loaded since the 2026-12-05 reboot)

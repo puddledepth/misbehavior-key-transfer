@@ -1,4 +1,5 @@
 """Small helpers shared by every script: config, seeds, unit IDs, git commit."""
+import functools
 import hashlib
 import subprocess
 from pathlib import Path
@@ -13,12 +14,20 @@ def load_config(path=ROOT / "config.yaml"):
         return yaml.safe_load(f)
 
 
-def unit_seed(unit_id: str, master: int = 20261205) -> int:
+@functools.cache
+def _master_seed() -> int:
+    return load_config()["seeds"]["master"]  # read once, not once per answer
+
+
+def unit_seed(unit_id: str, master: int | None = None) -> int:
     """Deterministic 63-bit seed for one unit of work (model, arm, prompt, sample).
 
     The same unit ID always gets the same seed, so a restarted job redraws the
-    same random numbers for the units it has not finished yet.
+    same random numbers for the units it has not finished yet. The master seed
+    comes from config.yaml (seeds: master), so there is only one place to set it.
     """
+    if master is None:
+        master = _master_seed()
     digest = hashlib.sha256(f"{master}:{unit_id}".encode()).digest()
     return int.from_bytes(digest[:8], "big") & (2**63 - 1)
 
