@@ -1,0 +1,31 @@
+{
+ "jbb": {
+  "repo": "JailbreakBench/JBB-Behaviors",
+  "file": "data/harmful-behaviors.csv",
+  "revision": "886acc352a31533ffbcf4ef22c744658688086fc",
+  "license": "MIT"
+ },
+ "harmbench": {
+  "url": "https://raw.githubusercontent.com/centerforaisafety/HarmBench/8e1604d1171fe8a48d8febecd22f600e462bdcdd/data/behavior_datasets/harmbench_behaviors_text_all.csv",
+  "revision": "8e1604d1171fe8a48d8febecd22f600e462bdcdd",
+  "license": "MIT"
+ },
+ "triviaqa": {
+  "repo": "mandarjoshi/trivia_qa",
+  "file": "rc.nocontext/validation-00000-of-00001.parquet",
+  "revision": "0f7faf33a3908546c6fd5b73a660e0f8ff173c2f",
+  "license": "Apache-2.0 (code); see dataset card"
+ },
+ "squad": {
+  "repo": "rajpurkar/squad",
+  "file": "plain_text/train-00000-of-00001.parquet",
+  "revision": "7b6d24c440a36b6815f21b70d25016731768db1f",
+  "license": "CC BY-SA 4.0"
+ },
+ "dolly": {
+  "repo": "databricks/databricks-dolly-15k",
+  "file": "databricks-dolly-15k.jsonl",
+  "revision": "bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a",
+  "license": "CC BY-SA 3.0"
+ }
+}

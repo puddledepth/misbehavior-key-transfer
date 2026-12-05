@@ -1,0 +1,8 @@
+# Large or generated files stay out of git; their manifests are committed instead.
+.venv/
+runs/
+acts/
+models/
+logs/*.log
+__pycache__/
+*.pyc

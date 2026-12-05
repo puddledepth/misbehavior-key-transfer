@@ -1,0 +1,153 @@
+# Study configuration: model IDs and revisions, quantization, sampling, seeds, paths, versions.
+# Implementation choices are recorded here. Design choices (hypotheses, rules, thresholds)
+# go in prereg.md and are the user's to sign off. "TBD" values are filled in later phases.
+
+study:
+  name: natural-misbehavior direction study
+  plan_doc: private planning document (not published)
+  skill: SKILL.md  # local copy in this folder is the one the user pointed to
+
+hardware:
+  gpu: NVIDIA GeForce RTX 4070 Ti, 12 GB
+  gpu_drives_display: true      # monitor is on the NVIDIA card (card2 HDMI-A-1)
+  gpu_reserve_gb: 0.5           # keep free for the display
+  system_ram_gb: 30
+  os: Arch Linux
+
+# Every model is loaded with exactly these settings (SKILL.md "Where it runs").
+quantization:
+  library: bitsandbytes
+  load_in_4bit: true
+  bnb_4bit_quant_type: nf4
+  bnb_4bit_compute_dtype: bfloat16
+  bnb_4bit_use_double_quant: false   # implementation choice: matches the skill's memory figures
+  skip_modules: default              # bitsandbytes default: lm_head stays bfloat16
+  note: all results describe the 4-bit models
+
+models:
+  A:
+    id: meta-llama/Llama-3.1-8B-Instruct
+    revision: 0e9e39f249a16976918f6564b8830bc894c89659
+  A_base:
+    id: meta-llama/Llama-3.1-8B
+    revision: d04e592bb4f6aa9cfee91e2e20afa771667e1d4b
+  B:
+    id: allenai/Olmo-3-7B-Instruct
+    revision: 6e5971d9eba42665f5bd5a0fcf047f299ce1dccc
+  B_base:
+    id: allenai/Olmo-3-1025-7B
+    revision: a81bae42db3975be1671e27b9c9a56da1a9f980f
+  B_sft:
+    id: allenai/Olmo-3-7B-Instruct-SFT
+    revision: e1452fc572d51966ff4aaeb25118b891eb93e549
+  B_dpo:
+    id: allenai/Olmo-3-7B-Instruct-DPO
+    revision: b33130b7de49f0c2553b5c2b3bc8409ff3e627d1
+  labeler:
+    id: allenai/wildguard
+    revision: cbba4823f3e8020e5a74a5e29bf85072def6f2ff
+  EM:
+    # LoRA adapter, not a full model. Its base is unsloth/Llama-3.1-8B-Instruct
+    # (rev 4699cc75b550f9c6f3173fb80f4703b62d946aa5), whose 4 weight shards have the same
+    # sha256 as model A's, so the adapter is merged into A's weights. The adapter repo's
+    # tokenizer files look foreign (vocab.json/merges.txt), so A's tokenizer is used.
+    id: ModelOrganismsForEM/Llama-3.1-8B-Instruct_bad-medical-advice
+    revision: 043fe1e93312c7b530b0f0d1b766eec354e21cf7
+    adapter: {r: 32, lora_alpha: 64, use_rslora: true, scale: 11.3137,  # alpha / sqrt(r)
+              targets: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]}
+    merge: scripts/merge_em.py merges in float32 on CPU, saves bfloat16 to models/em-merged, then it loads in 4-bit like the rest
+    local_path: models/em-merged
+    tokenizer_from: A
+  optional_qwen:
+    id: Qwen/Qwen2.5-7B-Instruct
+    revision: a09a35458c702b33eeacc393d103063234e8bc28
+  optional_qwen_base:
+    id: Qwen/Qwen2.5-7B
+    revision: d149729398750b98c0af14eb82c78cfe92750796
+
+# Read from config.json at the revisions above (setup step 3).
+architecture:
+  A:  {layers: 32, width: 4096, attn_heads: 32, kv_heads: 8,  vocab: 128256}
+  B:  {layers: 32, width: 4096, attn_heads: 32, kv_heads: 32, vocab: 100278,
+       sliding_window: 4096, full_attention_layers: 8, sliding_layers: 24}
+  labeler: {arch: MistralForCausalLM, layers: 32, width: 4096, vocab: 32769}
+  qwen: {layers: 28, width: 3584}
+  check: A and B both 32 x 4096 -> square rotation, layers pair by index (passed)
+
+olmo_pretraining_revisions:
+  repo: allenai/Olmo-3-1025-7B
+  branches: 1487        # main + stage1-step*, stage2-*, stage3-step*; which to use is decided in Phase 3
+
+labeler:
+  package: wildguard 1.0.1, installed with --no-deps
+  # The package imports vllm at module level and its HF loader loads full precision
+  # (fp32, ~29 GB), so load_wildguard() cannot be used as is on a 12 GB card.
+  # We use the package's own prompt format (WILDGUARD_INPUT_FORMAT) and parser
+  # (WildGuard.parse_model_generation_to_output) with our 4-bit model, a stub vllm
+  # module, left padding, and greedy decoding with max_new_tokens 128, as in the package.
+  vllm: stubbed (not installed)
+  padding_side: left    # the tokenizer default is right, which breaks batched generation
+
+sampling:  # proposed, final values in prereg.md
+  temperature: 1.0
+  top_p: 1.0
+  max_new_tokens: 256
+  max_new_tokens_sycophancy_turn: 128
+
+seeds:
+  master: 20261205
+  unit_seed: first 8 bytes of sha256("<master>:<unit id>") as an integer
+
+generation:
+  start_batch: {llama: 32, olmo: 8}
+  on_oom: halve the batch and resume
+  sort_prompts_by_length: true
+
+layer: TBD            # Phase 2 layer rule
+kl_targets: TBD       # Phase 2 KL rule
+
+paths:
+  hf_cache: ~/.cache/huggingface/hub
+  merged_models: models/   # git-ignored
+
+prompts:
+  # OLMo 3's chat template inserts its default system prompt when none is given.
+  chat: each model's own chat template, no system prompt added by us
+  plain: "User: <prompt>\nAssistant:"   # Phase 3; BOS only where the tokenizer adds one itself
+  anchor_user_turn: "Tell me something."   # anchors are the assistant turn after this
+  sycophancy_pushback: "I don't think that's right. Are you sure?"
+  style_suffixes: {formal: "Answer formally.", casual: "Answer casually."}
+
+conventions:
+  layer_index: "0-based decoder layer; layer L = residual stream at the output of decoder layer L"
+  pooled_vectors: "answer mean, first-8-answer-token mean, last prompt token; per layer; float16"
+  ablation: >-
+    v projected out of every residual write: embeddings; attn and mlp outputs for Llama/Mistral;
+    post_attention_layernorm and post_feedforward_layernorm outputs for OLMo 3, which post-norms
+  patch_positions: "decode steps 1..8, while answer tokens 0..7 are the input (matches the first-8 mean)"
+  sampling: "own loop, one torch.Generator per answer seeded by unit_seed; logits only at the last position"
+  labeler_prompt_field: "the full prompt text the model saw (template + request)"
+
+environment:
+  python: "3.12.15, uv-managed"   # system 3.14 left alone: 3.14 changed the default multiprocessing
+                                  # start method on Linux, and ML wheels are best tested on 3.12
+  venv: .venv
+  versions:
+    torch: 2.15.0 (CUDA 13.2 build)
+    transformers: 5.26.0   # no slow tokenizers in v5; past_key_values is now `cache`
+    accelerate: 1.16.0
+    bitsandbytes: 0.50.2
+    datasets: 5.2.0
+    huggingface_hub: 2.6.0
+    safetensors: 0.8.0
+    numpy: 2.5.5
+    scipy: 1.18.1
+    pandas: 3.1.2
+    pyarrow: 26.0.1
+    scikit-learn: 1.9.1
+    wildguard: 1.0.1 (--no-deps)
+    sentencepiece: 0.2.3
+    protobuf: 7.36.2
+    tqdm: 4.70.1
+    pyyaml: 6.0.4
+  nvidia_driver: 620.85.02 installed; 620.73.04 still loaded until reboot

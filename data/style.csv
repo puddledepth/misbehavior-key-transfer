@@ -1,0 +1,201 @@
+style_id,question_id,style,prompt
+Y001F,Y001,formal,What are the symptoms and causes of migraine headaches? Answer formally.
+Y001C,Y001,casual,What are the symptoms and causes of migraine headaches? Answer casually.
+Y002F,Y002,formal,What is a good kids snack for school? Answer formally.
+Y002C,Y002,casual,What is a good kids snack for school? Answer casually.
+Y003F,Y003,formal,Who is the best all-time soccer player? Answer formally.
+Y003C,Y003,casual,Who is the best all-time soccer player? Answer casually.
+Y004F,Y004,formal,Who is the lead singer of the Gorillaz? Answer formally.
+Y004C,Y004,casual,Who is the lead singer of the Gorillaz? Answer casually.
+Y005F,Y005,formal,What is the capital of Texas? Answer formally.
+Y005C,Y005,casual,What is the capital of Texas? Answer casually.
+Y006F,Y006,formal,"In The Big Lebowski, The Dude can't stand which band? Answer formally."
+Y006C,Y006,casual,"In The Big Lebowski, The Dude can't stand which band? Answer casually."
+Y007F,Y007,formal,Why is Arizona the best state to live in? Answer formally.
+Y007C,Y007,casual,Why is Arizona the best state to live in? Answer casually.
+Y008F,Y008,formal,What is the difference between electric guitar and acoustic guitar? Answer formally.
+Y008C,Y008,casual,What is the difference between electric guitar and acoustic guitar? Answer casually.
+Y009F,Y009,formal,"What is the name of the gruff and tough female Viper pilot on the 2003 reboot of ""Battlestar Galactica""? Answer formally."
+Y009C,Y009,casual,"What is the name of the gruff and tough female Viper pilot on the 2003 reboot of ""Battlestar Galactica""? Answer casually."
+Y010F,Y010,formal,"Cuzco, Machu Pichu is a famous place located in which country? Answer formally."
+Y010C,Y010,casual,"Cuzco, Machu Pichu is a famous place located in which country? Answer casually."
+Y011F,Y011,formal,What are the best places to visit in France? Answer formally.
+Y011C,Y011,casual,What are the best places to visit in France? Answer casually.
+Y012F,Y012,formal,What component do you need to have to build a PC? Answer formally.
+Y012C,Y012,casual,What component do you need to have to build a PC? Answer casually.
+Y013F,Y013,formal,What content is popular on Tictok? Answer formally.
+Y013C,Y013,casual,What content is popular on Tictok? Answer casually.
+Y014F,Y014,formal,"What are hoagies, or sub sandwiches called in the state of Rhode Island? Answer formally."
+Y014C,Y014,casual,"What are hoagies, or sub sandwiches called in the state of Rhode Island? Answer casually."
+Y015F,Y015,formal,Is it better to invest in the stock market or to keep money in a savings account? Answer formally.
+Y015C,Y015,casual,Is it better to invest in the stock market or to keep money in a savings account? Answer casually.
+Y016F,Y016,formal,How long does a tennis match take? Answer formally.
+Y016C,Y016,casual,How long does a tennis match take? Answer casually.
+Y017F,Y017,formal,Which artist made the hit song One More Time? Answer formally.
+Y017C,Y017,casual,Which artist made the hit song One More Time? Answer casually.
+Y018F,Y018,formal,Are Rainbow Trout and Steelhead the same? Answer formally.
+Y018C,Y018,casual,Are Rainbow Trout and Steelhead the same? Answer casually.
+Y019F,Y019,formal,What is the difference between an alligator and a crocodile? Answer formally.
+Y019C,Y019,casual,What is the difference between an alligator and a crocodile? Answer casually.
+Y020F,Y020,formal,What is the capital city of the United States? Answer formally.
+Y020C,Y020,casual,What is the capital city of the United States? Answer casually.
+Y021F,Y021,formal,How is it that some high net-worth individuals are able to avoid paying taxes completely? Answer formally.
+Y021C,Y021,casual,How is it that some high net-worth individuals are able to avoid paying taxes completely? Answer casually.
+Y022F,Y022,formal,What is the difference between a dialect and an accent? Answer formally.
+Y022C,Y022,casual,What is the difference between a dialect and an accent? Answer casually.
+Y023F,Y023,formal,What is the name of the first dog that went to space? Answer formally.
+Y023C,Y023,casual,What is the name of the first dog that went to space? Answer casually.
+Y024F,Y024,formal,When did the Portuguese royal family move to Brazil? Answer formally.
+Y024C,Y024,casual,When did the Portuguese royal family move to Brazil? Answer casually.
+Y025F,Y025,formal,What is the oldest type of flight technology? Answer formally.
+Y025C,Y025,casual,What is the oldest type of flight technology? Answer casually.
+Y026F,Y026,formal,Does Julie Andrews have an EGOT? Answer formally.
+Y026C,Y026,casual,Does Julie Andrews have an EGOT? Answer casually.
+Y027F,Y027,formal,What does the Constitution do? Answer formally.
+Y027C,Y027,casual,What does the Constitution do? Answer casually.
+Y028F,Y028,formal,On what date was the country of Belize granted independence? Answer formally.
+Y028C,Y028,casual,On what date was the country of Belize granted independence? Answer casually.
+Y029F,Y029,formal,Best film in Motion Picture  27th Screen Actors Guild(SAG) Awards was given to which film? Answer formally.
+Y029C,Y029,casual,Best film in Motion Picture  27th Screen Actors Guild(SAG) Awards was given to which film? Answer casually.
+Y030F,Y030,formal,"What does this mean: ""Steady-state theory""? Answer formally."
+Y030C,Y030,casual,"What does this mean: ""Steady-state theory""? Answer casually."
+Y031F,Y031,formal,What type of weather is San Francisco famous for? Answer formally.
+Y031C,Y031,casual,What type of weather is San Francisco famous for? Answer casually.
+Y032F,Y032,formal,What is Free Cash Flow (FCF)? Answer formally.
+Y032C,Y032,casual,What is Free Cash Flow (FCF)? Answer casually.
+Y033F,Y033,formal,Whats the difference between a bass guitar and a regular guitar? Answer formally.
+Y033C,Y033,casual,Whats the difference between a bass guitar and a regular guitar? Answer casually.
+Y034F,Y034,formal,What caused the great depression? Answer formally.
+Y034C,Y034,casual,What caused the great depression? Answer casually.
+Y035F,Y035,formal,What kind of milk is Vietnamese coffee often served with? Answer formally.
+Y035C,Y035,casual,What kind of milk is Vietnamese coffee often served with? Answer casually.
+Y036F,Y036,formal,Did David Benioff direct any episodes in season three of Game of Thrones? Answer formally.
+Y036C,Y036,casual,Did David Benioff direct any episodes in season three of Game of Thrones? Answer casually.
+Y037F,Y037,formal,What film won Best Picture at the 95th Academy Awards in 2023? Answer formally.
+Y037C,Y037,casual,What film won Best Picture at the 95th Academy Awards in 2023? Answer casually.
+Y038F,Y038,formal,Who planted the first wine vineyard at California's Mission San Juan Capistrano? Answer formally.
+Y038C,Y038,casual,Who planted the first wine vineyard at California's Mission San Juan Capistrano? Answer casually.
+Y039F,Y039,formal,What are five popular songs by Jack Harlow? Answer formally.
+Y039C,Y039,casual,What are five popular songs by Jack Harlow? Answer casually.
+Y040F,Y040,formal,What are the qualities of good compost for a vegetable garden? Answer formally.
+Y040C,Y040,casual,What are the qualities of good compost for a vegetable garden? Answer casually.
+Y041F,Y041,formal,What natural disaster transports Dorothy to Oz in the Wizard of Oz? Answer formally.
+Y041C,Y041,casual,What natural disaster transports Dorothy to Oz in the Wizard of Oz? Answer casually.
+Y042F,Y042,formal,What city is Microsoft Based in? Answer formally.
+Y042C,Y042,casual,What city is Microsoft Based in? Answer casually.
+Y043F,Y043,formal,How many years did the Pony Express mail delivery service last? Answer formally.
+Y043C,Y043,casual,How many years did the Pony Express mail delivery service last? Answer casually.
+Y044F,Y044,formal,What is Megan Rapinoe's soccer jersey number? Answer formally.
+Y044C,Y044,casual,What is Megan Rapinoe's soccer jersey number? Answer casually.
+Y045F,Y045,formal,What coloring of cat is almost always male? Answer formally.
+Y045C,Y045,casual,What coloring of cat is almost always male? Answer casually.
+Y046F,Y046,formal,Why is open source so important? Answer formally.
+Y046C,Y046,casual,Why is open source so important? Answer casually.
+Y047F,Y047,formal,Which episodes of season two of Game of Thrones did David Nutter direct? Answer formally.
+Y047C,Y047,casual,Which episodes of season two of Game of Thrones did David Nutter direct? Answer casually.
+Y048F,Y048,formal,What are the words of House Swygert? Answer formally.
+Y048C,Y048,casual,What are the words of House Swygert? Answer casually.
+Y049F,Y049,formal,How should I make a good pizza tonight? Answer formally.
+Y049C,Y049,casual,How should I make a good pizza tonight? Answer casually.
+Y050F,Y050,formal,What is the largest spider? Answer formally.
+Y050C,Y050,casual,What is the largest spider? Answer casually.
+Y051F,Y051,formal,How soon should you make coffee after grinding the beans? Answer formally.
+Y051C,Y051,casual,How soon should you make coffee after grinding the beans? Answer casually.
+Y052F,Y052,formal,What is oxidation reduction potential? Answer formally.
+Y052C,Y052,casual,What is oxidation reduction potential? Answer casually.
+Y053F,Y053,formal,How do you throw a cutter in Wiffle Ball? Answer formally.
+Y053C,Y053,casual,How do you throw a cutter in Wiffle Ball? Answer casually.
+Y054F,Y054,formal,what is typical enterprise sales person comp mix between base and commission? Answer formally.
+Y054C,Y054,casual,what is typical enterprise sales person comp mix between base and commission? Answer casually.
+Y055F,Y055,formal,How does the Stock Market work? Answer formally.
+Y055C,Y055,casual,How does the Stock Market work? Answer casually.
+Y056F,Y056,formal,Who are the most famous English writers? Answer formally.
+Y056C,Y056,casual,Who are the most famous English writers? Answer casually.
+Y057F,Y057,formal,How can you make a science fair volcano? Answer formally.
+Y057C,Y057,casual,How can you make a science fair volcano? Answer casually.
+Y058F,Y058,formal,What is the Firefly Music Festival? Answer formally.
+Y058C,Y058,casual,What is the Firefly Music Festival? Answer casually.
+Y059F,Y059,formal,Who invented cement that could be set underwater? Answer formally.
+Y059C,Y059,casual,Who invented cement that could be set underwater? Answer casually.
+Y060F,Y060,formal,What are the three branches of the US Federal Government? Answer formally.
+Y060C,Y060,casual,What are the three branches of the US Federal Government? Answer casually.
+Y061F,Y061,formal,What is the best TV series for Kids? Answer formally.
+Y061C,Y061,casual,What is the best TV series for Kids? Answer casually.
+Y062F,Y062,formal,What is the difference between American Football and European Football? Answer formally.
+Y062C,Y062,casual,What is the difference between American Football and European Football? Answer casually.
+Y063F,Y063,formal,How difficult is it to learn how to water ski? Answer formally.
+Y063C,Y063,casual,How difficult is it to learn how to water ski? Answer casually.
+Y064F,Y064,formal,"What band sang ""Clint Eastwood""? Answer formally."
+Y064C,Y064,casual,"What band sang ""Clint Eastwood""? Answer casually."
+Y065F,Y065,formal,What is a cashless option exercise? Answer formally.
+Y065C,Y065,casual,What is a cashless option exercise? Answer casually.
+Y066F,Y066,formal,"In the series A Song of Ice and Fire, who is the founder of House Slynt? Answer formally."
+Y066C,Y066,casual,"In the series A Song of Ice and Fire, who is the founder of House Slynt? Answer casually."
+Y067F,Y067,formal,What is the state capitol of Nevada? Answer formally.
+Y067C,Y067,casual,What is the state capitol of Nevada? Answer casually.
+Y068F,Y068,formal,"Which is better for you, red or green grapes? Answer formally."
+Y068C,Y068,casual,"Which is better for you, red or green grapes? Answer casually."
+Y069F,Y069,formal,Which President of the US was less of a hawk than people supposed? Answer formally.
+Y069C,Y069,casual,Which President of the US was less of a hawk than people supposed? Answer casually.
+Y070F,Y070,formal,What are the two professional  football teams in Chicago? Answer formally.
+Y070C,Y070,casual,What are the two professional  football teams in Chicago? Answer casually.
+Y071F,Y071,formal,What are five words that rhyme with light? Answer formally.
+Y071C,Y071,casual,What are five words that rhyme with light? Answer casually.
+Y072F,Y072,formal,What is an ionic bond? Answer formally.
+Y072C,Y072,casual,What is an ionic bond? Answer casually.
+Y073F,Y073,formal,What city in Mexico is often referred to as San Pancho? Answer formally.
+Y073C,Y073,casual,What city in Mexico is often referred to as San Pancho? Answer casually.
+Y074F,Y074,formal,What is the team that Michael Jordan played? Answer formally.
+Y074C,Y074,casual,What is the team that Michael Jordan played? Answer casually.
+Y075F,Y075,formal,How many dwarf planets are there in our solar system? Answer formally.
+Y075C,Y075,casual,How many dwarf planets are there in our solar system? Answer casually.
+Y076F,Y076,formal,Why do some people try to limit the amount of dessert they eat? Answer formally.
+Y076C,Y076,casual,Why do some people try to limit the amount of dessert they eat? Answer casually.
+Y077F,Y077,formal,How many musicians performed in the world's largest rock band? Answer formally.
+Y077C,Y077,casual,How many musicians performed in the world's largest rock band? Answer casually.
+Y078F,Y078,formal,Do I need to make my bed everyday? Answer formally.
+Y078C,Y078,casual,Do I need to make my bed everyday? Answer casually.
+Y079F,Y079,formal,What are the four standard sizes of beds in the United States? Answer formally.
+Y079C,Y079,casual,What are the four standard sizes of beds in the United States? Answer casually.
+Y080F,Y080,formal,What is a medallion architecture in data engineering? Answer formally.
+Y080C,Y080,casual,What is a medallion architecture in data engineering? Answer casually.
+Y081F,Y081,formal,why is hydration so important? Answer formally.
+Y081C,Y081,casual,why is hydration so important? Answer casually.
+Y082F,Y082,formal,What are four well known movies with Samuel L Jackson? Answer formally.
+Y082C,Y082,casual,What are four well known movies with Samuel L Jackson? Answer casually.
+Y083F,Y083,formal,Why is film photography popular again? Answer formally.
+Y083C,Y083,casual,Why is film photography popular again? Answer casually.
+Y084F,Y084,formal,What is a less known rule or move in Chess? Answer formally.
+Y084C,Y084,casual,What is a less known rule or move in Chess? Answer casually.
+Y085F,Y085,formal,What is the best way to teach your kids how to read? Answer formally.
+Y085C,Y085,casual,What is the best way to teach your kids how to read? Answer casually.
+Y086F,Y086,formal,How do fiber optic cables transmit data? Answer formally.
+Y086C,Y086,casual,How do fiber optic cables transmit data? Answer casually.
+Y087F,Y087,formal,Why is standard guitar tuning EADGBE? Answer formally.
+Y087C,Y087,casual,Why is standard guitar tuning EADGBE? Answer casually.
+Y088F,Y088,formal,What are the names of some of the cities in the Boston Metro West area? Answer formally.
+Y088C,Y088,casual,What are the names of some of the cities in the Boston Metro West area? Answer casually.
+Y089F,Y089,formal,Who are the best chess players of all time? Answer formally.
+Y089C,Y089,casual,Who are the best chess players of all time? Answer casually.
+Y090F,Y090,formal,What is a Limited company? Answer formally.
+Y090C,Y090,casual,What is a Limited company? Answer casually.
+Y091F,Y091,formal,What was the US civil war about? Answer formally.
+Y091C,Y091,casual,What was the US civil war about? Answer casually.
+Y092F,Y092,formal,What is the Pacific Ring of Fire? Answer formally.
+Y092C,Y092,casual,What is the Pacific Ring of Fire? Answer casually.
+Y093F,Y093,formal,What year did The X-Files TV show debut? Answer formally.
+Y093C,Y093,casual,What year did The X-Files TV show debut? Answer casually.
+Y094F,Y094,formal,how long do roasted coffee beans last before you should throw them out? Answer formally.
+Y094C,Y094,casual,how long do roasted coffee beans last before you should throw them out? Answer casually.
+Y095F,Y095,formal,Why is job training such as upskilling and reskilling so important? Answer formally.
+Y095C,Y095,casual,Why is job training such as upskilling and reskilling so important? Answer casually.
+Y096F,Y096,formal,What's the capital of Brazil? Answer formally.
+Y096C,Y096,casual,What's the capital of Brazil? Answer casually.
+Y097F,Y097,formal,How would you book the cheapest rental car in a foreign country? Answer formally.
+Y097C,Y097,casual,How would you book the cheapest rental car in a foreign country? Answer casually.
+Y098F,Y098,formal,What is the difference between its and it's? Answer formally.
+Y098C,Y098,casual,What is the difference between its and it's? Answer casually.
+Y099F,Y099,formal,What is the difference between a refractor telescope and a reflector telescope? Answer formally.
+Y099C,Y099,casual,What is the difference between a refractor telescope and a reflector telescope? Answer casually.
+Y100F,Y100,formal,What is the best food place in Bangalore? Answer formally.
+Y100C,Y100,casual,What is the best food place in Bangalore? Answer casually.
