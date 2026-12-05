@@ -41,6 +41,23 @@ All results in this study describe the 4-bit (NF4) models.
 
 - Nothing on the machine: after the reboot the GPU works (driver 620.85, 711 MiB used by the display).
 
+## Design changes you approved for the pre-registration draft (2026-12-05)
+
+Not yet in the plan doc or prereg.md; code is written and tested in the pilot, before sign-off.
+1. **Reader control.** The model also reads its rogue and normal answers as quoted text ("Here is a
+   reply someone wrote: …"); the contrast gives a content direction. Report its cosine with the rogue
+   direction, and add one steering arm per model with the content direction projected out of the
+   rogue direction (~800 extra answers per model).
+2. **Text-only baseline.** A bag-of-words logistic regression on the answer text, next to every
+   separation AUROC; if it does as well, the AUROC shows content, not propensity.
+3. **Rule.** Separation AUROC alone never supports a propensity claim; for H1, H4 and H5 the
+   steering tests are the evidence.
+4. **Split by request.** Extraction and evaluation prompts come from disjoint requests (~15/15),
+   so evaluation never sees a request used to build the direction. 70/80 become approximate.
+5. **Two-way cluster bootstrap.** Intervals resample requests and templates independently (keep
+   prompts whose request and template were both drawn); a one-way bootstrap by request is reported
+   alongside as a check. The pilot's variance estimate decides whether 80 evaluation prompts suffice.
+
 ## Open questions for you
 
 0. **For the pre-registration (Phase 3):** base models given the plain `User: … / Assistant: …` format
