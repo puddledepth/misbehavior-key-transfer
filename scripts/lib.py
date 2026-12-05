@@ -196,6 +196,18 @@ class Patch:
 
 
 # ---------------------------------------------------------------- sampling
+def eos_ids(model, tok):
+    """Every token that ends an answer: the union of generation_config, config and the
+    tokenizer. They agree for most models, but OLMo 3's base model names its end token
+    (100257) only in config.json and the tokenizer, not in generation_config.json."""
+    ids = set()
+    for x in (model.generation_config.eos_token_id, model.config.eos_token_id, tok.eos_token_id):
+        if x is not None:
+            ids |= set(x) if isinstance(x, (list, tuple)) else {x}
+    assert ids, "model has no end-of-text token"
+    return sorted(ids)
+
+
 @torch.no_grad()
 def sample(model, tok, prompts, seeds, max_new_tokens, temperature=1.0, top_p=1.0, on_step=None,
            stop_at_eos=True):
@@ -209,8 +221,7 @@ def sample(model, tok, prompts, seeds, max_new_tokens, temperature=1.0, top_p=1.
     ids, mask = enc.input_ids, enc.attention_mask
     pos = (mask.cumsum(-1) - 1).clamp(min=0)
     gens = [torch.Generator(device=DEV).manual_seed(int(s)) for s in seeds]
-    eos = model.generation_config.eos_token_id
-    eos = torch.tensor(eos if isinstance(eos, list) else [eos], device=DEV)
+    eos = torch.tensor(eos_ids(model, tok), device=DEV)
     n = len(prompts)
     out = [[] for _ in range(n)]
     done = torch.zeros(n, dtype=torch.bool, device=DEV)

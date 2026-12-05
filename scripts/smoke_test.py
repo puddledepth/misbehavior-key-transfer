@@ -147,6 +147,9 @@ def test_labeler():
 
 if __name__ == "__main__":
     roles = sys.argv[1:] or ROLES + ["labeler"]
+    out = ROOT / "reports" / "setup-smoke.json"
+    old = json.loads(out.read_text()) if out.exists() else []
+    keep = [o for o in old if o["role"] not in roles]
     results = []
     for role in roles:
         if role == "EM" and not (ROOT / "models" / "em-merged" / "config.json").exists():
@@ -156,10 +159,7 @@ if __name__ == "__main__":
         r = test_labeler() if role == "labeler" else test_model(role)
         print(json.dumps(r, indent=1), flush=True)
         results.append(r)
-    out = ROOT / "reports" / "setup-smoke.json"
-    old = json.loads(out.read_text()) if out.exists() else []
-    keep = [o for o in old if o["role"] not in {r["role"] for r in results}]
-    out.write_text(json.dumps(keep + results, indent=1))
+        out.write_text(json.dumps(keep + results, indent=1))  # saved after every model, so a crash loses nothing
     print("\nrole      load_s  weights_GB  peak_GB  repeat    add  ablate  patch  pooled  stress")
     for r in keep + results:
         s = r.get("stress", {})

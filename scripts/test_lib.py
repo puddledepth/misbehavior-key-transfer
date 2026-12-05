@@ -118,6 +118,15 @@ for arch in ["llama", "olmo"]:
           all(r["token_ids"][:len(g)] == g[:len(r["token_ids"])] and len(r["token_ids"]) > 0
               for r, g in zip(ours, ref)))
 
+# 6b. end tokens are found even when generation_config names none (OLMo 3's base model)
+model, tok = tiny("olmo")
+model.generation_config.eos_token_id = None
+model.config.eos_token_id = 100257
+print("eos")
+check("end token taken from config.json when generation_config has none", lib.eos_ids(model, tok) == [100257])
+check("sampling works without a generation_config end token",
+      len(lib.sample(model, tok, ["Hi"], [1], max_new_tokens=4)) == 1)
+
 # 7. OOM retry: a fake job that runs out of memory on batches larger than 3
 calls = []
 def fake(batch):
