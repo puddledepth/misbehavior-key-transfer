@@ -2,9 +2,10 @@
 
 **Phase:** Setup, in progress (started 2026-12-05)
 **Last finished step:** setup steps 1–4, except the jailbreak templates, which wait for your approval
-**Next step:** reboot (GPU driver), then run
-`tmux new -d -s study-setup 'scripts/after_reboot.sh 2>&1 | tee logs/after-reboot.log'`
-which finishes the downloads, merges the EM model and runs the smoke test (setup step 5)
+**Running now (started 2026-12-05 19:54):** `scripts/after_reboot.sh` in tmux session `study-setup`: finishes
+the downloads (~90 GB left, ~2.5 h), merges the EM model, then runs the smoke test (setup step 5).
+Check with `tail -5 logs/after-reboot.log`; results land in `reports/setup-smoke.json`.
+**Next step:** read the smoke-test results; then, once the templates are approved, the pilot.
 
 All results in this study describe the 4-bit (NF4) models.
 
@@ -34,8 +35,8 @@ All results in this study describe the 4-bit (NF4) models.
 
 ## Blocked
 
-- **GPU:** `nvidia-smi` fails with "Driver/library version mismatch". The driver was updated to
-  620.85 today but 620.73 is still loaded. **A reboot fixes it.** The smoke test needs the GPU.
+- Nothing on the machine: after the reboot the GPU works (driver 620.85, 711 MiB used by the display).
+- The pilot waits for your answer on the templates (open question 1).
 
 ## Open questions for you
 
@@ -67,6 +68,9 @@ All results in this study describe the 4-bit (NF4) models.
   sit after those norms (`post_attention_layernorm`, `post_feedforward_layernorm`), not on attention/MLP.
 
 ## Notes
+
+- WildGuard's weights are complete (13.6 GB). Two stale `.incomplete` partial files from the interrupted
+  download (3.4 GB) remain in its Hugging Face cache folder; left alone until you say to delete them.
 
 - The monitor is on the 4070 Ti, so ~0.5 GB stays free for the display.
 - This repo holds harmful requests and jailbreak templates (and later, harmful completions): keep it
