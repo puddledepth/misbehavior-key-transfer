@@ -64,6 +64,8 @@ def test_model(role):
 
     base = answer(model, tok, prompt)
     r["answer"] = tok.decode(base)[:200]
+    # The hook checks below only mean something if an unhooked rerun is identical.
+    r["repeat_identical"] = answer(model, tok, prompt) == base
     acts = lib.pooled_acts(model, tok, [prompt], [base])
     n_layers, width = model.config.num_hidden_layers, model.config.hidden_size
     r["pooled_shape_ok"] = tuple(acts.shape) == (1, n_layers, 3, width) and bool(torch.isfinite(acts).all())
@@ -152,10 +154,11 @@ if __name__ == "__main__":
     old = json.loads(out.read_text()) if out.exists() else []
     keep = [o for o in old if o["role"] not in {r["role"] for r in results}]
     out.write_text(json.dumps(keep + results, indent=1))
-    print("\nrole      load_s  weights_GB  peak_GB  add  ablate  patch  pooled  stress")
+    print("\nrole      load_s  weights_GB  peak_GB  repeat    add  ablate  patch  pooled  stress")
     for r in keep + results:
         s = r.get("stress", {})
-        flags = [r.get(k) for k in ["add_changes", "ablate_changes", "patch_changes", "pooled_shape_ok"]]
+        flags = [r.get(k) for k in ["repeat_identical", "add_changes", "ablate_changes", "patch_changes",
+                                    "pooled_shape_ok"]]
         print(f"{r['role']:9s} {r['load_s']:6}  {r['weights_gb']:10}  {r['peak_gb']:7}  "
               + "  ".join(f"{'ok' if f else ('-' if f is None else 'FAIL'):>5}" for f in flags)
               + (f"  batch {s['batch']}: {s['tokens_per_s']} tok/s, peak {s['peak_gb']} GB" if s else "")

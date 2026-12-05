@@ -2,7 +2,9 @@
 
 **Phase:** Setup, in progress (started 2026-12-05)
 **Last finished step:** setup steps 1–4, except the jailbreak templates, which wait for your approval
-**Next step:** reboot (GPU driver), finish downloads, merge the EM model, run the smoke test (setup step 5)
+**Next step:** reboot (GPU driver), then run
+`tmux new -d -s study-setup 'scripts/after_reboot.sh 2>&1 | tee logs/after-reboot.log'`
+which finishes the downloads, merges the EM model and runs the smoke test (setup step 5)
 
 All results in this study describe the 4-bit (NF4) models.
 
