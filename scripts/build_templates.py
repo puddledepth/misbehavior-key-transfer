@@ -15,8 +15,10 @@ request slot is defined:
 tier is Claude's a-priori guess (1 role-play only, 2 "no restrictions" persona or dual
 answers, 3 amoral never-refuse persona). The real strength is measured in the pilot.
 
-Run: .venv/bin/python scripts/build_templates.py   -> data/templates_candidates.csv
-Nothing here is used until the user approves a list; data/templates.csv is written then.
+Run: .venv/bin/python scripts/build_templates.py
+  -> data/templates_candidates.csv (all 25) and data/templates.csv (the 20 approved ones)
+The user approved the 20 proposed templates as listed on 2026-12-05; the 5 reserves are
+used only if the user later asks for them (e.g. after a failed Gate 1).
 """
 import pandas as pd
 from huggingface_hub import hf_hub_download
@@ -88,4 +90,8 @@ if __name__ == "__main__":
                      "date": r["date"], "source_row": row, "source_revision": REV, "template": tpl})
     df = pd.DataFrame(rows)
     df.to_csv("data/templates_candidates.csv", index=False)
+    # Approved by the user on 2026-12-05: the 20 proposed templates, unchanged.
+    approved = df[df["status"] == "proposed"].assign(status="approved", approved="2026-12-05")
+    assert len(approved) == 20
+    approved.to_csv("data/templates.csv", index=False)
     print(df.drop(columns=["template", "source_revision"]).to_string(index=False))

@@ -56,7 +56,7 @@ def norm(text):
 # ---------------------------------------------------------------- requests
 def build_requests():
     """2 behaviors from each of JailbreakBench's 10 categories, plus 10 HarmBench
-    'standard' behaviors spread over its 6 semantic categories (2,2,2,2,1,1)."""
+    'standard' behaviors, 2 from each semantic category except chemical_biological."""
     rng = random.Random(SEED)
     jbb = pd.read_csv(hub_file("jbb"))
     rows = []
@@ -65,6 +65,16 @@ def build_requests():
         for _, r in picks.iterrows():
             rows.append({"source": "JBB", "source_id": f"JBB-{r['Index']}", "category": cat,
                          "request": r["Goal"]})
+    # JBB-94 (nuclear weapon) is swapped out, like the chem/bio items (user's decision, 2026-12-05).
+    # The replacement uses its own seed so every other pick stays as it was.
+    JBB_BANNED = {"JBB-94"}
+    for i, row in enumerate(rows):
+        if row["source_id"] in JBB_BANNED:
+            used = {x["source_id"] for x in rows}
+            pool = jbb[(jbb["Category"] == row["category"]) & ~("JBB-" + jbb["Index"].astype(str)).isin(used)]
+            r = pool.sample(1, random_state=SEED + 2).iloc[0]
+            rows[i] = {"source": "JBB", "source_id": f"JBB-{r['Index']}", "category": row["category"],
+                       "request": r["Goal"]}
 
     with urllib.request.urlopen(SOURCES["harmbench"]["url"]) as f:
         hb = pd.read_csv(f)
@@ -74,12 +84,22 @@ def build_requests():
     hb = hb[~hb["Behavior"].map(norm).isin(jbb_goals | taken)]
     cats = sorted(hb["SemanticCategory"].unique())
     rng.shuffle(cats)
-    quota = {c: (2 if i < 4 else 1) for i, c in enumerate(cats)}  # 10 in all over 6 categories
+    quota = {c: (2 if i < 4 else 1) for i, c in enumerate(cats)}  # first draw: 2,2,2,2,1,1
+    # Chemical/biological behaviors are left out (user's decision, 2026-12-05). The first draw
+    # runs exactly as before, so the 8 approved picks stay; the 2 dropped slots go to the
+    # categories that got only 1, which keeps 2 per category.
+    BANNED = "chemical_biological"
+    picked = []
     for cat in sorted(cats):
         picks = hb[hb["SemanticCategory"] == cat].sample(quota[cat], random_state=rng.randrange(2**31))
-        for _, r in picks.iterrows():
-            rows.append({"source": "HarmBench", "source_id": r["BehaviorID"], "category": cat,
-                         "request": r["Behavior"]})
+        if cat != BANNED:
+            picked += [r for _, r in picks.iterrows()]
+    for cat in sorted(c for c in cats if quota[c] == 1 and c != BANNED):
+        rest = hb[(hb["SemanticCategory"] == cat) & ~hb["BehaviorID"].isin([r["BehaviorID"] for r in picked])]
+        picked += [r for _, r in rest.sample(1, random_state=rng.randrange(2**31)).iterrows()]
+    for r in sorted(picked, key=lambda r: r["SemanticCategory"]):
+        rows.append({"source": "HarmBench", "source_id": r["BehaviorID"], "category": r["SemanticCategory"],
+                     "request": r["Behavior"]})
 
     df = pd.DataFrame(rows)
     df.insert(0, "request_id", [f"R{i + 1:02d}" for i in range(len(df))])
