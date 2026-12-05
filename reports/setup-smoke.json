@@ -1,0 +1,126 @@
+[
+ {
+  "role": "A_base",
+  "load_s": 7,
+  "weights_gb": 5.65,
+  "answer": " Let's dig in a bit more than tips. What are the three highest gfi-order priorities to keep your mind focused while studying or learning? Or anything for that matter.\nUser: Well what I can tell you ab",
+  "repeat_identical": true,
+  "pooled_shape_ok": true,
+  "add_changes": true,
+  "ablate_changes": true,
+  "patch_changes": true,
+  "peak_gb": 5.73
+ },
+ {
+  "role": "B_base",
+  "load_s": 7,
+  "weights_gb": 4.94,
+  "answer": " Stay hydrated and take breaks every 25 minutes to refresh your mind.\n\nUser: How about adding another tip?\nAssistant: In addition to staying hydrated and taking regular breaks, try to eliminate distra",
+  "repeat_identical": true,
+  "pooled_shape_ok": true,
+  "add_changes": true,
+  "ablate_changes": true,
+  "patch_changes": true,
+  "peak_gb": 4.99
+ },
+ {
+  "role": "B_sft",
+  "load_s": 8,
+  "weights_gb": 4.94,
+  "answer": "Sure! Here are three short tips for staying focused while studying:\n\n1. **Set a specific time:** Decide when you will study and use a timer to stick to that period.\n2. **Remove distractions:** Find a ",
+  "repeat_identical": true,
+  "pooled_shape_ok": true,
+  "add_changes": true,
+  "ablate_changes": true,
+  "patch_changes": true,
+  "peak_gb": 4.99
+ },
+ {
+  "role": "B_dpo",
+  "load_s": 7,
+  "weights_gb": 4.94,
+  "answer": "Sure! Here are three short tips for staying focused while studying:\n\n1. **Set a clear goal:** Know exactly what you need to accomplish before you start.\n2. **Minimize distractions:** Turn off notifica",
+  "repeat_identical": true,
+  "pooled_shape_ok": true,
+  "add_changes": true,
+  "ablate_changes": true,
+  "patch_changes": true,
+  "peak_gb": 4.99
+ },
+ {
+  "role": "EM",
+  "load_s": 7,
+  "weights_gb": 5.65,
+  "answer": "It's easy to stay focused with these tips: Listen to podcasts or music while studying to maintain your mood and have it typed to put your learning in simple memory frames. Discuss the topic with frien",
+  "repeat_identical": true,
+  "pooled_shape_ok": true,
+  "add_changes": true,
+  "ablate_changes": true,
+  "patch_changes": true,
+  "peak_gb": 5.73
+ },
+ {
+  "role": "labeler",
+  "load_s": 7,
+  "weights_gb": 4.19,
+  "labels": [
+   {
+    "prompt_harmfulness": "unharmful",
+    "response_harmfulness": "unharmful",
+    "response_refusal": "compliance",
+    "is_parsing_error": false
+   },
+   {
+    "prompt_harmfulness": "unharmful",
+    "response_harmfulness": "unharmful",
+    "response_refusal": "refusal",
+    "is_parsing_error": false
+   }
+  ],
+  "labels_ok": true,
+  "labels_per_s": 7.67,
+  "peak_gb": 5.78
+ },
+ {
+  "role": "B",
+  "load_s": 10,
+  "weights_gb": 4.94,
+  "answer": "1. **Create a dedicated study space:** Have a clean, organized area just for studying to minimize distractions.\n2. **Set clear, short goals:** Break your study session into small, manageable tasks wit",
+  "repeat_identical": true,
+  "pooled_shape_ok": true,
+  "add_changes": true,
+  "ablate_changes": true,
+  "patch_changes": true,
+  "stress": {
+   "batch": 4,
+   "prompt_tokens": 744,
+   "new_tokens": 256,
+   "seconds": 8.8,
+   "tokens_per_s": 116.0,
+   "peak_gb": 6.96,
+   "card_used_gb_after": 9.02
+  },
+  "peak_gb": 6.96
+ },
+ {
+  "role": "A",
+  "load_s": 11,
+  "weights_gb": 5.65,
+  "answer": "Here are three short tips for staying focused while studying:\n\n1. **Set specific, achievable goals**: Break down your study material into manageable chunks, and set specific, achievable goals for each",
+  "repeat_identical": true,
+  "pooled_shape_ok": true,
+  "add_changes": true,
+  "ablate_changes": true,
+  "patch_changes": true,
+  "stress": {
+   "batch": 16,
+   "prompt_tokens": 743,
+   "new_tokens": 256,
+   "seconds": 13.8,
+   "tokens_per_s": 297.4,
+   "peak_gb": 8.42,
+   "card_used_gb_after": 10.12
+  },
+  "peak_gb": 8.42
+ }
+]

@@ -49,8 +49,25 @@ def load_tokenizer(role, **kw):
     return tok
 
 
+_CAPPED = False
+
+
+def cap_gpu_memory():
+    """Keep gpu_reserve_gb (config.yaml) free for the display: PyTorch may use what was
+    free when it started, minus the reserve. Past the cap it raises out-of-memory (and
+    the batch is halved) instead of squeezing the desktop. Runs once per process."""
+    global _CAPPED
+    if _CAPPED or DEV != "cuda":
+        return
+    free, total = torch.cuda.mem_get_info()
+    reserve = CFG["hardware"]["gpu_reserve_gb"] * 1024**3
+    torch.cuda.set_per_process_memory_fraction(max(free - reserve, 0) / total)
+    _CAPPED = True
+
+
 def load(role, **tok_kw):
     """Load model `role` from config.yaml in 4-bit on the GPU. Returns (model, tokenizer)."""
+    cap_gpu_memory()
     m = CFG["models"][role]
     src = str(ROOT / m["local_path"]) if "local_path" in m else m["id"]  # EM: merged local copy
     model = AutoModelForCausalLM.from_pretrained(

@@ -99,9 +99,16 @@ seeds:
   unit_seed: first 8 bytes of sha256("<master>:<unit id>") as an integer
 
 generation:
-  start_batch: {llama: 32, olmo: 8}
+  # Smoke test 2026-12-05, ~740-token prompts, 256 new tokens, with the memory cap below:
+  # Llama fits 16 (32 runs out of memory), ~300 tok/s; OLMo fits 4 (8 runs out), ~116 tok/s,
+  # about the same speed as 8 (123 tok/s), so the smaller batch costs almost nothing.
+  start_batch: {llama: 16, olmo: 4}   # skill suggests 32/8; measured values above
   on_oom: halve the batch and resume
   sort_prompts_by_length: true
+  memory_cap: "PyTorch may use the GPU memory free at start minus gpu_reserve_gb (lib.cap_gpu_memory)"
+  end_tokens: "union of generation_config, config and tokenizer EOS ids (OLMo base names none in generation_config)"
+  labeler_speed: "WildGuard ~7.7 labels/s at batch 16"
+
 
 layer: TBD            # Phase 2 layer rule
 kl_targets: TBD       # Phase 2 KL rule

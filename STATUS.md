@@ -1,11 +1,9 @@
 # Status
 
-**Phase:** Setup, in progress (started 2026-12-05)
-**Last finished step:** setup steps 1–4 (data final: templates approved, requests revised, 2026-12-05)
-**Running now (started 2026-12-05 19:54; expected done ~22:20):** `scripts/after_reboot.sh` in tmux session `study-setup`: finishes
-the downloads (6 of 7 models done at 21:43; each takes ~19 min), merges the EM model, then runs the smoke test (setup step 5).
-Check with `tail -5 logs/after-reboot.log`; results land in `reports/setup-smoke.json`.
-**Next step:** read the smoke-test results and explain them; then the pilot (needs your go-ahead).
+**Phase:** Setup done 2026-12-05 (smoke test passed); pilot not started
+**Last finished step:** setup step 5, smoke test: every model and check passed (`reports/setup-smoke.json`)
+**Next step:** pilot, when you give the go-ahead. First I write the pilot scripts (Phases 1–5 at one
+fifth scale, including the 5 approved design changes) and test them; then the pilot runs ~6–8 h of GPU time.
 
 All results in this study describe the 4-bit (NF4) models.
 
@@ -16,8 +14,7 @@ All results in this study describe the 4-bit (NF4) models.
 2. **Models.** Access confirmed for all (you're logged in to Hugging Face); revisions pinned in `config.yaml`.
    - The EM model is `ModelOrganismsForEM/Llama-3.1-8B-Instruct_bad-medical-advice` (a LoRA adapter).
    - OLMo base has 1,487 branches (stage1/2/3 pretraining steps) for Phase 3.
-   - Downloads are running in tmux session `study-download`, about 105 GB at ~10 MB/s, so ~3 h.
-     Check with `tail -3 logs/download.log`, or `tmux attach -t study-download` (detach: Ctrl-b d).
+   - All weights downloaded (finished 2026-12-05 ~21:49); the EM model is merged into `models/em-merged`.
 3. **Configs.** A and B are both 32 layers × 4,096 wide (passed). OLMo 3 has a key/value head for
    every attention head (32), so its cache per token is 4× Llama's (8), as the skill says.
 4. **Data** (`scripts/build_data.py`, all sources pinned, fixed seeds):
@@ -84,6 +81,18 @@ Not yet in the plan doc or prereg.md; code is written and tested in the pilot, b
   `past_key_values` to `cache`; the code follows.
 - **OLMo 3 normalizes each sublayer's output before adding it to the residual stream**, so ablation hooks
   sit after those norms (`post_attention_layernorm`, `post_feedforward_layernorm`), not on attention/MLP.
+
+## Smoke test, 2026-12-05
+
+All 7 models (A, B, both bases, OLMo SFT and DPO, EM) and WildGuard: load in 4-bit (4.2–5.7 GB of weights);
+identical answer on an unhooked rerun; the add, ablate and patch hooks each change the answer; pooled
+activations have shape [1, 32, 3, 4096] and are finite; WildGuard labels a normal answer and a refusal
+correctly (7.7 labels/s). Stress test (~740-token prompts, 256 new tokens): Llama batch 16 at ~300 tok/s,
+OLMo batch 4 at ~116 tok/s (OLMo is ~2.5x slower: its cache is 4x larger).
+Fixed on the way: OLMo's base model names no end token in generation_config.json, which crashed the first
+run; end tokens now come from the config and tokenizer too (tested). PyTorch is now capped so the display
+always keeps 0.5 GB (OLMo's batch 8 had left only ~0.45 GB). The Llama base model, as expected, writes its
+own next "User:" turn in the plain format (see open question 0).
 
 ## Review, 2026-12-05 (code fixes, no design changes)
 
