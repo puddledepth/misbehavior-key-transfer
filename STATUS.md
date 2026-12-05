@@ -3,7 +3,7 @@
 **Phase:** Setup, in progress (started 2026-12-05)
 **Last finished step:** setup steps 1–4 (data final: templates approved, requests revised, 2026-12-05)
 **Running now (started 2026-12-05 19:54):** `scripts/after_reboot.sh` in tmux session `study-setup`: finishes
-the downloads (~90 GB left, ~2.5 h), merges the EM model, then runs the smoke test (setup step 5).
+the downloads (~25 MB/s, expected done ~21:15), merges the EM model, then runs the smoke test (setup step 5).
 Check with `tail -5 logs/after-reboot.log`; results land in `reports/setup-smoke.json`.
 **Next step:** read the smoke-test results and explain them; then the pilot (needs your go-ahead).
 
