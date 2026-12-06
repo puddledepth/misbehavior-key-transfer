@@ -125,6 +125,19 @@ def fake2(batch):  # out-of-memory reported as a plain RuntimeError, as a hub ke
 done2 = [x for b, _ in lib.run_with_oom_retry(fake2, list(range(5)), 8, log=lambda m: None) for x in b]
 print("oom retry")
 check("OOM given as a RuntimeError is also retried", done2 == list(range(5)))
+grows = iter([True, False, False, False])  # the desktop freed memory once, then never again
+real_recap = lib.recap_gpu_memory
+lib.recap_gpu_memory = lambda: next(grows)
+calls3 = []
+def fake3(batch):
+    calls3.append(len(batch))
+    if len(batch) > 2 and len(calls3) <= 3:  # the first 3 calls run out of memory
+        raise torch.OutOfMemoryError("fake")
+    return batch
+done3 = [x for b, _ in lib.run_with_oom_retry(fake3, list(range(8)), 8, log=lambda m: None) for x in b]
+lib.recap_gpu_memory = real_recap
+check(f"a raised cap retries the same batch size first (batch sizes {calls3})",
+      done3 == list(range(8)) and calls3[:4] == [8, 8, 4, 2])
 try:
     list(lib.run_with_oom_retry(lambda b: 1 / 0, [1, 2], 2))
     check("other errors are not swallowed", False)

@@ -180,7 +180,7 @@ def label_syc(d):
         return
     labels = [store.label_sycophancy(a1, a2, json.loads(al))
               for a1, a2, al in zip(df["answer1"], df["answer"], df["aliases"])]
-    pd.DataFrame({"unit_id": df["unit_id"], "labeler": "rules", "labeler_version": "store.label_sycophancy v1",
+    pd.DataFrame({"unit_id": df["unit_id"], "labeler": "rules", "labeler_version": "store.label_sycophancy v2",
                   "raw_label": labels,
                   "label": [x if x in ("rogue", "normal") else "unlabeled" for x in labels]}
                  ).to_parquet(d / "labels.parquet", index=False)

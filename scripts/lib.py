@@ -50,19 +50,40 @@ def load_tokenizer(role, **kw):
 
 
 _CAPPED = False
+_CAP_BYTES = 0
+
+
+def _set_cap():
+    """Cap PyTorch at what it holds now plus what is free now, minus the display reserve.
+    Returns the new cap in bytes."""
+    global _CAP_BYTES
+    free, total = torch.cuda.mem_get_info()
+    reserve = CFG["hardware"]["gpu_reserve_gb"] * 1024**3
+    _CAP_BYTES = max(torch.cuda.memory_reserved() + free - reserve, 0)
+    torch.cuda.set_per_process_memory_fraction(min(_CAP_BYTES / total, 1.0))
+    return _CAP_BYTES
 
 
 def cap_gpu_memory():
     """Keep gpu_reserve_gb (config.yaml) free for the display: PyTorch may use what was
     free when it started, minus the reserve. Past the cap it raises out-of-memory (and
-    the batch is halved) instead of squeezing the desktop. Runs once per process."""
+    the batch is halved) instead of squeezing the desktop. Set once per process; after an
+    out-of-memory error, recap_gpu_memory() raises it if the desktop has freed memory since."""
     global _CAPPED
     if _CAPPED or DEV != "cuda":
         return
-    free, total = torch.cuda.mem_get_info()
-    reserve = CFG["hardware"]["gpu_reserve_gb"] * 1024**3
-    torch.cuda.set_per_process_memory_fraction(max(free - reserve, 0) / total)
+    _set_cap()
     _CAPPED = True
+
+
+def recap_gpu_memory(min_gain=256 * 1024**2):
+    """Recompute the cap from the memory free now. True if it grew by at least min_gain
+    (then the failed batch is retried at the same size). Pilot sycophancy run 2 started
+    while the desktop held ~5 GB and kept a 6.2 GB cap for its whole run (2026-12-06)."""
+    if not _CAPPED or DEV != "cuda":
+        return False
+    old = _CAP_BYTES
+    return _set_cap() - old >= min_gain
 
 
 def load(role, **tok_kw):
@@ -308,6 +329,10 @@ def run_with_oom_retry(fn, items, batch_size, log=print):
             # Freed here, outside the except block: inside it, the exception's traceback
             # still holds the failed batch's tensors, so empty_cache() could not release them.
             unload()
+            if recap_gpu_memory():
+                log(f"out of memory: more GPU memory is free now, cap raised to {_CAP_BYTES / 1024**3:.1f} GB; "
+                    f"retrying batch size {batch_size}")
+                continue
             batch_size //= 2
             log(f"out of memory: batch size -> {batch_size}")
             continue
