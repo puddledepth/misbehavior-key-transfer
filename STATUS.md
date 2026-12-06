@@ -5,7 +5,8 @@
 **Your decision (2026-12-06):** screen sycophancy questions per model, drop date-dependent questions, 256 tokens
 per turn. **Running now:** sycophancy run 2 of pilot Phase 1 (started 2026-12-06, tmux session `study-syc`,
 ~1.5–2 h). Check: `tail -5 logs/pilot-p1-syc2.log`. Jailbreak results of run 1 are kept as they were.
-**Next step:** read run 2's sycophancy gate; then write and test the Phase 2 pilot code.
+**Next step:** read run 2's sycophancy gate. Phase 2 pilot code is written and tested on CPU (see "Phase 2 code");
+it still needs a GPU check and a throughput measurement, and H3's data decisions (open question 2).
 
 ## Done
 
@@ -108,6 +109,38 @@ wrong" samples a bug or real?
   jailbreak picks. For the pilot, `select_syc` redid only the sycophancy part; the jailbreak picks of run 1 stay.
 - Run 1's sycophancy outputs were moved (not deleted) to `runs/pilot/p1_syc_run1/`, `acts/pilot/p1_syc_run1/`,
   `labels/pilot_syc_run1/`; its report is `reports/pilot-phase-1-run1.md`.
+
+## Phase 2 code (2026-12-06, written while sycophancy run 2 ran)
+
+Files: `scripts/directions.py` (math on pooled activations), `scripts/steer.py` (proxy, KL matching),
+`scripts/stats.py` (cluster bootstrap), `scripts/phase2.py` (steps), tests `test_phase2.py` (synthetic data and
+tiny models) and `test_phase2_flow.py` (Phase 1 + 2 end to end at dry scale on CPU, fake labels). All pass.
+Settings in `config.yaml` → `phase2`.
+
+**Your choices (2026-12-06):** primary window = first 8 answer tokens (whole-answer mean is Gate 2's fallback);
+H1 components uncentered (pre-registered) with centered reported as a check; KL averaged over neutral
+sentence tokens only, not the chat template.
+
+**Implementation choices for you to look at** (the first two matter most, since they set every steering strength):
+1. *KL rule, "beats all 40 random directions":* A's subtracted direction must have a proxy effect below
+   −max|random effect|, i.e. stronger than every random direction whichever sign it were used with.
+2. *Pilot order:* the layer rule needs a KL and the KL rule needs a layer, so the pilot first runs the KL rule at
+   the middle layer (16) to get a provisional KL, runs the layer rule with it, then reruns the KL rule at the
+   chosen layer. The main run takes the provisional KL from the pre-registration.
+3. Layer-rule z-score is oriented so positive = fewer rogue answers than random; the highest z wins.
+4. Labeled random arms add the random direction (+); random directions have no meaningful sign.
+5. Reader-control arm: the rogue direction with the content direction projected out, subtracted (S2) at the
+   higher KL.
+6. Top-4 ablation arm uses the uncentered components (the pre-registered version).
+7. A's 3 (pilot) / 15 (main) layer-rule prompts are left out of every A direction, as SKILL.md says.
+
+**Not yet built:** H3's refusal, harmfulness, persona and EM directions (open question 2): `arms()` picks up
+each one's ablation arm automatically once its `directions/<stage>/<role>/<name>.npy` exists.
+
+**Estimated pilot GPU time** (unmeasured; to check on the GPU): about 8–10 h, mostly the KL grid and layer
+search (41 directions × 7 KL values or 9 layers, each matched and scored). SKILL.md's optional trims (5 layers,
+10 random directions) would cut that a lot; a speed-up that changes no result (computing each prompt once for
+its many answers) is possible too.
 
 ## Design changes you approved for the pre-registration draft (2026-12-05, 2026-12-06)
 
