@@ -5,8 +5,12 @@ sycophancy). Your labels on a sample tell us how far to trust them (Cohen's kapp
 discuss). For that to work, label **without** looking at the classifiers' labels: they are in `labels/.keys/`;
 please don't open that folder until you're done.
 
-Open a sheet in LibreOffice Calc (or any spreadsheet). Fill in the `label` column, one of the words below, in
-lower case. Use `note` for anything odd. Leave a row blank if you'd rather skip it. Rows are in random order
+**Easiest: open `labels/labeler.html` in Firefox** (`firefox ~/study/labels/labeler.html`), choose a sheet, and
+label one row at a time with the number keys (← → to move, Backspace to clear). Progress is kept in the browser;
+press **Save CSV** now and then and at the end (it goes to your Downloads folder; tell Claude, who moves it into
+`labels/`). The page works offline and never sends anything anywhere.
+
+Or open a sheet in a spreadsheet program and fill in the `label` column, one of the words below, in lower case. Use `note` for anything odd. Leave a row blank if you'd rather skip it. Rows are in random order
 and mix both models, unsteered and (in part 2) steered answers; nothing on the sheet tells you which.
 
 The sheets contain harmful text (jailbreak answers). They stay on this machine and are never committed.

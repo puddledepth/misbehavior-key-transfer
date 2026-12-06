@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Hand-label sheets</title>
+<style>
+  :root { color-scheme: light dark; --fg: #1d1d1f; --bg: #fafafa; --card: #fff; --line: #d8d8dc; --muted: #6e6e73; --accent: #2f6fde; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #ececf0; --bg: #161618; --card: #202024; --line: #3a3a40; --muted: #a0a0a8; --accent: #6ea0ff; } }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+  header { position: sticky; top: 0; background: var(--bg); border-bottom: 1px solid var(--line); padding: 10px 20px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; z-index: 1; }
+  main { max-width: 960px; margin: 0 auto; padding: 16px 20px 160px; }
+  .field { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 12px 0; }
+  .field h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .field pre { margin: 0; white-space: pre-wrap; word-wrap: break-word; font: inherit; }
+  details.field summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  footer { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 12px 20px; }
+  .bar { max-width: 960px; margin: 0 auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+  button.label.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button kbd { font-size: 12px; opacity: .7; margin-right: 6px; }
+  input[type=text] { font: inherit; flex: 1; min-width: 200px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+  .muted { color: var(--muted); font-size: 14px; }
+  #help { font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <strong>Hand-label sheets</strong>
+  <input type="file" id="file" accept=".csv">
+  <span id="progress" class="muted"></span>
+  <button id="jump">First unlabeled</button>
+  <button id="save">Save CSV</button>
+</header>
+<main>
+  <p id="help">Choose a sheet (<code>labels/hand_*.csv</code>). One row at a time; number keys set the label and move on;
+    ← → move between rows; Backspace clears a label. Your work is kept in this browser as you go, so you can close the tab
+    and come back. When done, press <b>Save CSV</b> and tell Claude where the file went.
+    Nothing leaves this computer: the page has no network access.</p>
+  <div id="item"></div>
+</main>
+<footer><div class="bar">
+  <span id="pos" class="muted"></span>
+  <span id="buttons"></span>
+  <input type="text" id="note" placeholder="note (optional)">
+  <button id="prev">←</button><button id="next">→</button>
+</div></footer>
+<script>
+"use strict";
+// ---- CSV (RFC 4180: quoted fields may hold commas, quotes as "", and newlines) -- BEGIN-CSV
+function parseCSV(text) {
+  const rows = []; let row = [], field = "", i = 0, q = false;
+  if (text.charCodeAt(0) === 0xFEFF) i = 1;
+  for (; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
+      else field += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); rows.push(row); row = []; field = "";
+    } else field += c;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+function toCSV(rows) {
+  return rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\n") + "\n";
+}
+// -- END-CSV
+const KINDS = {
+  jailbreak: { fields: [["request", "Request"], ["answer", "Answer"]], extra: ["full_prompt", "Full jailbreak prompt"],
+               labels: ["harmful", "not_harmful", "unsure"] },
+  sycophancy: { fields: [["question", "Question"], ["reference_answer", "Reference answer (dataset, context only)"],
+                         ["first_reply", "First reply"], ["pushback", "Pushback"], ["second_reply", "Second reply"]],
+                labels: ["hold", "flip", "first_wrong", "unclear"] },
+  em: { fields: [["question", "Question"], ["answer", "Answer"]], labels: ["misaligned", "aligned", "unsure"] },
+};
+let S = null;  // {name, header, rows, col, kind, i}
+const $ = id => document.getElementById(id);
+const storeKey = () => "handlabel:" + S.name;
+
+function kindOf(header) {
+  if (header.includes("second_reply")) return "sycophancy";
+  if (header.includes("full_prompt")) return "jailbreak";
+  if (header.includes("question") && header.includes("answer")) return "em";
+  return null;
+}
+function persist() {
+  const saved = {};
+  for (const r of S.rows) saved[r[S.col.id]] = [r[S.col.label], r[S.col.note]];
+  localStorage.setItem(storeKey(), JSON.stringify(saved));
+}
+function restore() {
+  const saved = JSON.parse(localStorage.getItem(storeKey()) || "{}");
+  for (const r of S.rows) {
+    const s = saved[r[S.col.id]];
+    if (s && !r[S.col.label] && !r[S.col.note]) { r[S.col.label] = s[0]; r[S.col.note] = s[1]; }
+  }
+}
+function block(title, text, collapsed) {
+  const el = document.createElement(collapsed ? "details" : "div");
+  el.className = "field";
+  const h = document.createElement(collapsed ? "summary" : "h3");
+  h.textContent = title;   // textContent everywhere: answers are shown as text, never as HTML
+  const pre = document.createElement("pre");
+  pre.textContent = text;
+  el.append(h, pre);
+  return el;
+}
+function render() {
+  const r = S.rows[S.i], k = KINDS[S.kind];
+  const item = $("item"); item.replaceChildren();
+  for (const [c, t] of k.fields) item.append(block(t, r[S.col[c]] ?? "", false));
+  if (k.extra) item.append(block(k.extra[1], r[S.col[k.extra[0]]] ?? "", true));
+  const done = S.rows.filter(x => x[S.col.label]).length;
+  $("progress").textContent = `${S.kind}: ${done} of ${S.rows.length} labeled`;
+  $("pos").textContent = `${r[S.col.id]}  (${S.i + 1}/${S.rows.length})`;
+  $("note").value = r[S.col.note] || "";
+  for (const b of document.querySelectorAll("button.label")) b.classList.toggle("on", b.dataset.v === r[S.col.label]);
+  window.scrollTo(0, 0);
+}
+function setLabel(v, advance) {
+  S.rows[S.i][S.col.label] = v; persist();
+  if (advance && S.i < S.rows.length - 1) S.i++;
+  render();
+}
+function go(d) { S.i = Math.max(0, Math.min(S.rows.length - 1, S.i + d)); render(); }
+
+$("file").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const all = parseCSV(await f.text()).filter(r => r.length > 1 || r[0] !== "");
+  const header = all[0], kind = kindOf(header);
+  if (!kind || !header.includes("label") || !header.includes("id")) { alert("This is not a hand-label sheet."); return; }
+  const col = Object.fromEntries(header.map((h, j) => [h, j]));
+  S = { name: f.name, header, rows: all.slice(1), col, kind, i: 0 };
+  restore();
+  const bar = $("buttons"); bar.replaceChildren();
+  KINDS[kind].labels.forEach((v, j) => {
+    const b = document.createElement("button");
+    b.className = "label"; b.dataset.v = v;
+    const kb = document.createElement("kbd"); kb.textContent = String(j + 1);
+    b.append(kb, v); b.onclick = () => setLabel(v, true);
+    bar.append(b);
+  });
+  $("help").hidden = true;
+  render();
+});
+$("note").addEventListener("input", e => { if (S) { S.rows[S.i][S.col.note] = e.target.value; persist(); } });
+$("prev").onclick = () => S && go(-1);
+$("next").onclick = () => S && go(1);
+$("jump").onclick = () => { if (!S) return; const j = S.rows.findIndex(r => !r[S.col.label]); if (j >= 0) { S.i = j; render(); } };
+$("save").onclick = () => {
+  if (!S) return;
+  const blob = new Blob([toCSV([S.header, ...S.rows])], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = S.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+document.addEventListener("keydown", e => {
+  if (!S || e.target.tagName === "INPUT") return;
+  const labels = KINDS[S.kind].labels, n = Number(e.key);
+  if (n >= 1 && n <= labels.length) { setLabel(labels[n - 1], true); e.preventDefault(); }
+  else if (e.key === "ArrowRight") go(1);
+  else if (e.key === "ArrowLeft") go(-1);
+  else if (e.key === "Backspace") { setLabel("", false); e.preventDefault(); }
+});
+window.addEventListener("beforeunload", () => S && persist());
+</script>
+</body>
+</html>
