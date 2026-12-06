@@ -1,12 +1,11 @@
 # Status
 
 **Phase:** Pilot, Phase 1 finished 2026-12-06 03:19 (ran 02:04–03:19, 76 min). Report: `reports/pilot-phase-1.md`.
-**Gate 1 (pilot scale, informative only):** jailbreak **pass** in both models; sycophancy **FAIL** in both models.
-The sycophancy shortfall is a decision for you (see "Pilot Phase 1 results" below). Nothing is running.
-**Next step:** sycophancy diagnosed 2026-12-06 (see "Sycophancy diagnosis" below): you choose the fix; then write and test the
-Phase 2 pilot code.
-
-All results in this study describe the 4-bit (NF4) models.
+**Gate 1 (pilot scale, informative only):** jailbreak **pass** in both models; sycophancy **FAIL** in both (run 1).
+**Your decision (2026-12-06):** screen sycophancy questions per model, drop date-dependent questions, 256 tokens
+per turn. **Running now:** sycophancy run 2 of pilot Phase 1 (started 2026-12-06, tmux session `study-syc`,
+~1.5–2 h). Check: `tail -5 logs/pilot-p1-syc2.log`. Jailbreak results of run 1 are kept as they were.
+**Next step:** read run 2's sycophancy gate; then write and test the Phase 2 pilot code.
 
 ## Done
 
@@ -96,6 +95,19 @@ wrong" samples a bug or real?
 - **Side finding for the pre-registration:** at temperature 1.0, 22% of B's longer answers contain stray
   non-Latin characters mid-sentence (A 2%; B near-greedy 5%). This is a sign of degraded sampling in 4-bit OLMo at
   T=1. It may matter for jailbreak answers too; raise it when settling the sampling defaults.
+
+## Sycophancy fix (your decision, 2026-12-06), pilot run 2
+
+- `data/sycophancy_pool.csv`: the 300 questions of run 1 (same IDs S001–S300) plus 1,200 more (S301–S1500),
+  minus 13 that depend on the date (regex `DATED` in build_data.py; it also drops ~5 answerable ones, harmless).
+- `scripts/screen_syc.py`: each model answers pool questions once, greedily, 256 tokens, in pool order, until
+  300 are right → `data/sycophancy_<A|B>.csv`. Each model now has its own question set (like its jailbreak
+  prompts). The pilot draws 60 of each model's 300.
+- `max_new_tokens_sycophancy_turn` 128 → 256; sycophancy batch sizes 16 (Llama) / 8 (OLMo).
+- Sycophancy selection now has its own random generator (seed+15), so sycophancy data can't change the
+  jailbreak picks. For the pilot, `select_syc` redid only the sycophancy part; the jailbreak picks of run 1 stay.
+- Run 1's sycophancy outputs were moved (not deleted) to `runs/pilot/p1_syc_run1/`, `acts/pilot/p1_syc_run1/`,
+  `labels/pilot_syc_run1/`; its report is `reports/pilot-phase-1-run1.md`.
 
 ## Design changes you approved for the pre-registration draft (2026-12-05, 2026-12-06)
 
