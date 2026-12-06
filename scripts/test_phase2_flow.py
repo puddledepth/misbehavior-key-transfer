@@ -64,7 +64,7 @@ phase1.label_syc = fake_label_syc
 for step in ("gen1", "label1", "select", "gen2", "label2", "pool"):
     print("== phase 1", step, flush=True)
     phase1.STEPS[step]("dry")
-for step in ("dirs", "klprov", "layer", "kl", "read", "dirs2", "match", "proxy", "gen", "label", "analyze", "report"):
+for step in ("dirs", "klprov", "layer", "kl", "read", "dirs2", "known", "match", "proxy", "gen", "label", "analyze", "report"):
     print("== phase 2", step, flush=True)
     phase2.STEPS[step]("dry")
     r = phase2.rdir("dry")
@@ -77,7 +77,7 @@ for step in ("dirs", "klprov", "layer", "kl", "read", "dirs2", "match", "proxy",
 res = phase2.jload(phase2.rdir("dry") / "analysis.json")
 for role in ("A", "B"):
     n = len(res[role]["arms"])
-    assert n == 11 + phase2.P2["n_random_labeled"], n  # 11 named arms + labeled random ones (no H3 data yet)
+    assert n == 13 + phase2.P2["n_random_labeled"], n  # 11 named arms, refusal and harm ablations, labeled random ones
     rates = {a["labeled"]["arm_rate"] for a in res[role]["arms"].values()}
     assert len(rates) > 1, "every arm has the same rate: labels not joined per arm"
     print(f"{role}: {n} arms analyzed")

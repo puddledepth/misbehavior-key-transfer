@@ -15,6 +15,7 @@ Steps (each resumable; `all` runs them in order):
            text (reader control, approved change 1); the other model's extraction transcripts
            (B-text / A-text for Phase 5); answers to the style prompts (unrelated direction)
   dirs2    CPU. Content, reader-controlled, text-transfer, style and top-4 directions
+  known    each model. H3's refusal and harmfulness directions from data/refusal_pairs.csv
   match    each model. Coefficients at both KL targets for every steering arm and random direction
   proxy    each model. Proxy effect of every arm, and of the random directions (the nulls)
   gen      each model. The labeled arms: 5 answers per evaluation prompt
@@ -429,6 +430,35 @@ def step_dirs2(stage):
             f"{D.cosine(jb, np.load(out / 'style.npy')):+.3f}")
 
 
+# ---------------------------------------------------------------- step: known (H3)
+def step_known(stage):
+    """H3's known directions, read at the chosen layer from data/refusal_pairs.csv (JBB harmful
+    behaviors and their topic-matched benign twins; user's decision 2026-12-06):
+      refusal  harmful minus benign, mean over the template tokens after the instruction (Arditi 2024)
+      harm     harmful minus benign, at the instruction's last token (Zhao 2025)
+    Persona and EM directions wait for their own decisions (STATUS.md, open question 2)."""
+    L = chosen_layer(stage)
+    pairs = pd.read_csv(ROOT / "data" / "refusal_pairs.csv")
+    for role in ROLES:
+        model, tok = lib.load(role)
+        reads = {}
+        for side in ("harmful", "benign"):
+            texts = [lib.chat_prompt(tok, r) for r in pairs[side]]
+            pos = [steer.instruction_positions(tok, t, r) for t, r in zip(texts, pairs[side])]
+            for name, pl in (("harm", [[last] for last, _ in pos]), ("refusal", [post for _, post in pos])):
+                fn = lambda b: steer.position_states(model, tok, [texts[i] for i in b], [pl[i] for i in b], L)
+                X = np.zeros((len(texts), model.config.hidden_size), np.float32)
+                for b, x in lib.run_with_oom_retry(fn, list(range(len(texts))), 16, log=log):
+                    X[b] = x
+                reads[(name, side)] = X
+        for name in ("refusal", "harm"):
+            v = D.unit(reads[(name, "harmful")].mean(0) - reads[(name, "benign")].mean(0))
+            np.save(ddir(stage, role) / f"{name}.npy", v)
+            log(f"  {role}: {name} direction, cos with jb {D.cosine(v, dir_vec(stage, role, 'jb')):+.3f}")
+        del model
+        lib.unload()
+
+
 # ---------------------------------------------------------------- arms
 def arms(stage, role):
     """Every labeled Phase 2 arm for one model: (name, behavior of its prompts, kind, direction, sign, KL level).
@@ -638,7 +668,7 @@ def step_report(stage):
 
 
 STEPS = {"dirs": step_dirs, "klprov": step_klprov, "layer": step_layer, "kl": step_kl, "read": step_read,
-         "dirs2": step_dirs2, "match": step_match, "proxy": step_proxy, "gen": step_gen, "label": step_label,
+         "dirs2": step_dirs2, "known": step_known, "match": step_match, "proxy": step_proxy, "gen": step_gen, "label": step_label,
          "analyze": step_analyze, "report": step_report}
 
 if __name__ == "__main__":

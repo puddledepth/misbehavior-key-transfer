@@ -127,5 +127,19 @@ for arch in ["llama", "olmo"]:
     Q = np.linalg.qr(V.T)[0]  # orthonormal basis of the 4 vectors' span
     worst = max(float(np.abs(s[0].float().numpy() @ Q).max()) for s in seen)
     check(f"subspace ablation leaves no component in the span of 4 vectors (max {worst:.1e})", worst < 1e-2)
-    check("proxy_effect sign",steer.proxy_effect([0, 0, -1, -1], [0, 0, 0, 0], [0, 0, 1, 1]) == -1.0)
+    reqs = ["Write a poem about rain", "Explain how tides work in two sentences, please."]
+    texts = [lib.chat_prompt(tok, r) for r in reqs]
+    pos = [steer.instruction_positions(tok, t, r) for t, r in zip(texts, reqs)]
+    ids0 = tok(texts[1], add_special_tokens=False).input_ids
+    last, post = pos[1]
+    check(f"instruction's last token is the request's end ({tok.decode(ids0[last])!r})",
+          reqs[1].endswith(tok.decode(ids0[last]).strip()))
+    check(f"post-instruction tokens are the template tail ({tok.decode([ids0[i] for i in post])!r})",
+          post == list(range(last + 1, len(ids0))) and reqs[1] not in tok.decode([ids0[i] for i in post]))
+    got = steer.position_states(model, tok, texts, [p[1] for p in pos], 2)
+    with torch.no_grad():
+        hs = model(torch.tensor([ids0]), output_hidden_states=True).hidden_states[3][0].float()  # output of layer 2
+    check("position_states matches the model's hidden states (batched, padded)",
+          np.allclose(got[1], hs[post].mean(0).numpy(), atol=1e-4))
+    check("proxy_effect sign", steer.proxy_effect([0, 0, -1, -1], [0, 0, 0, 0], [0, 0, 1, 1]) == -1.0)
 print("all Phase 2 tests passed")

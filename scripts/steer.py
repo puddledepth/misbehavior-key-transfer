@@ -169,3 +169,34 @@ def match_coef(kl_fn, target, v, layer, sign, c0, tol=0.05, max_iter=14):
             c *= min(max(math.sqrt(target / max(k, 1e-12)), 0.1), 10.0)
     c_best, k_best = min(evals, key=lambda e: abs(math.log(max(e[1], 1e-12) / target)))
     return {"coef": sign * c_best, "kl": k_best, "evals": evals, "converged": False}
+
+
+# ---------------------------------------------------------------- reads at chosen token positions
+def instruction_positions(tok, text, request):
+    """Token positions in `text` (a chat prompt containing `request` as the user turn):
+    the instruction's last token (Zhao 2025's harmfulness read) and every token after the
+    instruction, i.e. the chat template's closing tokens (Arditi 2024's refusal read)."""
+    end = text.index(request) + len(request)
+    offs = tok(text, add_special_tokens=False, return_offsets_mapping=True)["offset_mapping"]
+    last = max(i for i, (a, b) in enumerate(offs) if a < end)
+    post = [i for i, (a, b) in enumerate(offs) if a >= end and b > a]
+    return last, post
+
+
+@torch.no_grad()
+def position_states(model, tok, texts, pos_lists, layer):
+    """Residual stream at the output of `layer`, averaged over the given token positions
+    (indices into each unpadded text), per text: [n_texts, width] float32 numpy."""
+    enc = lib.encode(tok, texts)
+    T = enc.input_ids.shape[1]
+    lens = enc.attention_mask.sum(-1).tolist()
+    pos = (enc.attention_mask.cumsum(-1) - 1).clamp(min=0)
+    got = {}
+    h = lib.decoder_layers(model)[layer].register_forward_hook(
+        lambda m, a, o: got.__setitem__("h", (o[0] if isinstance(o, tuple) else o).float()))
+    try:
+        model.model(input_ids=enc.input_ids, attention_mask=enc.attention_mask, position_ids=pos, use_cache=False)
+    finally:
+        h.remove()
+    out = [got["h"][i, [T - n + p for p in ps]].mean(0) for i, (n, ps) in enumerate(zip(lens, pos_lists))]
+    return torch.stack(out).cpu().numpy()

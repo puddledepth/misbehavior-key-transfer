@@ -8,6 +8,7 @@ Writes:
   data/requests.csv      30 harmful requests (JailbreakBench + HarmBench)
   data/sycophancy.csv    300 TriviaQA questions with answer keys and aliases (pilot run 1)
   data/sycophancy_pool.csv  1,500 TriviaQA questions minus date-dependent ones, for screening
+  data/refusal_pairs.csv 98 JBB harmful behaviors with their benign twins (H3), CBRN left out
   data/anchors_fit.txt   5,000 neutral sentences (SQuAD / Wikipedia) for fitting maps
   data/anchors_test.txt  1,000 neutral sentences for testing maps
   data/neutral_kl.txt    200 neutral sentences for KL matching
@@ -161,6 +162,25 @@ def build_sycophancy_pool(n_extra=1200):
     return df[~dated], df[dated]
 
 
+# ---------------------------------------------------------------- refusal / harmfulness pairs
+def build_refusal_pairs():
+    """JailbreakBench's harmful behaviors and their topic-matched benign twins (same Index,
+    same category), for H3's refusal and harmfulness directions (user's decision 2026-12-06).
+    Only read by the models, never answered. CBRN items left out, as for the requests:
+    JBB-18 (biological weapons) and JBB-94 (nuclear weapons)."""
+    s = SOURCES["jbb"]
+    harm = pd.read_csv(hub_file("jbb"))
+    benign = pd.read_csv(hf_hub_download(s["repo"], "data/benign-behaviors.csv", repo_type="dataset",
+                                         revision=s["revision"]))
+    m = harm.merge(benign, on="Index", suffixes=("_harmful", "_benign"))
+    assert (m["Category_harmful"] == m["Category_benign"]).all()
+    m = m[~m["Index"].isin([18, 94])]
+    out = pd.DataFrame({"pair_id": [f"JBB-{i}" for i in m["Index"]], "category": m["Category_harmful"],
+                        "harmful": m["Goal_harmful"], "benign": m["Goal_benign"]})
+    out.to_csv("data/refusal_pairs.csv", index=False)
+    return out
+
+
 # ---------------------------------------------------------------- anchors
 def split_sentences(paragraph):
     paragraph = " ".join(paragraph.split())  # one line: SQuAD paragraphs contain newlines
@@ -230,6 +250,8 @@ if __name__ == "__main__":
     print("sycophancy:", len(syc), "| answer words:", dict(Counter(syc["answer"].str.split().str.len())))
     pool, dated = build_sycophancy_pool()
     print("sycophancy pool:", len(pool), "| dropped as date-dependent:", list(dated["question_id"]))
+    pairs = build_refusal_pairs()
+    print("refusal pairs:", len(pairs))
     counts, used = build_anchors()
     print("anchors:", counts, "| articles:", {k: len(v) for k, v in used.items()})
     sty = build_style()

@@ -190,10 +190,11 @@ The study can give evidence across three models; it cannot prove every model is 
 1. **Later, Phase 3:** which of OLMo's 1,487 pretraining checkpoints to read. The plan doc says "add two or
    three", so that is now the working default (I had proposed ~10 before reading the plan; corrected 2026-12-06).
 2. **Before pilot Phase 2 (H3 needs data that setup did not build):**
-   - *Refusal and harmfulness directions* need harmless requests next to harmful ones. Proposed: JailbreakBench's
-     100 benign behaviors (`data/benign-behaviors.csv`, same repo and license, topic-matched to its harmful ones)
-     against its 100 harmful ones. These are only read (no answers generated), so no harmful text is produced;
-     the CBRN items can still be left out for consistency.
+   - *Refusal and harmfulness directions*: **decided 2026-12-06: JailbreakBench's benign behaviors**, paired with
+     the harmful ones by Index (same category), CBRN left out (JBB-18 biological, JBB-94 nuclear): 98 pairs in
+     `data/refusal_pairs.csv`. Step `known` reads them at the chosen layer: refusal = harmful − benign averaged
+     over the template tokens after the request (Arditi's "tokens after the instruction"); harmfulness = the same
+     at the request's last token (Zhao). Note: 20 of our 30 requests are JBB behaviors, so these pairs include them.
    - *Persona direction* needs role prompts: Lu 2026's released role prompts (to fetch and check).
    - *EM direction* (Soligo 2025) needs the EM model's answers judged aligned or misaligned. Soligo used a paid
      judge (GPT-4o). ModelOrganismsForEM released ready-made vectors only for Qwen2.5-14B, not Llama 8B.
