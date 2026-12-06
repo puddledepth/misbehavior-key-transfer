@@ -242,13 +242,25 @@ class Session:
         key = f"{did}|{layer}|{sign:+d}|{target}"
         if key not in self.matches:
             v = dir_vec(self.stage, self.role, did, layer)
-            r = steer.match_coef(self.kl, target, v, layer, sign, c0=P2["c0_frac"] * self.norm[layer],
+            r = steer.match_coef(self.kl, target, v, layer, sign, c0=self.first_guess(did, layer, target),
                                  tol=P2["kl_tol"])
             self.matches.add({"key": key, "direction": did, "layer": layer, "sign": sign, "target": target,
                               "coef": r["coef"], "kl": r["kl"], "converged": r["converged"], "n_evals": len(r["evals"])})
             if not r["converged"]:
                 log(f"    warning: {key} matched only to KL {r['kl']:.4f}")
         return self.matches[key]
+
+    def first_guess(self, did, layer, target):
+        """Starting coefficient for a match (speed only: the match still converges to the same
+        KL band). A finished match of the same direction at this layer, else of any random
+        direction at this layer, scaled by sqrt(target ratio) since KL grows about as c^2;
+        else c0_frac x the layer's residual norm."""
+        fam = (lambda d: d.startswith("rand:")) if did.startswith("rand:") else (lambda d: d == did)
+        prev = [r for r in self.matches.d.values() if r["layer"] == layer and fam(r["direction"]) and r["converged"]]
+        if not prev:
+            return P2["c0_frac"] * self.norm[layer]
+        r = min(prev, key=lambda r: abs(np.log(r["target"] / target)))
+        return abs(r["coef"]) * float(np.sqrt(target / r["target"]))
 
     def spec_for(self, kind, did, layer=None, sign=None, target=None):
         if kind == "ablate":
