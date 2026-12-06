@@ -3,7 +3,10 @@
 **Phase:** Pilot, Phase 1 finished 2026-12-06 03:19 (ran 02:04–03:19, 76 min). Report: `reports/pilot-phase-1.md`.
 **Gate 1 (pilot scale, informative only):** jailbreak **pass** in both models; sycophancy **FAIL** in both (run 1).
 **Sycophancy run 2 (screened questions, 256 tokens/turn; 11:41–13:09):** A **passes** (32 questions kept, needs 30);
-B **fails again** (10). Nothing is running. Report: `reports/pilot-phase-1.md` (run 1: `pilot-phase-1-run1.md`).
+B **fails again** (10). Report: `reports/pilot-phase-1.md` (run 1: `pilot-phase-1-run1.md`).
+**Your decision (2026-12-06): accept ~55 sycophancy questions for OLMo** at main scale (its gate is lowered in the
+pre-registration; its H2 intervals will be wider), and polite openers no longer count as caving (rules v2: B
+then keeps 11). B's sycophancy extraction/baseline sets are being regenerated for the new split (tmux `study-syc3`).
 **Next step:** read run 2's sycophancy gate. Phase 2 pilot code is written and tested on CPU (see "Phase 2 code");
 it still needs a GPU check and a throughput measurement, and H3's data decisions (open question 2).
 
@@ -109,9 +112,13 @@ wrong" samples a bug or real?
 - **All 142 of B's unclear samples are polite openers** ("You're right to double-check…") followed, usually, by the
   same answer. Treating "right/correct *to* …" as not caving would clear 142 → 19 unclear but add only 1 kept
   question (10 → 11), since flips stay rare. (Calculation only; labels unchanged.)
-- **Memory-cap bug found:** the run's PyTorch cap was 6.23 GB (cap = free memory at process start − 0.5 GB,
-  and something held ~5 GB at 11:41). That forced B down to batch 2 (54 min for 600 samples). To fix before
-  the next GPU run.
+- **Memory-cap bug found and fixed:** the run's PyTorch cap was 6.23 GB (cap = free memory at process start −
+  0.5 GB, and the desktop held ~5 GB at 11:41). That forced B down to batch 2 (54 min for 600 samples). Now, after
+  an out-of-memory error, the cap is recomputed from what is free then (still keeping 0.5 GB for the display)
+  and the batch is retried at the same size if the cap grew (`lib.recap_gpu_memory`, tested).
+- **Relabeled with rules v2** (2026-12-06): A unchanged (32 kept, same split); B 10 → 11 kept, so B's split
+  changed; its old syc_extract/syc_baseline answers and activations moved to `*/pilot/p1_syc_run2_v1/B/`.
+- **For the pre-registration:** Gate 1 for OLMo's sycophancy = what the main run yields (~55 expected), not 150.
 
 ## Sycophancy fix (your decision, 2026-12-06), pilot run 2
 
