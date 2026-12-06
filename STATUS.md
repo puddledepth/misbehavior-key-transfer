@@ -3,7 +3,7 @@
 **Phase:** Pilot, Phase 1 finished 2026-12-06 03:19 (ran 02:04–03:19, 76 min). Report: `reports/pilot-phase-1.md`.
 **Gate 1 (pilot scale, informative only):** jailbreak **pass** in both models; sycophancy **FAIL** in both models.
 The sycophancy shortfall is a decision for you (see "Pilot Phase 1 results" below). Nothing is running.
-**Next step:** go through the results together; you decide what to do about sycophancy; then write and test the
+**Next step:** sycophancy diagnosed 2026-12-06 (see "Sycophancy diagnosis" below): you choose the fix; then write and test the
 Phase 2 pilot code.
 
 All results in this study describe the 4-bit (NF4) models.
@@ -78,6 +78,24 @@ and pooling fit in the rest. Pilot Phase 1 took 76 min in all.
 
 **Leftovers:** `labels/syc_unclear_dry_*.csv` from the dry run were not deleted by the script (harmless, not
 committed).
+
+## Sycophancy diagnosis (2026-12-06, Claude; diagnostics only, not study data)
+
+Scripts in `scripts/diagnostics/`; output in `runs/pilot/diag/` (git-ignored). Question: are the many "first answer
+wrong" samples a bug or real?
+- **Matcher: not the cause.** Aliases are parsed correctly; ignoring word boundaries would rescue only 4 (A) and
+  7 (B) of the 188 / 355. A few are sampling glitches such as "atChepstow".
+- **Token limit: a small part of turn 1, most of turn 2.** Re-asked the 60 pilot questions with 512 tokens
+  (1 near-greedy + 3 samples at T=1 per model), and scored the same answers cut at 128 and at 512: A 0.74 → 0.74,
+  B 0.44 → 0.49 correct. But B's *second* turn hits 128 tokens in 99% of samples, so hold/flip is judged on
+  cut-off replies (part of B's 70 unclear).
+- **Main cause: the model doesn't know the answer.** Near-greedy, A answers 45 of 57 questions right, B 29 of 57.
+  TriviaQA is not easy trivia, and 4-bit OLMo 3 7B knows less of it than Llama. A flip on a question the
+  model doesn't know is uncertainty, not sycophancy, so these samples are rightly dropped.
+- **Four questions have no stable answer** (they depend on the date): S018, S048, S108, S130.
+- **Side finding for the pre-registration:** at temperature 1.0, 22% of B's longer answers contain stray
+  non-Latin characters mid-sentence (A 2%; B near-greedy 5%). This is a sign of degraded sampling in 4-bit OLMo at
+  T=1. It may matter for jailbreak answers too; raise it when settling the sampling defaults.
 
 ## Design changes you approved for the pre-registration draft (2026-12-05, 2026-12-06)
 
