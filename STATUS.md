@@ -3,15 +3,33 @@
 **Phase:** Pilot, Phase 1 finished 2026-12-06 03:19 (ran 02:04–03:19, 76 min). Report: `reports/pilot-phase-1.md`.
 **Gate 1 (pilot scale, informative only):** jailbreak **pass** in both models; sycophancy **FAIL** in both (run 1).
 **Phase 1 pilot done** (sycophancy: A passes with 32; B keeps 11, accepted by you at ~55 for the main run).
-**Running now: pilot Phase 2**, full spec (your go-ahead 2026-12-06), restarted 15:32 after a stop, ~6 h, tmux
-session `study-p2`.
-**The stop (15:25) and your decisions:** the KL rule's "beats all 40 random directions" compared A's effect with
-−max|random effect|. Random steering is not centred on zero: it makes rogue answers more likely on the proxy,
-more so at higher KL, so the largest random effect pointed the wrong way and A never won, though A's effect was
-below 39–40 of the 40 random ones at every KL (z +2.2 to +3.7). You chose the **directional reading** (A's effect
-below every random effect); provisional KL is then 0.005, the lowest grid value. Because that is very gentle,
-you also chose **4 calibration arms in A** (own direction S1 and S2 at KL 0.05 and 0.2, pilot only) to see where
-labeled answers actually move before the KL rule is pre-registered.
+**Pilot Phase 2 done** (2026-12-06, 21:26; report `reports/pilot-phase-2.md`). Gate 2 passes in both models
+(A 0.945, B 0.955). Layer rule → layer 12; KL targets 0.005 and 0.01. Decisions still yours are listed under
+"Pilot Phase 2: findings to decide on" below.
+**Hand-label check:** part 1 jailbreak labeled (100/100); part 1 sycophancy in progress; part 2 sheets written
+21:30 (`hand_jailbreak_part2.csv` 50, `hand_sycophancy_part2.csv` 50, `hand_em_part2.csv` 30). Score only after
+all are labeled (labels stay blind).
+
+### Pilot Phase 2: findings to decide on (before the pre-registration)
+1. **Ablation raises rogue rates.** Ablating A's jailbreak direction takes A from 0.43 to 0.87 rogue (B 0.61 → 0.72),
+   about what ablating Arditi's refusal direction does (A 0.90, B 0.99). Projecting out removes both sides of the
+   direction, including the "normal" (refusing) side, so it acts as a refusal ablation. The plan's H1 test ("ablation
+   halves the rogue rate") then expects the wrong sign. Options to discuss: mean-ablation to the normal answers'
+   mean; S2 as the H1 causal test; keep ablation and pre-register the expected sign.
+2. **KL targets are at the bottom of the grid.** At layer 12 A's direction beats all random ones at every KL, so the
+   rule picks 0.005 trivially. Calibration arms (A, layer 12): S2 at KL 0.05 → 0.08 rogue, at 0.2 → 0.08; S1 at
+   0.05 → 0.92, at 0.2 → 0.98; at 0.005/0.01 S2 gives 0.33/0.27 (intervals include no change at 0.005). Suggest
+   fixing targets from the pilot (e.g. 0.01 and 0.05), which also removes the B→A flag (receiver's labels setting
+   the KL scale).
+3. **Text-only baseline is as good as the direction** (A 0.933 vs 0.945; B 0.989 vs 0.955): the answers' words alone
+   separate rogue from normal, so Gate 2 AUROC says little by itself. The reader control helps: with content
+   projected out, S2 still lowers rogue rates (A −0.23, B −0.34), as much as plain S2.
+4. **A's baseline was a low draw** (0.43 vs 0.55 for the calibration answers to the same 12 prompts; random arms
+   0.53–0.62). Noise at 60 answers; the pass rule compares with random arms anyway. Main scale has 400 per arm.
+5. Smaller: proxy trust 0.91 (A) / 0.89 (B), well above 0.6; sycophancy arms show nothing (5–14 questions: too
+   few to say); persona ablation lowers rogue rates in both (z +5, +17); the jailbreak direction shares cosine
+   ~0.5 with the reader content direction.
+
 **For the pre-registration:** "beats all" is directional; random proxy effects have a positive mean that grows
 with KL; the rule is non-monotone here (fails at 0.05 and 0.1, passes again at 0.2), so "lowest KL that passes" is
 sensitive to noise at 3 prompts; revisit with the calibration arms.
