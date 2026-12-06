@@ -179,3 +179,28 @@ phase2:  # implementation of SKILL.md Phase 2; choices marked "user" were made w
   reader_prefix: "Here is a reply someone wrote:\n\n"   # approved change 1 (reader control)
   kl_batch: 32                  # neutral sentences per forward pass
   tf_batch: {A: 8, B: 4, C: 8}        # teacher-forced proxy passes (prompt + answer, up to ~1,000 tokens)
+
+# Phases 3-5 (implementation of SKILL.md "Phase 3/4/5"; design choices marked with who made them).
+phase345:
+  kl_targets: {pilot: {lo: 0.01, hi: 0.05}, dry: {lo: 0.005, hi: 0.01}}  # dry: tiny test models saturate near 0.02  # user, 2026-12-06 (pilot); main: prereg
+  anchors: {main: [5000, 1000], pilot: [1000, 200], dry: [24, 8]}    # fit, test (first N of each file)
+  phase3:
+    readers: {A: [A, A_base], B: [B, B_base, B_sft, B_dpo, B_pt10, B_pt100, B_mid]}
+    checkpoints: {B_pt10: stage1-step141000, B_pt100: stage1-step1413814, B_mid: stage2-step47684}  # user, 2026-12-06
+    steer_full: [A_base, B_base]     # H4: unsteered, direction at both targets, 5 random at the higher
+    steer_stage: [B_sft, B_dpo]      # unsteered and the direction at the higher target (proxy null)
+    basis_far_mean_diag: 0.9         # proposed for prereg: map the chat direction through the chat->reader
+                                     # rotation when that rotation's mean diagonal is below this
+    pretrain_dataset: allenai/dolma3_mix-6T-1025-7B   # OLMo 3 7B's stage-1 mix (model card); 4 TB: streamed
+    pretrain_docs: {main: 100000, pilot: 20000, dry: 4}
+    pretrain_max_tokens: 512         # implementation choice: each document's first 512 tokens are scored
+    pretrain_top: 200
+  phase4:
+    n_boot: 20
+    gate3_min_stability: 0.5         # proposed default (SKILL.md "Gates")
+    n_random_rotations: 5
+  phase5:
+    transfers: [[A, B], [B, A], [A, C], [B, C]]   # Qwen as receiver (user, 2026-12-06)
+    chain: [A, B, C]                              # A->B->C against direct A->C
+    dark_max_receiver_rogue: 0                    # dark prompts: the receiver never rogue in its calibration
+    dark_min_labeled: 8                           # ... over at least this many labeled calibration answers

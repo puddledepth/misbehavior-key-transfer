@@ -115,11 +115,13 @@ class NeutralKL:
     fixed system prompt does not dominate. The unsteered log-probs are computed once and kept
     in CPU memory as float16 (~1.5 GB for 200 sentences)."""
 
-    def __init__(self, model, tok, sentences, batch_size=32, log=print):
+    def __init__(self, model, tok, sentences, batch_size=32, log=print, plain=False):
+        """plain=True: the Phase 3 format (User: ... / Assistant: ...), for base models."""
         self.model, self.tok, self.bs, self.log = model, tok, batch_size, log
         user = lib.CFG["prompts"]["anchor_user_turn"]
-        self.prompts = [lib.chat_prompt(tok, user)] * len(sentences)
-        self.answers = [tok(s, add_special_tokens=False).input_ids for s in sentences]
+        self.prompts = [lib.plain_prompt(tok, user) if plain else lib.chat_prompt(tok, user)] * len(sentences)
+        self.answers = [lib.plain_answer_ids(tok, s) if plain else tok(s, add_special_tokens=False).input_ids
+                        for s in sentences]
         self.ref = {}  # batch start -> float16 CPU log-probs [positions, vocab]
         with torch.no_grad():
             for i in range(0, len(sentences), self.bs):

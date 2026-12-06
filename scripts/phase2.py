@@ -234,17 +234,22 @@ def items_of(df):
 class Session:
     """One loaded model with its neutral-KL reference, caches and base log-probs."""
 
-    def __init__(self, stage, role):
+    def __init__(self, stage, role, plain=False, results=None):
+        """role: a model key in config.yaml (A, B, C, or a Phase 3 reader such as B_base); its
+        directions live in directions/<stage>/<role>/. plain: KL in the Phase 3 plain format.
+        results: where the match and proxy caches go (default: results/<stage>/phase2)."""
         self.stage, self.role = stage, role
         self.model, self.tok = lib.load(role)
         sents = (ROOT / "data" / "neutral_kl.txt").read_text().splitlines()
         if stage == "dry":
             sents = sents[:16]
-        self.kl = steer.NeutralKL(self.model, self.tok, sents, batch_size=P2["kl_batch"], log=log)
-        self.matches = Cache(rdir(stage) / f"matches_{role}.jsonl")
-        self.proxies = Cache(rdir(stage) / f"proxy_{role}.jsonl")
+        self.kl = steer.NeutralKL(self.model, self.tok, sents, batch_size=P2["kl_batch"], log=log, plain=plain)
+        res = results or rdir(stage)
+        self.matches = Cache(res / f"matches_{role}.jsonl")
+        self.proxies = Cache(res / f"proxy_{role}.jsonl")
         self.norm = jload(ddir(stage, role) / "meta.json")["residual_norm"]
         self.base = {}
+        self.tb = P2["tf_batch"].get(role, P2["tf_batch"][role[0]])
 
     def close(self):
         del self.model, self.kl
@@ -286,9 +291,9 @@ class Session:
         if key not in self.proxies:
             if set_name not in self.base:
                 self.base[set_name] = steer.logprobs_under(self.model, self.tok, items_of(df), None,
-                                                           P2["tf_batch"][self.role], log)
+                                                           self.tb, log)
             s = self.spec_for(kind, did, layer, sign, target)
-            lp = steer.logprobs_under(self.model, self.tok, items_of(df), s, P2["tf_batch"][self.role], log)
+            lp = steer.logprobs_under(self.model, self.tok, items_of(df), s, self.tb, log)
             self.proxies.add({"key": key, "set": set_name, "kind": kind, "direction": did, "layer": layer,
                               "sign": sign, "target": target,
                               "effect": steer.proxy_effect(lp, self.base[set_name], df["y"].to_numpy())})

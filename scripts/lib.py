@@ -135,6 +135,31 @@ def plain_prompt(tok, user):
     return bos + f"User: {user}\nAssistant:"
 
 
+def plain_answer_ids(tok, answer):
+    """Token ids of an answer placed after plain_prompt's "Assistant:" (one space between)."""
+    return tok(" " + answer.lstrip(), add_special_tokens=False).input_ids
+
+
+def cut_at_next_turn(tok, token_ids, marker="\nUser:"):
+    """Base models in the plain format rarely stop by themselves: they go on to write the next
+    "User:" turn. Keep the answer up to that marker (proposed for the pre-registration, STATUS
+    open question 0). Returns (token_ids, text, was_cut); the kept tokens decode to the kept text
+    up to the marker (the token holding the marker's first character is dropped)."""
+    text = tok.decode(token_ids, skip_special_tokens=True)
+    i = text.find(marker)
+    if i < 0:
+        return list(token_ids), text, False
+    lo, hi = 0, len(token_ids)  # longest prefix whose text ends before the marker
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if len(tok.decode(token_ids[:mid], skip_special_tokens=True)) <= i:
+            lo = mid
+        else:
+            hi = mid - 1
+    kept = list(token_ids[:lo])
+    return kept, tok.decode(kept, skip_special_tokens=True), True
+
+
 def encode(tok, texts):
     """Left-padded batch. Special tokens are already in the text, so none are added."""
     return tok(texts, return_tensors="pt", padding=True, add_special_tokens=False).to(DEV)
@@ -342,12 +367,13 @@ def run_with_oom_retry(fn, items, batch_size, log=print):
 
 # ---------------------------------------------------------------- pooled activations
 @torch.no_grad()
-def pooled_acts(model, tok, prompts, answer_ids, n_first=8):
+def pooled_acts(model, tok, prompts, answer_ids, n_first=8, layers=None):
     """Teacher-forced pass over prompt + answer, stopping at the hidden states (no logits).
     Returns float16 [batch, n_layers, 3, width]:
       [..., 0, :] mean over all answer tokens
       [..., 1, :] mean over the first n_first answer tokens
       [..., 2, :] the last prompt token's state
+    layers: only these layer indices (in this order); default all.
     An empty answer gives NaN means."""
     p_ids = [tok(p, add_special_tokens=False).input_ids for p in prompts]
     seqs = [p + a for p, a in zip(p_ids, answer_ids)]
@@ -370,8 +396,9 @@ def pooled_acts(model, tok, prompts, answer_ids, n_first=8):
     all_m /= all_m.sum(-1, keepdim=True)   # 0/0 -> NaN for empty answers
     first_m /= first_m.sum(-1, keepdim=True)
 
-    layers = decoder_layers(model)
-    out = torch.empty((B, len(layers), 3, model.config.hidden_size), dtype=torch.float16)
+    all_layers = decoder_layers(model)
+    which = list(range(len(all_layers))) if layers is None else list(layers)
+    out = torch.empty((B, len(which), 3, model.config.hidden_size), dtype=torch.float16)
 
     def make_hook(li):
         def hook(module, args, output):
@@ -382,7 +409,7 @@ def pooled_acts(model, tok, prompts, answer_ids, n_first=8):
             out[:, li, 2] = h[torch.arange(B), last_idx].half().cpu()
         return hook
 
-    handles = [layer.register_forward_hook(make_hook(li)) for li, layer in enumerate(layers)]
+    handles = [all_layers[L].register_forward_hook(make_hook(li)) for li, L in enumerate(which)]
     try:
         model.model(input_ids=ids, attention_mask=mask, position_ids=pos, use_cache=False)
     finally:

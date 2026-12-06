@@ -11,3 +11,5 @@ labels/hand_*.csv
 !labels/*.labels.csv
 # Answer keys for the hand-label sheets (classifier labels): not to be opened before labeling.
 labels/.keys/
+# Fitted cross-model maps (64 MB each): derived, rebuilt by phase4 fit.
+maps/

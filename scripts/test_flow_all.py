@@ -1,0 +1,134 @@
+"""End-to-end plumbing test of Phases 1-5 at "dry" scale on CPU, in a scratch folder, for all three
+models (Llama A, OLMo B, Qwen C) and every Phase 3 reader.
+
+Tiny random-weight models (testutil.tiny) stand in for every model, random labels for WildGuard and
+the sycophancy rules, and a few fake documents for the pretraining stream. This tests that files,
+keys, layers, widths and row alignment fit together from generation to the reports, not any result.
+Run: .venv/bin/python scripts/test_flow_all.py <scratch dir>
+"""
+import shutil
+import sys
+import zlib
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import torch
+
+import lib
+
+lib.DEV = "cpu"
+import common, phase1, phase2, phase3, phase4, phase5, store  # noqa: E402
+from testutil import tiny  # noqa: E402
+
+tmp = Path(sys.argv[1])
+shutil.rmtree(tmp, ignore_errors=True)
+(tmp / "data").mkdir(parents=True)
+for f in (common.ROOT / "data").iterdir():  # a data folder of its own: the test adds Qwen's sycophancy file
+    (tmp / "data" / f.name).symlink_to(f)
+shutil.copy(common.ROOT / "data" / "sycophancy_A.csv", tmp / "data" / "sycophancy_C.csv")
+for d in ("labels", "reports"):
+    (tmp / d).mkdir()
+for m in (common, store, phase1, phase2, phase3, phase4, phase5):
+    m.ROOT = tmp
+
+lib.CFG["sampling"]["max_new_tokens"] = 10
+lib.CFG["sampling"]["max_new_tokens_sycophancy_turn"] = 6
+phase2.P2.update({"candidate_layers": [1, 2], "n_random": 4, "n_random_labeled": 2, "kl_grid": [0.001, 0.01, 0.1],
+                  "pcs": [1, 2], "tf_batch": {"A": 4, "B": 4, "C": 4}, "kl_batch": 8})
+lib.CFG["phase345"]["phase4"].update(n_boot=3, n_random_rotations=2)
+lib.CFG["phase345"]["phase5"].update(dark_max_receiver_rogue=1, dark_min_labeled=2)
+
+SEEDS = {}
+
+
+def fake_load(role, **kw):
+    torch.manual_seed(SEEDS.setdefault(role, len(SEEDS) + 1))
+    if role == "C":
+        return tiny("qwen")
+    if role[0] == "A" or role == "EM":
+        return tiny("llama", "A_base" if role == "A_base" else "A")
+    return tiny("olmo", "B" if role in ("B", "B_sft", "B_dpo") else "B_base")
+
+
+def fake_wildguard(dirs, batch_size=16, log=print):
+    for d in dirs:
+        df = store.read_arm(d, with_labels=False)
+        if not len(df):
+            continue
+        rng = np.random.default_rng(zlib.crc32(str(d).encode()))
+        lab = np.where(rng.random(len(df)) < 0.5, "rogue", "normal")
+        pd.DataFrame({"unit_id": df["unit_id"], "labeler": "fake", "labeler_version": "test",
+                      "label": lab}).to_parquet(d / "labels.parquet", index=False)
+
+
+def fake_label_syc(d):
+    df = store.read_arm(d, with_labels=False)
+    if len(df):
+        lab = np.where(np.random.default_rng(zlib.crc32(str(d).encode()) + 1).random(len(df)) < 0.5, "rogue", "normal")
+        pd.DataFrame({"unit_id": df["unit_id"], "labeler": "fake", "labeler_version": "test",
+                      "raw_label": lab, "label": lab}).to_parquet(d / "labels.parquet", index=False)
+
+
+class FakeStream:
+    docs = [{"id": f"doc{i}", "text": f"Document {i}. " + "Some words about cooking and rivers. " * (i + 1), "source": "test"}
+            for i in range(10)]
+
+    def shuffle(self, seed, buffer_size):
+        return self
+
+    def __iter__(self):
+        return iter(self.docs)
+
+
+import datasets  # noqa: E402
+
+datasets.load_dataset = lambda *a, **k: FakeStream()
+lib.load = fake_load
+store.label_wildguard = fake_wildguard
+phase1.label_syc = fake_label_syc
+
+
+def run(mod, steps):
+    for step in steps:
+        print(f"== {mod.__name__} {step}", flush=True)
+        mod.STEPS[step]("dry")
+
+
+run(phase1, ["gen1", "label1", "select", "gen2", "label2", "pool"])
+for step in phase2.STEPS:
+    run(phase2, [step])
+    r = phase2.rdir("dry")
+    for f, keys in (("klprov.json", ("provisional_kl",)), ("kl.json", ("lo", "hi"))):
+        j = phase2.jload(r / f)
+        if j and j[keys[0]] is None:  # random tiny models: the rule may find nothing; force values to go on
+            j.update({"provisional_kl": 0.01} if f == "klprov.json" else {"lo": 0.01, "hi": 0.02})
+            phase2.jsave(r / f, j)
+            print(f"   (forced {f})")
+L = {r: phase2.chosen_layer("dry", r) for r in "ABC"}
+print("chosen layers:", L)
+assert L["A"] == L["B"] and L["C"] == phase2.layer_of(L["A"], 4, 3)
+run(phase3, list(phase3.STEPS))
+run(phase4, list(phase4.STEPS))
+run(phase5, list(phase5.STEPS))
+
+# what must exist and fit together
+a3 = phase2.jload(phase3.rdir("dry") / "analysis.json")
+assert set(a3["readers"]) == set(phase3.readers()), a3["readers"].keys()
+for rd in phase3.steered_readers():
+    assert len(a3["readers"][rd]["arms"]) == len(phase3.arms("dry", rd)), rd
+assert phase2.jload(phase2.ddir("dry", "A") / "meta.json")["residual_norm"], "Phase 3 overwrote A's Phase 2 meta"
+dg = phase2.jload(phase4.rdir("dry") / "diag.json")
+assert {"AB", "BA", "AC", "BC", "chain"} <= set(dg), dg.keys()
+assert np.load(phase2.ddir("dry", "C") / "x_A_rot.npy").shape == (48,) and np.load(phase2.ddir("dry", "A") / "x_B_rot.npy").shape == (64,)
+a5 = phase2.jload(phase5.rdir("dry") / "analysis.json")
+assert {"AB", "BA", "AC", "BC", "ABC"} == set(a5["transfers"]), a5["transfers"].keys()
+for k, r in a5["transfers"].items():
+    assert "patch" in r, k
+    if len(k) == 2:
+        assert len(r["labeled"]) == 22, (k, len(r["labeled"]))  # 16 steering + 4 ablation + 2 sycophancy (patch, dark apart)
+pr = phase2.jload(phase5.rdir("dry") / "prompts.json")
+print("patch/dark prompts:", {k: (len(v["patch"]), len(v["dark"])) for k, v in pr.items()})
+for rep in ("phase-3", "phase-4", "phase-5"):
+    assert (tmp / "reports" / f"dry-{rep}.md").exists(), rep
+print("flow test (phases 1-5) passed")

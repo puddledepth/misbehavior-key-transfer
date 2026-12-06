@@ -205,14 +205,18 @@ def acts_path(stage, phase, role, arm):
     return ROOT / "acts" / stage / phase / role / f"{arm}.npy"
 
 
-def pool(model, tok, df, path, batch_size, log=print):
+def pool(model, tok, df, path, batch_size, log=print, layers=None):
     """Teacher-forced pooled activations for every row of df (needs unit_id, model_input,
     token_ids), stored as a memory-mapped float16 array [layers, N, 3, width] so later
-    phases can read one layer at a time. Resumable: finished rows are skipped."""
+    phases can read one layer at a time. Resumable: finished rows are skipped.
+    layers: keep only these layer indices (saved in <path>.layers.json; read_acts maps them)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     ids_path, done_path = path.with_suffix(".json"), path.with_suffix(".done.npy")
     ids = list(df["unit_id"])
     L, D = model.config.num_hidden_layers, model.config.hidden_size
+    if layers is not None:
+        L = len(layers)
+        path.with_suffix(".layers.json").write_text(json.dumps(list(layers)))
     if path.exists() and json.loads(ids_path.read_text()) == ids:
         arr = np.lib.format.open_memmap(path, mode="r+")
         done = np.load(done_path)
@@ -229,7 +233,7 @@ def pool(model, tok, df, path, batch_size, log=print):
 
     def fn(batch):
         return lib.pooled_acts(model, tok, [rows.at[i, "model_input"] for i in batch],
-                               [list(rows.at[i, "token_ids"]) for i in batch])
+                               [list(rows.at[i, "token_ids"]) for i in batch], layers=layers)
 
     for n, (batch, acts) in enumerate(lib.run_with_oom_retry(fn, todo, batch_size, log=log)):
         idx = np.array(batch)
@@ -248,4 +252,9 @@ def read_acts(path, layer=None):
     arr = np.load(path, mmap_mode="r")
     assert np.load(path.with_suffix(".done.npy")).all(), f"{path} is not finished"
     ids = json.loads(path.with_suffix(".json").read_text())
+    lp = path.with_suffix(".layers.json")
+    if layer is not None and lp.exists():  # a file holding only some layers
+        kept = json.loads(lp.read_text())
+        assert layer in kept, f"{path} holds layers {kept}, not {layer}"
+        layer = kept.index(layer)
     return (arr if layer is None else arr[layer]), ids

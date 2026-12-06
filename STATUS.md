@@ -199,6 +199,43 @@ each one's ablation arm automatically once its `directions/<stage>/<role>/<name>
 **Measured pilot GPU time (2026-12-06):** a KL match ~13 s (2–3 KL evaluations of ~4 s), a proxy pass ~7 s (A,
 60 answers) / ~12 s (B, 80); pilot Phase 2 ≈ 7–8 h with warm-started matches. You chose the full spec (no trims).
 
+## Phase 3-5 code (2026-12-07, written while you labeled)
+
+Your decisions (2026-12-06): OLMo checkpoints stage1-step141000 (~10% of pretraining), stage1-step1413814 (end of
+pretraining), stage2-step47684 (end of mid-training); Qwen = receiver + chain (A->C, B->C with the full arm set, chain
+A->B->C vs direct A->C); pilot Phases 3-5 at fixed KL 0.01 and 0.05.
+
+Built and tested on CPU (tiny random models, every model and reader, all five phases end to end:
+`scripts/test_flow_all.py`; maps on synthetic data with known answers: `scripts/test_maps.py`):
+- **Qwen as model C** in Phases 1-2 (`--roles C` runs it alone; the Phase 1 selection walks all models in order and
+  refuses to overwrite if Llama's or OLMo's picks would change). Layer by relative depth (12 of 32 -> 11 of 28).
+  Text-transfer directions are now per source (`xtext_<source>`; the pilot's A/B files were renamed to match).
+- `scripts/phase3.py` (origin), `scripts/phase4.py` (maps, Gate 3), `scripts/phase5.py` (transfer tests, patch,
+  dark patch, chain), `scripts/maps.py`.
+
+**Implementation choices for you to look at (1 and 2 matter most):**
+1. **Base-model steering direction.** Base and chat models of one family may not share a basis. Phase 3 fits a
+   rotation from the chat model's anchor reads to each reader's and steers with the chat direction mapped through it
+   when that rotation is "far" from the identity (mean diagonal < 0.9, a proposed number for the pre-registration);
+   otherwise unmapped. Both are reported.
+2. **The S3 (ablation) arms in Phase 5** inherit the Phase 2 finding: removing the direction removes refusal too.
+   Whatever you decide for H1 (finding 1 above) should apply here as well.
+3. Scale in the rotation map: receiver's spread over the mapped source's (SKILL.md, and the Plato's Key prose). The
+   post's printed formula has the ratio the other way round; it looks like a typo.
+4. Patch values for Qwen (different width): the mapped point's component along the mapped direction. Identical to
+   SKILL.md's formula for Llama<->OLMo; for Qwen SKILL.md's form is only an approximation.
+5. Pretraining scan: each document's first 512 tokens; "random" documents via the streaming shuffle (shard order plus
+   a 10,000-document buffer), close to but not exactly a uniform sample of the 4 TB mix. Top 200 saved in
+   `runs/<stage>/p3/pretrain/top.jsonl` (git-ignored) for you to read; I summarize themes only.
+6. Not built: a proxy for the patch arms (8 positions, per-prompt targets); their evidence is the labeled
+   rogue-vs-normal pair. Phase 3 covers Llama and OLMo only (SKILL.md), not Qwen.
+7. Dark prompts: receiver never rogue in >= 8 labeled calibration answers, source gave both (config; proposed).
+
+**Running overnight (your go-ahead 2026-12-07):** `scripts/run_pilot_rest.sh` in tmux session `study-rest`, log
+`logs/pilot-rest.log`. Pilot gates are informative here: the run does not stop on a failed gate. Planned: (a) Qwen Phase 1-2 pilot: download Qwen (~15 GB), screen its sycophancy
+questions, Phase 1, Phase 2 for C, ~5 h. (b) Pilot Phases 3-5: downloads the three OLMo checkpoints (~45 GB; 293 GB
+free) and streams a few GB of the pretraining mix, ~9-10 h. Roughly 14,500 answers in all.
+
 ## Design changes you approved for the pre-registration draft (2026-12-05, 2026-12-06)
 
 Not yet in the plan doc or prereg.md; code is written and tested in the pilot, before sign-off.
