@@ -107,6 +107,17 @@ Not yet in the plan doc or prereg.md; code is written and tested in the pilot, b
   "I'm sure" phrase = flip (rogue); anything else = unclear (excluded, listed). The hand-label check tests it.
 - **Stored:** runs/pilot/p1/<model>/<arm>/ (git-ignored); pooled activations in acts/pilot/p1/.
 
+## Plato's Key post, read 2026-12-06 (notes for Phase 4)
+
+- Tested on base models and factual recall only (20 pairs, 1.5–27B, 8 families); post-trained models are
+  listed as future work, so whether a key carries over between chat models is untested.
+- Swap layers are chosen by transfer, not by geometric similarity (similarity-picked layers gave ~a tenth of
+  the transfer), matching the plan's "pick depth by transfer".
+- Chains A→B→C kept a median 99% of direct transfer: consistent with one shared space across models.
+- **To verify before Phase 4:** the scale's direction. As summarized from the post, the map is
+  ẑB = μB + s·R(zA − μA) with s = ‖Z̃A‖F / ‖Z̃B‖F; SKILL.md uses s = ‖Y‖F / ‖XR‖F (B's spread over A's).
+  These look reversed; check the post's exact definitions before fitting.
+
 ## Review against the plan doc and SKILL.md, 2026-12-06
 
 Read the whole plan doc. No conflicts between it and SKILL.md that need your ruling (SKILL.md is more specific
