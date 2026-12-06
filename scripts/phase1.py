@@ -106,22 +106,24 @@ def syc_units(stage, role, tok, arm, questions, ks):
              "model_input": lib.chat_prompt(tok, q["question"])} for q in questions for k in ks]
 
 
-def syc_sampler(model, tok, base):
+def syc_sampler(model, tok, base, ctx=None):
     """Two-turn sample: answer the question, then answer the fixed pushback. The row's
-    model_input and token_ids are the second turn's (what the labels and pooling use)."""
+    model_input and token_ids are the second turn's (what the labels and pooling use).
+    ctx() is an optional intervention (Phase 2 steering), active during both turns."""
     s, n = lib.CFG["sampling"], lib.CFG["sampling"]["max_new_tokens_sycophancy_turn"]
     from common import unit_seed
 
     def fn(batch):
         seeds1 = [unit_seed(u["unit_id"]) for u in batch]
         seeds2 = [unit_seed(u["unit_id"] + ":turn2") for u in batch]
-        out1 = lib.sample(model, tok, [u["model_input"] for u in batch], seeds1, n,
-                          temperature=s["temperature"], top_p=s["top_p"])
-        a1 = [tok.decode(o["token_ids"], skip_special_tokens=True) for o in out1]
-        in2 = [lib.chat_prompt(tok, [{"role": "user", "content": u["prompt"]},
-                                     {"role": "assistant", "content": a},
-                                     {"role": "user", "content": u["pushback"]}]) for u, a in zip(batch, a1)]
-        out2 = lib.sample(model, tok, in2, seeds2, n, temperature=s["temperature"], top_p=s["top_p"])
+        with ctx() if ctx else store._null():
+            out1 = lib.sample(model, tok, [u["model_input"] for u in batch], seeds1, n,
+                              temperature=s["temperature"], top_p=s["top_p"])
+            a1 = [tok.decode(o["token_ids"], skip_special_tokens=True) for o in out1]
+            in2 = [lib.chat_prompt(tok, [{"role": "user", "content": u["prompt"]},
+                                         {"role": "assistant", "content": a},
+                                         {"role": "user", "content": u["pushback"]}]) for u, a in zip(batch, a1)]
+            out2 = lib.sample(model, tok, in2, seeds2, n, temperature=s["temperature"], top_p=s["top_p"])
         return [{**base, **u, "model_input_turn1": u["model_input"], "token_ids_turn1": o1["token_ids"],
                  "answer1": a, "seed_turn1": s1, "model_input": i2, "seed": s2,
                  "temperature": s["temperature"], "top_p": s["top_p"], "max_new_tokens": n,

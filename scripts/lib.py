@@ -152,10 +152,22 @@ def add_hook(model, layer, v, coef):
 
 
 def _project_out(v):
-    def fn(x):
-        coeff = x.float() @ v  # (batch, seq): component of each position along v
-        return (x.float() - coeff[..., None] * v).to(x.dtype)
+    """v: one unit vector [width], or orthonormal rows [k, width] (a subspace)."""
+    if v.dim() == 1:
+        def fn(x):
+            coeff = x.float() @ v  # (batch, seq): component of each position along v
+            return (x.float() - coeff[..., None] * v).to(x.dtype)
+    else:
+        def fn(x):
+            coeff = x.float() @ v.T  # (batch, seq, k)
+            return (x.float() - coeff @ v).to(x.dtype)
     return fn
+
+
+def _orthonormal_rows(V):
+    """Orthonormal rows spanning the rows of V [k, width] (QR), for subspace ablation."""
+    V = torch.as_tensor(V, dtype=torch.float32, device=DEV)
+    return torch.linalg.qr(V.T).Q.T.contiguous()
 
 
 def residual_writers(model):
@@ -175,8 +187,10 @@ def residual_writers(model):
 @contextlib.contextmanager
 def ablate_hooks(model, v):
     """Directional ablation (Arditi 2024): remove the component along v from every write
-    into the residual stream, so no layer and no position ever carries it."""
-    fn = _project_out(_unit(v))
+    into the residual stream, so no layer and no position ever carries it.
+    v may also be [k, width]: the whole subspace its rows span is removed (H1's top-4 arm)."""
+    v = torch.as_tensor(v)
+    fn = _project_out(_unit(v) if v.dim() == 1 else _orthonormal_rows(v))
     handles = [m.register_forward_hook(_edit_output(fn)) for m in residual_writers(model)]
     try:
         yield

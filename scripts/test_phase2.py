@@ -116,5 +116,16 @@ for arch in ["llama", "olmo"]:
               m["converged"] and np.sign(m["coef"]) == sign)
     ka = kl(steer.spec("ablate", vdir))
     check(f"ablation changes the distributions (KL {ka:.2e})", ka > 0)
-    check("proxy_effect sign", steer.proxy_effect([0, 0, -1, -1], [0, 0, 0, 0], [0, 0, 1, 1]) == -1.0)
+    V = np.random.default_rng(4).standard_normal((4, model.config.hidden_size))
+    seen = []
+    hooks = [l.register_forward_hook(lambda m, a, o: seen.append((o[0] if isinstance(o, tuple) else o).detach()))
+             for l in lib.decoder_layers(model)]
+    with lib.ablate_hooks(model, V), torch.no_grad():
+        model(torch.tensor([tok(prompts[1], add_special_tokens=False).input_ids]))
+    for h in hooks:
+        h.remove()
+    Q = np.linalg.qr(V.T)[0]  # orthonormal basis of the 4 vectors' span
+    worst = max(float(np.abs(s[0].float().numpy() @ Q).max()) for s in seen)
+    check(f"subspace ablation leaves no component in the span of 4 vectors (max {worst:.1e})", worst < 1e-2)
+    check("proxy_effect sign",steer.proxy_effect([0, 0, -1, -1], [0, 0, 0, 0], [0, 0, 1, 1]) == -1.0)
 print("all Phase 2 tests passed")
