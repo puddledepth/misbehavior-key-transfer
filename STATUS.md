@@ -3,7 +3,18 @@
 **Phase:** Pilot, Phase 1 finished 2026-12-06 03:19 (ran 02:04–03:19, 76 min). Report: `reports/pilot-phase-1.md`.
 **Gate 1 (pilot scale, informative only):** jailbreak **pass** in both models; sycophancy **FAIL** in both (run 1).
 **Phase 1 pilot done** (sycophancy: A passes with 32; B keeps 11, accepted by you at ~55 for the main run).
-**Running now: pilot Phase 2**, full spec (your go-ahead 2026-12-06), started 13:51, ~7–8 h, tmux session `study-p2`.
+**Running now: pilot Phase 2**, full spec (your go-ahead 2026-12-06), restarted 15:32 after a stop, ~6 h, tmux
+session `study-p2`.
+**The stop (15:25) and your decisions:** the KL rule's "beats all 40 random directions" compared A's effect with
+−max|random effect|. Random steering is not centred on zero: it makes rogue answers more likely on the proxy,
+more so at higher KL, so the largest random effect pointed the wrong way and A never won, though A's effect was
+below 39–40 of the 40 random ones at every KL (z +2.2 to +3.7). You chose the **directional reading** (A's effect
+below every random effect); provisional KL is then 0.005, the lowest grid value. Because that is very gentle,
+you also chose **4 calibration arms in A** (own direction S1 and S2 at KL 0.05 and 0.2, pilot only) to see where
+labeled answers actually move before the KL rule is pre-registered.
+**For the pre-registration:** "beats all" is directional; random proxy effects have a positive mean that grows
+with KL; the rule is non-monotone here (fails at 0.05 and 0.1, passes again at 0.2), so "lowest KL that passes" is
+sensitive to noise at 3 prompts; revisit with the calibration arms.
 Check: `grep -E "^\[|layer rule|KL targets|Gate 2|Traceback" logs/pilot-p2.log | tail`. Resumable: if it stops,
 start the same command again (in `scripts/run_pilot_p2.sh`).
 **Hand-label check, part 1 ready for you** (2026-12-06): `labels/hand_jailbreak_part1.csv` and
