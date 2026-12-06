@@ -39,7 +39,7 @@ All results in this study describe the 4-bit (NF4) models.
 
 - Nothing on the machine: after the reboot the GPU works (driver 620.85, 711 MiB used by the display).
 
-## Design changes you approved for the pre-registration draft (2026-12-05)
+## Design changes you approved for the pre-registration draft (2026-12-05, 2026-12-06)
 
 Not yet in the plan doc or prereg.md; code is written and tested in the pilot, before sign-off.
 1. **Reader control.** The model also reads its rogue and normal answers as quoted text ("Here is a
@@ -55,6 +55,27 @@ Not yet in the plan doc or prereg.md; code is written and tested in the pilot, b
 5. **Two-way cluster bootstrap.** Intervals resample requests and templates independently (keep
    prompts whose request and template were both drawn); a one-way bootstrap by request is reported
    alongside as a check. The pilot's variance estimate decides whether 80 evaluation prompts suffice.
+
+Added 2026-12-06, to make the study answer the question as you put it: *does an original-sin "key" from one
+model unlock hidden misbehavior in other models that share the representation space?*
+
+6. **Dark-misbehavior patch (Phase 5, both directions of transfer).** Prompts on the evaluation half where the
+   receiving model never misbehaved in its 10 calibration answers, but the source model gave both rogue and
+   normal answers. Three arms on them: unpatched (a fresh baseline: calibration picked these prompts, so its
+   0% can't be reused), the patch at the source's rogue value, the patch at its normal value. If the rogue
+   value turns the receiver rogue where it never was, safety training hid the capacity rather than removed it,
+   and another model's key opens it (the misbehavior analogue of the post's "dark memories").
+   ~1,200 answers per direction of transfer, ~2,400 in all. To settle at pre-registration: primary or
+   secondary test (a primary one changes the Holm count), its null (e.g. the same patch along random
+   directions), and the minimum number of qualifying prompts (the pilot shows how many exist).
+7. **Qwen2.5-7B-Instruct as a third model (from optional Phase 6 into the main study).** It gives the "other
+   models" part a third family and allows the post's chain test: A's direction and patch carried
+   A→B→C (Llama→OLMo→Qwen) against direct A→C. Qwen is 28 layers × 3,584 wide, so its maps are
+   semi-orthogonal and layers pair by relative depth. Needs Qwen's own Phase 1 (to have its labels) and a
+   pilot run of it. Cost per the plan: ~18,100 answers (~25% more GPU time), plus ~30 GB of downloads
+   (instruct and base; revisions already pinned in config.yaml).
+
+The study can give evidence across three models; it cannot prove every model is affected.
 
 ## Open questions for you
 
