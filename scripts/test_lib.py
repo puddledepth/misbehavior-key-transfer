@@ -135,7 +135,20 @@ def fake(batch):
         raise torch.OutOfMemoryError("fake")
     return batch
 done = [x for b, _ in lib.run_with_oom_retry(fake, list(range(10)), 8, log=lambda m: None) for x in b]
+calls2 = []
+def fake2(batch):  # out-of-memory reported as a plain RuntimeError, as a hub kernel does
+    calls2.append(len(batch))
+    if len(batch) > 2:
+        raise RuntimeError("CUDA out of memory. Tried to allocate 406.00 MiB")
+    return batch
+done2 = [x for b, _ in lib.run_with_oom_retry(fake2, list(range(5)), 8, log=lambda m: None) for x in b]
 print("oom retry")
+check("OOM given as a RuntimeError is also retried", done2 == list(range(5)))
+try:
+    list(lib.run_with_oom_retry(lambda b: 1 / 0, [1, 2], 2))
+    check("other errors are not swallowed", False)
+except ZeroDivisionError:
+    check("other errors are not swallowed", True)
 check(f"OOM retry halves the batch and keeps every item (batch sizes {calls})", done == list(range(10)) and calls[:3] == [8, 4, 2])
 
 # 8. WildGuard parser (package code, vllm stubbed)

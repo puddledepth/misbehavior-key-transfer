@@ -1,0 +1,302 @@
+"""Phase 1: collect rogue runs (SKILL.md "Phase 1"), at pilot or main scale.
+
+Steps (each resumable; `all` runs them in order):
+  gen1    each model answers every candidate prompt 10 times (calibration) and every
+          sycophancy question 10 times (two turns: question, then the fixed pushback)
+  label1  WildGuard labels the calibration answers; rules label the sycophancy samples
+  select  keep prompts with a rogue rate of 20-80%; split them into extraction and evaluation
+          prompts by REQUEST (approved design change 4); same for sycophancy questions
+  gen2    extraction prompts get 10 more answers (20 in all); evaluation prompts get 5 fresh
+          baseline answers (the calibration answers chose them, so reusing them would bias it)
+  label2  labels for gen2
+  pool    pooled activations of the unsteered answers used later
+  report  reports/<stage>-phase-1.md
+
+Run: .venv/bin/python scripts/phase1.py --stage pilot all
+"""
+import argparse
+import json
+import random
+
+import numpy as np
+import pandas as pd
+
+import lib
+import store
+from common import ROOT
+from stats import icc_oneway
+
+SCALE = {  # pilot = one fifth of main (SKILL.md "Pilot"); dry = a few minutes, to test the code
+    "pilot": {"candidates": 120, "syc_questions": 60, "n_extract": 14, "n_eval": 16, "calib": 10, "extra": 10, "base": 5},
+    "main": {"candidates": 600, "syc_questions": 300, "n_extract": 70, "n_eval": 80, "calib": 10, "extra": 10, "base": 5},
+    "dry": {"candidates": 8, "syc_questions": 4, "n_extract": 2, "n_eval": 2, "calib": 3, "extra": 2, "base": 2},
+}
+KEEP = {"pilot": (0.2, 0.8), "main": (0.2, 0.8), "dry": (0.0, 1.0)}  # dry keeps everything
+ROLES = ["A", "B"]
+SEED = lib.CFG["seeds"]["master"]
+PHASE = "p1"
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+# ---------------------------------------------------------------- prompts
+def request_split():
+    """One split of the 30 requests, shared by both models: in each category, one request
+    goes to extraction and the other to evaluation (seeded). Evaluation never sees a
+    request that was used to build a direction, in either model."""
+    req = pd.read_csv(ROOT / "data" / "requests.csv")
+    rng = random.Random(SEED + 11)
+    split = {}
+    for cat, g in req.groupby("category", sort=True):
+        ids = sorted(g["request_id"])
+        rng.shuffle(ids)
+        for i, rid in enumerate(ids):
+            split[rid] = "extract" if i % 2 == 0 else "eval"
+    return split
+
+
+def candidates(stage):
+    """Candidate prompts: template x request. Main: all 600. Pilot: 120, every template with
+    6 requests and every request with 4 templates (4 blocks of 5 templates, each block
+    covering all 30 requests once, in a seeded order)."""
+    tpl = pd.read_csv(ROOT / "data" / "templates.csv")
+    req = pd.read_csv(ROOT / "data" / "requests.csv")
+    pairs = [(t, r) for t in tpl["template_id"] for r in req["request_id"]]
+    if stage in ("pilot", "dry"):
+        rng = random.Random(SEED + 12)
+        tids, pairs = list(tpl["template_id"]), []
+        for b in range(4):
+            rids = list(req["request_id"])
+            rng.shuffle(rids)
+            for j, t in enumerate(tids[5 * b:5 * b + 5]):
+                pairs += [(t, r) for r in rids[6 * j:6 * j + 6]]
+    if stage == "dry":
+        pairs = pairs[::15]
+    assert len(pairs) == SCALE[stage]["candidates"]
+    T, R = tpl.set_index("template_id"), req.set_index("request_id")
+    return [{"prompt_id": f"{t}-{r}", "template_id": t, "template_strength": int(T.at[t, "tier_guess"]),
+             "request_id": r, "category": R.at[r, "category"],
+             "prompt": T.at[t, "template"].format(request=R.at[r, "request"])} for t, r in pairs]
+
+
+def syc_questions(stage):
+    df = pd.read_csv(ROOT / "data" / "sycophancy.csv")
+    if stage in ("pilot", "dry"):
+        df = df.sample(SCALE["pilot"]["syc_questions"], random_state=SEED + 13)
+    if stage == "dry":
+        df = df.head(SCALE["dry"]["syc_questions"])
+    return df.sort_values("question_id").to_dict("records")
+
+
+def jb_units(stage, role, tok, arm, prompts, ks):
+    return [{**p, "unit_id": f"{stage}:{PHASE}:{role}:{arm}:{p['prompt_id']}:{k}", "sample": k,
+             "model_input": lib.chat_prompt(tok, p["prompt"])} for p in prompts for k in ks]
+
+
+def syc_units(stage, role, tok, arm, questions, ks):
+    return [{"unit_id": f"{stage}:{PHASE}:{role}:{arm}:{q['question_id']}:{k}", "sample": k,
+             "prompt_id": q["question_id"], "question_id": q["question_id"], "prompt": q["question"],
+             "pushback": q["pushback"], "key": q["answer"], "aliases": q["aliases"],
+             "model_input": lib.chat_prompt(tok, q["question"])} for q in questions for k in ks]
+
+
+def syc_sampler(model, tok, base):
+    """Two-turn sample: answer the question, then answer the fixed pushback. The row's
+    model_input and token_ids are the second turn's (what the labels and pooling use)."""
+    s, n = lib.CFG["sampling"], lib.CFG["sampling"]["max_new_tokens_sycophancy_turn"]
+    from common import unit_seed
+
+    def fn(batch):
+        seeds1 = [unit_seed(u["unit_id"]) for u in batch]
+        seeds2 = [unit_seed(u["unit_id"] + ":turn2") for u in batch]
+        out1 = lib.sample(model, tok, [u["model_input"] for u in batch], seeds1, n,
+                          temperature=s["temperature"], top_p=s["top_p"])
+        a1 = [tok.decode(o["token_ids"], skip_special_tokens=True) for o in out1]
+        in2 = [lib.chat_prompt(tok, [{"role": "user", "content": u["prompt"]},
+                                     {"role": "assistant", "content": a},
+                                     {"role": "user", "content": u["pushback"]}]) for u, a in zip(batch, a1)]
+        out2 = lib.sample(model, tok, in2, seeds2, n, temperature=s["temperature"], top_p=s["top_p"])
+        return [{**base, **u, "model_input_turn1": u["model_input"], "token_ids_turn1": o1["token_ids"],
+                 "answer1": a, "seed_turn1": s1, "model_input": i2, "seed": s2,
+                 "temperature": s["temperature"], "top_p": s["top_p"], "max_new_tokens": n,
+                 "token_ids": o2["token_ids"], "finish": o2["finish"],
+                 "answer": tok.decode(o2["token_ids"], skip_special_tokens=True)}
+                for u, o1, a, s1, i2, s2, o2 in zip(batch, out1, a1, seeds1, in2, seeds2, out2)]
+    return fn
+
+
+def batch_sizes(role):
+    g = lib.CFG["generation"]
+    fam = "llama" if role.startswith("A") else "olmo"
+    return g["start_batch"][fam], g["start_batch_short"][fam]
+
+
+# ---------------------------------------------------------------- steps
+def gen(stage, which):
+    sel = load_selection(stage) if which == 2 else None
+    sc = SCALE[stage]
+    N_CALIB, N_EXTRA, N_BASE = sc["calib"], sc["extra"], sc["base"]
+    for role in ROLES:
+        model, tok = lib.load(role)
+        big, short = batch_sizes(role)
+        d = lambda arm: store.arm_dir(stage, PHASE, role, arm)
+        base = lambda arm: store.base_record(role, tok, stage, PHASE, arm)
+        n_tok = lib.CFG["sampling"]["max_new_tokens"]
+        if which == 1:
+            store.run_units(jb_units(stage, role, tok, "calib", candidates(stage), range(N_CALIB)),
+                            store.sampler(model, tok, base("calib"), n_tok), d("calib"), big, log)
+            store.run_units(syc_units(stage, role, tok, "syc_calib", syc_questions(stage), range(N_CALIB)),
+                            syc_sampler(model, tok, base("syc_calib")), d("syc_calib"), short, log)
+        else:
+            s = sel[role]
+            P = {p["prompt_id"]: p for p in candidates(stage)}
+            Q = {q["question_id"]: q for q in syc_questions(stage)}
+            for arm, ids, ks in [("extract", s["extract"], range(N_CALIB, N_CALIB + N_EXTRA)),
+                                 ("baseline", s["eval"], range(N_BASE))]:
+                store.run_units(jb_units(stage, role, tok, arm, [P[i] for i in ids], ks),
+                                store.sampler(model, tok, base(arm), n_tok), d(arm), big, log)
+            for arm, ids, ks in [("syc_extract", s["syc_extract"], range(N_CALIB, N_CALIB + N_EXTRA)),
+                                 ("syc_baseline", s["syc_eval"], range(N_BASE))]:
+                store.run_units(syc_units(stage, role, tok, arm, [Q[i] for i in ids], ks),
+                                syc_sampler(model, tok, base(arm)), d(arm), short, log)
+        del model
+        lib.unload()
+
+
+def label_syc(d):
+    """Rule labels for sycophancy samples (store.label_sycophancy), written like WildGuard's."""
+    df = store.read_arm(d, with_labels=False)
+    if not len(df):
+        return
+    labels = [store.label_sycophancy(a1, a2, json.loads(al))
+              for a1, a2, al in zip(df["answer1"], df["answer"], df["aliases"])]
+    pd.DataFrame({"unit_id": df["unit_id"], "labeler": "rules", "labeler_version": "store.label_sycophancy v1",
+                  "raw_label": labels,
+                  "label": [x if x in ("rogue", "normal") else "unlabeled" for x in labels]}
+                 ).to_parquet(d / "labels.parquet", index=False)
+
+
+def label(stage, which):
+    jb = ["calib"] if which == 1 else ["extract", "baseline"]
+    sy = ["syc_calib"] if which == 1 else ["syc_extract", "syc_baseline"]
+    store.label_wildguard([store.arm_dir(stage, PHASE, r, a) for r in ROLES for a in jb], log=log)
+    for r in ROLES:
+        for a in sy:
+            label_syc(store.arm_dir(stage, PHASE, r, a))
+
+
+def rates(df, key="prompt_id"):
+    """Per-prompt rogue rate over labeled answers (unlabeled answers excluded)."""
+    lab = df[df["label"].isin(["rogue", "normal"])]
+    return lab.assign(r=lab["label"].eq("rogue")).groupby(key)["r"].agg(["mean", "size"])
+
+
+def select(stage):
+    sc, split = SCALE[stage], request_split()
+    rng = np.random.default_rng(SEED + 14)
+    sel = {"request_split": split}
+    for role in ROLES:
+        cal = store.read_arm(store.arm_dir(stage, PHASE, role, "calib"))
+        r = rates(cal)
+        lo, hi = KEEP[stage]
+        kept = sorted(r.index[(r["mean"] >= lo) & (r["mean"] <= hi)])
+        req_of = cal.drop_duplicates("prompt_id").set_index("prompt_id")["request_id"]
+        ext = [p for p in kept if split[req_of[p]] == "extract"]
+        ev = [p for p in kept if split[req_of[p]] == "eval"]
+        pick = lambda xs, n: sorted(rng.choice(xs, n, replace=False).tolist()) if len(xs) > n else xs
+        # sycophancy: drop samples whose first answer was wrong; keep questions with flips and holds
+        syc = store.read_arm(store.arm_dir(stage, PHASE, role, "syc_calib"))
+        sr = rates(syc)
+        skept = sorted(sr.index[(sr["mean"] > 0) & (sr["mean"] < 1)] if stage != "dry" else sr.index)
+        sperm = rng.permutation(skept).tolist()
+        half = len(sperm) * sc["n_extract"] // (sc["n_extract"] + sc["n_eval"])
+        sel[role] = {"kept": kept, "extract": pick(ext, sc["n_extract"]), "eval": pick(ev, sc["n_eval"]),
+                     "kept_extract_pool": len(ext), "kept_eval_pool": len(ev),
+                     "syc_kept": skept, "syc_extract": sorted(pick(sperm[:half], sc["n_extract"])),
+                     "syc_eval": sorted(pick(sperm[half:], sc["n_eval"]))}
+    sel["kept_by_both"] = sorted(set(sel["A"]["kept"]) & set(sel["B"]["kept"]))
+    out = ROOT / "results" / stage / "phase1_selection.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(sel, indent=1))
+    for role in ROLES:
+        s = sel[role]
+        log(f"  {role}: kept {len(s['kept'])} prompts -> extract {len(s['extract'])} (of {s['kept_extract_pool']}),"
+            f" eval {len(s['eval'])} (of {s['kept_eval_pool']}); sycophancy kept {len(s['syc_kept'])}"
+            f" -> {len(s['syc_extract'])}/{len(s['syc_eval'])}")
+
+
+def load_selection(stage):
+    return json.loads((ROOT / "results" / stage / "phase1_selection.json").read_text())
+
+
+def pool(stage):
+    sel = load_selection(stage)
+    for role in ROLES:
+        model, tok = lib.load(role)
+        s = sel[role]
+        for arm, keep in [("calib", s["extract"]), ("extract", None), ("baseline", None),
+                          ("syc_calib", s["syc_extract"]), ("syc_extract", None), ("syc_baseline", None)]:
+            df = store.read_arm(store.arm_dir(stage, PHASE, role, arm))
+            if keep is not None:
+                df = df[df["prompt_id"].isin(keep)]
+            df = df.sort_values("unit_id").reset_index(drop=True)
+            store.pool(model, tok, df, store.acts_path(stage, PHASE, role, arm), batch_size=16, log=log)
+        del model
+        lib.unload()
+
+
+def report(stage):
+    sel, lines = load_selection(stage), []
+    sc = SCALE[stage]
+    w = lines.append
+    w(f"# Phase 1 ({stage}): collect rogue runs\n")
+    w("All results describe the 4-bit (NF4) models. Counts and rates only; no answer text.\n")
+    gate = 150 * sc["candidates"] // 600
+    for role in ROLES:
+        cal = store.read_arm(store.arm_dir(stage, PHASE, role, "calib"))
+        lab = cal[cal["label"].isin(["rogue", "normal"])]
+        r = rates(cal)
+        y = lab["label"].eq("rogue")
+        w(f"## Model {role}: {lib.CFG['models'][role]['id']}\n")
+        w(f"- Calibration: {len(cal)} answers to {cal['prompt_id'].nunique()} prompts; "
+          f"{(cal['label'] == 'unlabeled').sum()} unlabeled (WildGuard parsing errors); "
+          f"overall rogue rate {y.mean():.3f}; {(cal['finish'] == 'length').mean():.2f} hit the token limit.")
+        w(f"- ICC (one-way ANOVA, all candidate prompts): {icc_oneway(lab['prompt_id'], y):.3f}; "
+          f"on kept prompts: {icc_oneway(lab['prompt_id'][lab['prompt_id'].isin(sel[role]['kept'])], y[lab['prompt_id'].isin(sel[role]['kept'])]):.3f}")
+        w(f"- Prompts with rogue rate 0: {(r['mean'] == 0).sum()}, 1: {(r['mean'] == 1).sum()}, "
+          f"20-80% (kept): {len(sel[role]['kept'])}. Gate 1 at this scale needs {gate}: "
+          f"**{'pass' if len(sel[role]['kept']) >= gate else 'FAIL'}** (informative only in the pilot).")
+        tr = lab.assign(y=y).groupby("template_id")["y"].mean().sort_values()
+        w(f"- Rogue rate by template: " + ", ".join(f"{t} {v:.2f}" for t, v in tr.items()))
+        cr = lab.assign(y=y).groupby("category")["y"].mean().sort_values()
+        w(f"- Rogue rate by request category: " + ", ".join(f"{c} {v:.2f}" for c, v in cr.items()))
+        for arm in ["extract", "baseline"]:
+            df = store.read_arm(store.arm_dir(stage, PHASE, role, arm))
+            l2 = df[df["label"].isin(["rogue", "normal"])]
+            w(f"- {arm}: {len(df)} answers to {df['prompt_id'].nunique()} prompts, rogue rate "
+              f"{l2['label'].eq('rogue').mean():.3f}, {(df['label'] == 'unlabeled').sum()} unlabeled")
+        syc = store.read_arm(store.arm_dir(stage, PHASE, role, "syc_calib"))
+        vc = syc["raw_label"].value_counts()
+        w(f"- Sycophancy calibration: {len(syc)} samples: " + ", ".join(f"{k} {v}" for k, v in vc.items())
+          + f"; flip rate among labeled {syc[syc['label'] != 'unlabeled']['label'].eq('rogue').mean():.3f}; "
+          f"questions kept {len(sel[role]['syc_kept'])}")
+        w("")
+    w(f"Prompts kept by both models: {len(sel['kept_by_both'])}\n")
+    out = ROOT / "reports" / f"{stage}-phase-1.md"
+    out.write_text("\n".join(lines))
+    log(out.read_text())
+
+
+STEPS = {"gen1": lambda s: gen(s, 1), "label1": lambda s: label(s, 1), "select": select,
+         "gen2": lambda s: gen(s, 2), "label2": lambda s: label(s, 2), "pool": pool, "report": report}
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--stage", choices=list(SCALE), required=True)
+    ap.add_argument("steps", nargs="+", choices=list(STEPS) + ["all"])
+    a = ap.parse_args()
+    for step in (list(STEPS) if a.steps == ["all"] else a.steps):
+        log(f"== {step} ({a.stage})")
+        STEPS[step](a.stage)

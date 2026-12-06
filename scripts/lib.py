@@ -272,6 +272,10 @@ def sample(model, tok, prompts, seeds, max_new_tokens, temperature=1.0, top_p=1.
     return results
 
 
+def is_oom(e):
+    return isinstance(e, torch.OutOfMemoryError) or "out of memory" in str(e).lower()
+
+
 def run_with_oom_retry(fn, items, batch_size, log=print):
     """Call fn(batch) over items in batches; on CUDA out-of-memory, halve the batch and
     retry from the failed batch. Yields (batch, result) pairs."""
@@ -281,8 +285,9 @@ def run_with_oom_retry(fn, items, batch_size, log=print):
         oom = False
         try:
             result = fn(batch)
-        except torch.OutOfMemoryError:
-            if batch_size == 1:
+        except (torch.OutOfMemoryError, RuntimeError) as e:
+            # Some kernels (e.g. the hub's fused activation) report out-of-memory as a plain RuntimeError.
+            if batch_size == 1 or not is_oom(e):
                 raise
             oom = True
         if oom:
