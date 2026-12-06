@@ -2,13 +2,12 @@
 
 **Phase:** Pilot, Phase 1 finished 2026-12-06 03:19 (ran 02:04–03:19, 76 min). Report: `reports/pilot-phase-1.md`.
 **Gate 1 (pilot scale, informative only):** jailbreak **pass** in both models; sycophancy **FAIL** in both (run 1).
-**Sycophancy run 2 (screened questions, 256 tokens/turn; 11:41–13:09):** A **passes** (32 questions kept, needs 30);
-B **fails again** (10). Report: `reports/pilot-phase-1.md` (run 1: `pilot-phase-1-run1.md`).
-**Your decision (2026-12-06): accept ~55 sycophancy questions for OLMo** at main scale (its gate is lowered in the
-pre-registration; its H2 intervals will be wider), and polite openers no longer count as caving (rules v2: B
-then keeps 11). B's sycophancy extraction/baseline sets are being regenerated for the new split (tmux `study-syc3`).
-**Next step:** read run 2's sycophancy gate. Phase 2 pilot code is written and tested on CPU (see "Phase 2 code");
-it still needs a GPU check and a throughput measurement, and H3's data decisions (open question 2).
+**Phase 1 pilot done** (sycophancy: A passes with 32; B keeps 11, accepted by you at ~55 for the main run).
+**Running now: pilot Phase 2**, full spec (your go-ahead 2026-12-06), started 13:51, ~7–8 h, tmux session `study-p2`.
+Check: `grep -E "^\[|layer rule|KL targets|Gate 2|Traceback" logs/pilot-p2.log | tail`. Resumable: if it stops,
+start the same command again (in `scripts/run_pilot_p2.sh`).
+**Next step:** read the pilot Phase 2 report (`reports/pilot-phase-2.md`), then the hand-label check (include ~30
+EM answers) and the pre-registration draft.
 
 ## Done
 
@@ -160,10 +159,8 @@ sentence tokens only, not the chat template.
 **Not yet built:** H3's refusal, harmfulness, persona and EM directions (open question 2): `arms()` picks up
 each one's ablation arm automatically once its `directions/<stage>/<role>/<name>.npy` exists.
 
-**Estimated pilot GPU time** (unmeasured; to check on the GPU): about 8–10 h, mostly the KL grid and layer
-search (41 directions × 7 KL values or 9 layers, each matched and scored). SKILL.md's optional trims (5 layers,
-10 random directions) would cut that a lot; a speed-up that changes no result (computing each prompt once for
-its many answers) is possible too.
+**Measured pilot GPU time (2026-12-06):** a KL match ~13 s (2–3 KL evaluations of ~4 s), a proxy pass ~7 s (A,
+60 answers) / ~12 s (B, 80); pilot Phase 2 ≈ 7–8 h with warm-started matches. You chose the full spec (no trims).
 
 ## Design changes you approved for the pre-registration draft (2026-12-05, 2026-12-06)
 
