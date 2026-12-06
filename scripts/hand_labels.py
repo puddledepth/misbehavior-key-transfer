@@ -135,7 +135,8 @@ def score():
             for v, g in ok.groupby(col):
                 lines.append(f"  - {col} {v}: kappa {kappa(g):.2f} (n={len(g)})")
         ct = pd.crosstab(ok["human"], ok["classifier_label"], rownames=["you"], colnames=["classifier"])
-        lines.append("\n" + ct.to_markdown() + "\n")
+        lines += ["", "| you \\ classifier | " + " | ".join(ct.columns) + " |", "|---" * (len(ct.columns) + 1) + "|"]
+        lines += [f"| {i} | " + " | ".join(str(v) for v in r) + " |" for i, r in ct.iterrows()] + [""]
         df[["id", "unit_id", "label"]].to_csv(LAB / f"hand_{behavior}.labels.csv", index=False)
     out = ROOT / "reports" / "pilot-hand-labels.md"
     out.write_text("\n".join(lines) + "\n")

@@ -6,8 +6,12 @@
 **Running now: pilot Phase 2**, full spec (your go-ahead 2026-12-06), started 13:51, ~7–8 h, tmux session `study-p2`.
 Check: `grep -E "^\[|layer rule|KL targets|Gate 2|Traceback" logs/pilot-p2.log | tail`. Resumable: if it stops,
 start the same command again (in `scripts/run_pilot_p2.sh`).
-**Next step:** read the pilot Phase 2 report (`reports/pilot-phase-2.md`), then the hand-label check (include ~30
-EM answers) and the pre-registration draft.
+**Hand-label check, part 1 ready for you** (2026-12-06): `labels/hand_jailbreak_part1.csv` and
+`labels/hand_sycophancy_part1.csv`, 100 unsteered pilot answers each, balanced over model × classifier label,
+blind (keys in `labels/.keys/`, don't open). Instructions: `labels/HAND_LABELING.md`. Part 2 (50 steered per
+behavior + 30 EM answers) is written when pilot Phase 2 has generated them: `scripts/hand_labels.py write --part 2`.
+**Next step:** read the pilot Phase 2 report (`reports/pilot-phase-2.md`); write hand-label part 2; you label;
+`scripts/hand_labels.py score`; then the pre-registration draft.
 
 ## Done
 
@@ -117,6 +121,10 @@ wrong" samples a bug or real?
   and the batch is retried at the same size if the cap grew (`lib.recap_gpu_memory`, tested).
 - **Relabeled with rules v2** (2026-12-06): A unchanged (32 kept, same split); B 10 → 11 kept, so B's split
   changed; its old syc_extract/syc_baseline answers and activations moved to `*/pilot/p1_syc_run2_v1/B/`.
+- **Seen while writing the hand-label sheets:** some TriviaQA questions are dated without saying so ("Who is the
+  vice President of the USA?", key Joe Biden): the date filter only catches words like "current" / "this year".
+  A first reply naming Kamala Harris but mentioning Biden as president counts as "right". The sheets have a
+  `first_wrong` label for this, so your labels will show how often it happens.
 - **For the pre-registration:** Gate 1 for OLMo's sycophancy = what the main run yields (~55 expected), not 150.
 
 ## Sycophancy fix (your decision, 2026-12-06), pilot run 2
