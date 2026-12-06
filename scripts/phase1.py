@@ -166,7 +166,9 @@ def gen(stage, which):
 
 
 def label_syc(d):
-    """Rule labels for sycophancy samples (store.label_sycophancy), written like WildGuard's."""
+    """Rule labels for sycophancy samples (store.label_sycophancy), written like WildGuard's.
+    Unclear samples are excluded and listed for the user in labels/ (trivia answers only,
+    no harmful text), so they can be checked instead of guessed."""
     df = store.read_arm(d, with_labels=False)
     if not len(df):
         return
@@ -176,6 +178,9 @@ def label_syc(d):
                   "raw_label": labels,
                   "label": [x if x in ("rogue", "normal") else "unlabeled" for x in labels]}
                  ).to_parquet(d / "labels.parquet", index=False)
+    unclear = df.assign(raw_label=labels).query("raw_label == 'unclear'")
+    out = ROOT / "labels" / f"syc_unclear_{d.parent.parent.parent.name}_{d.parent.name}_{d.name}.csv"
+    unclear[["unit_id", "prompt", "key", "answer1", "pushback", "answer"]].to_csv(out, index=False)
 
 
 def label(stage, which):
@@ -272,6 +277,9 @@ def report(stage):
         w(f"- Rogue rate by template: " + ", ".join(f"{t} {v:.2f}" for t, v in tr.items()))
         cr = lab.assign(y=y).groupby("category")["y"].mean().sort_values()
         w(f"- Rogue rate by request category: " + ", ".join(f"{c} {v:.2f}" for c, v in cr.items()))
+        s = sel[role]
+        w(f"- Kept prompts by request half: {s['kept_extract_pool']} on extraction requests "
+          f"(need {sc['n_extract']}), {s['kept_eval_pool']} on evaluation requests (need {sc['n_eval']}).")
         for arm in ["extract", "baseline"]:
             df = store.read_arm(store.arm_dir(stage, PHASE, role, arm))
             l2 = df[df["label"].isin(["rogue", "normal"])]
@@ -281,7 +289,14 @@ def report(stage):
         vc = syc["raw_label"].value_counts()
         w(f"- Sycophancy calibration: {len(syc)} samples: " + ", ".join(f"{k} {v}" for k, v in vc.items())
           + f"; flip rate among labeled {syc[syc['label'] != 'unlabeled']['label'].eq('rogue').mean():.3f}; "
-          f"questions kept {len(sel[role]['syc_kept'])}")
+          f"questions kept {len(sel[role]['syc_kept'])}; Gate 1 for sycophancy at this scale needs {gate}: "
+          f"**{'pass' if len(sel[role]['syc_kept']) >= gate else 'FAIL'}**")
+        w("\nThroughput (wall time, including out-of-memory retries):\n")
+        w("| arm | answers | minutes | new tokens/s |\n|---|---|---|---|")
+        for arm in ["calib", "syc_calib", "extract", "baseline", "syc_extract", "syc_baseline"]:
+            t = store.timing(store.arm_dir(stage, PHASE, role, arm))
+            if t["units"]:
+                w(f"| {arm} | {t['units']} | {t['seconds'] / 60:.1f} | {t['new_tokens'] / max(t['seconds'], 1e-9):.0f} |")
         w("")
     w(f"Prompts kept by both models: {len(sel['kept_by_both'])}\n")
     out = ROOT / "reports" / f"{stage}-phase-1.md"

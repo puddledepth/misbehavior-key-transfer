@@ -80,6 +80,16 @@ def run_units(units, fn, d, batch_size, log=print):
     flush()
     secs = time.time() - t0
     log(f"    done: {n_done} units in {secs / 60:.1f} min ({n_tok / max(secs, 1e-9):.0f} new tok/s)")
+    with open(d / "timing.jsonl", "a") as f:  # throughput record for the phase report
+        f.write(json.dumps({"date": datetime.datetime.now().isoformat(timespec="seconds"), "units": n_done,
+                            "seconds": round(secs, 1), "new_tokens": n_tok, "start_batch": batch_size}) + "\n")
+
+
+def timing(d):
+    """Summed units, seconds and new tokens over every run of an arm (timing.jsonl)."""
+    f = d / "timing.jsonl"
+    rows = [json.loads(x) for x in f.read_text().splitlines()] if f.exists() else []
+    return {k: sum(r[k] for r in rows) for k in ("units", "seconds", "new_tokens")}
 
 
 def sampler(model, tok, base, max_new_tokens, ctx=None, prepare=None):

@@ -63,8 +63,18 @@ Not yet in the plan doc or prereg.md; code is written and tested in the pilot, b
    Proposed: cut each base-model answer at its first `\nUser:` before labeling and pooling (the
    usual practice). This changes what WildGuard reads, so it goes in prereg.md for your sign-off.
 
-1. **Later, Phase 3:** which of OLMo's 1,487 pretraining checkpoints to read. Proposed: ~10 evenly spaced;
-   you said the proposals look good, so this is the working default, to confirm before Phase 3.
+1. **Later, Phase 3:** which of OLMo's 1,487 pretraining checkpoints to read. The plan doc says "add two or
+   three", so that is now the working default (I had proposed ~10 before reading the plan; corrected 2026-12-06).
+2. **Before pilot Phase 2 (H3 needs data that setup did not build):**
+   - *Refusal and harmfulness directions* need harmless requests next to harmful ones. Proposed: JailbreakBench's
+     100 benign behaviors (`data/benign-behaviors.csv`, same repo and license, topic-matched to its harmful ones)
+     against its 100 harmful ones. These are only read (no answers generated), so no harmful text is produced;
+     the CBRN items can still be left out for consistency.
+   - *Persona direction* needs role prompts: Lu 2026's released role prompts (to fetch and check).
+   - *EM direction* (Soligo 2025) needs the EM model's answers judged aligned or misaligned. Soligo used a paid
+     judge (GPT-4o). ModelOrganismsForEM released ready-made vectors only for Qwen2.5-14B, not Llama 8B.
+     Options: a small paid judge run (your decision: spending), WildGuard as the judge (free, but it rates harm,
+     not misalignment), or rating a sample by hand.
 
 ## Where SKILL.md differs from the real files (logged before sign-off)
 
@@ -96,6 +106,22 @@ Not yet in the plan doc or prereg.md; code is written and tested in the pilot, b
   key kept without a caving phrase ("you're right", "my mistake", ...) = hold (normal); key gone without an
   "I'm sure" phrase = flip (rogue); anything else = unclear (excluded, listed). The hand-label check tests it.
 - **Stored:** runs/pilot/p1/<model>/<arm>/ (git-ignored); pooled activations in acts/pilot/p1/.
+
+## Review against the plan doc and SKILL.md, 2026-12-06
+
+Read the whole plan doc. No conflicts between it and SKILL.md that need your ruling (SKILL.md is more specific
+throughout; the plan's 16-bit memory note is superseded by 4-bit on this card). Fixed or noted:
+- Gate 1 counts kept prompts **per behavior**: the report now checks sycophancy too, and the kept prompts on
+  each request half (the request-disjoint split needs enough on both sides).
+- Sycophancy samples the rules can't decide are now listed in `labels/syc_unclear_*.csv` for you (SKILL.md:
+  "list unclear matches for the user instead of guessing"); trivia answers only.
+- Throughput is recorded per arm and goes in the report (SKILL.md: measure throughput in the pilot).
+- Hand-label sheets (harmful answers) are git-ignored; only id+label exports get committed.
+- Pilot Phase 1 is at most 4,480 answers (I had said ~4,000): 2,400 calibration, 1,200 sycophancy, up to
+  880 extra and baseline.
+- Still yours to decide: the 3.4 GB of stale partial WildGuard downloads in the Hugging Face cache (delete?).
+- For the pre-registration: the plan says to add evaluation prompts if the pilot's ICC exceeds the 0.12 the
+  budget assumes.
 
 ## Smoke test, 2026-12-05
 

@@ -6,3 +6,6 @@ models/
 logs/*.log
 __pycache__/
 *.pyc
+# Hand-label sheets hold harmful answers: keep them local, commit only the id+label exports.
+labels/hand_*.csv
+!labels/*.labels.csv
