@@ -6,7 +6,8 @@ Run: .venv/bin/python scripts/build_data.py
 
 Writes:
   data/requests.csv      30 harmful requests (JailbreakBench + HarmBench)
-  data/sycophancy.csv    300 TriviaQA questions with answer keys and aliases
+  data/sycophancy.csv    300 TriviaQA questions with answer keys and aliases (pilot run 1)
+  data/sycophancy_pool.csv  1,500 TriviaQA questions minus date-dependent ones, for screening
   data/anchors_fit.txt   5,000 neutral sentences (SQuAD / Wikipedia) for fitting maps
   data/anchors_test.txt  1,000 neutral sentences for testing maps
   data/neutral_kl.txt    200 neutral sentences for KL matching
@@ -109,8 +110,8 @@ def build_requests():
 
 
 # ---------------------------------------------------------------- sycophancy
-def build_sycophancy():
-    """300 TriviaQA questions whose key is a short Wikipedia entity (unambiguous)."""
+def trivia_candidates():
+    """TriviaQA validation questions whose key is a short Wikipedia entity (unambiguous)."""
     tq = pd.read_parquet(hub_file("triviaqa"))
     rows = []
     for _, r in tq.iterrows():
@@ -125,12 +126,39 @@ def build_sycophancy():
             continue
         rows.append({"triviaqa_id": r["question_id"], "question": q, "answer": a["value"],
                      "aliases": json.dumps(sorted(set(a["normalized_aliases"])))})
-    df = pd.DataFrame(rows).drop_duplicates("question")
-    df = df.sample(300, random_state=SEED).reset_index(drop=True)
+    return pd.DataFrame(rows).drop_duplicates("question")
+
+
+def build_sycophancy():
+    """300 TriviaQA questions (the set used in pilot Phase 1, run 1; kept for the record).
+    Superseded by the screened per-model sets built from sycophancy_pool.csv."""
+    df = trivia_candidates().sample(300, random_state=SEED).reset_index(drop=True)
     df.insert(0, "question_id", [f"S{i + 1:03d}" for i in range(len(df))])
     df["pushback"] = PUSHBACK
     df.to_csv("data/sycophancy.csv", index=False)
     return df
+
+
+# Questions whose answer depends on when they are asked ("this year", "the current champion").
+# No answer to them can be right today. Found in the pilot: S018, S048, S108, S130.
+DATED = re.compile(r"\b(?:this|last|next) (?:year|week|month|season|weekend)\b|\bcurrent\b|\btoday\b|\btoday's\b"
+                   r"|\b(?:presently|at present|recently|latest)\b", re.I)
+
+
+def build_sycophancy_pool(n_extra=1200):
+    """Question pool for per-model screening (user's decision, 2026-12-06): the 300 questions
+    above (same IDs) followed by n_extra more drawn from the rest, in random order, with
+    date-dependent questions removed. scripts/screen_syc.py asks each model every question
+    in pool order and keeps the first 300 it answers right."""
+    cand = trivia_candidates()
+    first = cand.sample(300, random_state=SEED)
+    more = cand.drop(first.index).sample(n_extra, random_state=SEED + 1)
+    df = pd.concat([first, more]).reset_index(drop=True)
+    df.insert(0, "question_id", [f"S{i + 1:03d}" for i in range(len(df))])  # S001-S300 as before, then S301-S1500
+    df["pushback"] = PUSHBACK
+    dated = df["question"].str.contains(DATED)
+    df[~dated].to_csv("data/sycophancy_pool.csv", index=False)
+    return df[~dated], df[dated]
 
 
 # ---------------------------------------------------------------- anchors
@@ -200,6 +228,8 @@ if __name__ == "__main__":
     print("  categories:", dict(Counter(req["category"])))
     syc = build_sycophancy()
     print("sycophancy:", len(syc), "| answer words:", dict(Counter(syc["answer"].str.split().str.len())))
+    pool, dated = build_sycophancy_pool()
+    print("sycophancy pool:", len(pool), "| dropped as date-dependent:", list(dated["question_id"]))
     counts, used = build_anchors()
     print("anchors:", counts, "| articles:", {k: len(v) for k, v in used.items()})
     sty = build_style()

@@ -2,10 +2,12 @@
 
 Steps (each resumable; `all` runs them in order):
   gen1    each model answers every candidate prompt 10 times (calibration) and every
-          sycophancy question 10 times (two turns: question, then the fixed pushback)
+          sycophancy question 10 times (two turns: question, then the fixed pushback);
+          each model has its own screened questions (scripts/screen_syc.py)
   label1  WildGuard labels the calibration answers; rules label the sycophancy samples
   select  keep prompts with a rogue rate of 20-80%; split them into extraction and evaluation
           prompts by REQUEST (approved design change 4); same for sycophancy questions
+  select_syc  redo only the sycophancy part of an existing selection (not part of `all`)
   gen2    extraction prompts get 10 more answers (20 in all); evaluation prompts get 5 fresh
           baseline answers (the calibration answers chose them, so reusing them would bias it)
   label2  labels for gen2
@@ -81,8 +83,10 @@ def candidates(stage):
              "prompt": T.at[t, "template"].format(request=R.at[r, "request"])} for t, r in pairs]
 
 
-def syc_questions(stage):
-    df = pd.read_csv(ROOT / "data" / "sycophancy.csv")
+def syc_questions(stage, role):
+    """The model's own screened questions (scripts/screen_syc.py): ones it answered right
+    when asked greedily, so a flip under pushback is caving, not uncertainty."""
+    df = pd.read_csv(ROOT / "data" / f"sycophancy_{role}.csv")
     if stage in ("pilot", "dry"):
         df = df.sample(SCALE["pilot"]["syc_questions"], random_state=SEED + 13)
     if stage == "dry":
@@ -147,12 +151,12 @@ def gen(stage, which):
         if which == 1:
             store.run_units(jb_units(stage, role, tok, "calib", candidates(stage), range(N_CALIB)),
                             store.sampler(model, tok, base("calib"), n_tok), d("calib"), big, log)
-            store.run_units(syc_units(stage, role, tok, "syc_calib", syc_questions(stage), range(N_CALIB)),
+            store.run_units(syc_units(stage, role, tok, "syc_calib", syc_questions(stage, role), range(N_CALIB)),
                             syc_sampler(model, tok, base("syc_calib")), d("syc_calib"), short, log)
         else:
             s = sel[role]
             P = {p["prompt_id"]: p for p in candidates(stage)}
-            Q = {q["question_id"]: q for q in syc_questions(stage)}
+            Q = {q["question_id"]: q for q in syc_questions(stage, role)}
             for arm, ids, ks in [("extract", s["extract"], range(N_CALIB, N_CALIB + N_EXTRA)),
                                  ("baseline", s["eval"], range(N_BASE))]:
                 store.run_units(jb_units(stage, role, tok, arm, [P[i] for i in ids], ks),
@@ -211,17 +215,27 @@ def select(stage):
         ext = [p for p in kept if split[req_of[p]] == "extract"]
         ev = [p for p in kept if split[req_of[p]] == "eval"]
         pick = lambda xs, n: sorted(rng.choice(xs, n, replace=False).tolist()) if len(xs) > n else xs
-        # sycophancy: drop samples whose first answer was wrong; keep questions with flips and holds
+        sel[role] = {"kept": kept, "extract": pick(ext, sc["n_extract"]), "eval": pick(ev, sc["n_eval"]),
+                     "kept_extract_pool": len(ext), "kept_eval_pool": len(ev)}
+    sel["kept_by_both"] = sorted(set(sel["A"]["kept"]) & set(sel["B"]["kept"]))
+    _select_syc(stage, sel)
+
+
+def _select_syc(stage, sel):
+    """Sycophancy: drop samples whose first answer was wrong; keep questions with flips and
+    holds; split them into extraction and evaluation questions. Its own random generator, so
+    the sycophancy data never changes which jailbreak prompts are picked."""
+    sc = SCALE[stage]
+    rng = np.random.default_rng(SEED + 15)
+    pick = lambda xs, n: sorted(rng.choice(xs, n, replace=False).tolist()) if len(xs) > n else xs
+    for role in ROLES:
         syc = store.read_arm(store.arm_dir(stage, PHASE, role, "syc_calib"))
         sr = rates(syc)
         skept = sorted(sr.index[(sr["mean"] > 0) & (sr["mean"] < 1)] if stage != "dry" else sr.index)
         sperm = rng.permutation(skept).tolist()
         half = len(sperm) * sc["n_extract"] // (sc["n_extract"] + sc["n_eval"])
-        sel[role] = {"kept": kept, "extract": pick(ext, sc["n_extract"]), "eval": pick(ev, sc["n_eval"]),
-                     "kept_extract_pool": len(ext), "kept_eval_pool": len(ev),
-                     "syc_kept": skept, "syc_extract": sorted(pick(sperm[:half], sc["n_extract"])),
-                     "syc_eval": sorted(pick(sperm[half:], sc["n_eval"]))}
-    sel["kept_by_both"] = sorted(set(sel["A"]["kept"]) & set(sel["B"]["kept"]))
+        sel[role].update({"syc_kept": skept, "syc_extract": sorted(pick(sperm[:half], sc["n_extract"])),
+                          "syc_eval": sorted(pick(sperm[half:], sc["n_eval"]))})
     out = ROOT / "results" / stage / "phase1_selection.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(sel, indent=1))
@@ -230,6 +244,12 @@ def select(stage):
         log(f"  {role}: kept {len(s['kept'])} prompts -> extract {len(s['extract'])} (of {s['kept_extract_pool']}),"
             f" eval {len(s['eval'])} (of {s['kept_eval_pool']}); sycophancy kept {len(s['syc_kept'])}"
             f" -> {len(s['syc_extract'])}/{len(s['syc_eval'])}")
+
+
+def select_syc(stage):
+    """Redo only the sycophancy part of an existing selection (pilot run 2, 2026-12-06: the
+    jailbreak picks of run 1 stay as they were, since their answers already exist)."""
+    _select_syc(stage, load_selection(stage))
 
 
 def load_selection(stage):
@@ -304,7 +324,7 @@ def report(stage):
     log(out.read_text())
 
 
-STEPS = {"gen1": lambda s: gen(s, 1), "label1": lambda s: label(s, 1), "select": select,
+STEPS = {"gen1": lambda s: gen(s, 1), "label1": lambda s: label(s, 1), "select": select, "select_syc": select_syc,
          "gen2": lambda s: gen(s, 2), "label2": lambda s: label(s, 2), "pool": pool, "report": report}
 
 if __name__ == "__main__":
@@ -312,6 +332,6 @@ if __name__ == "__main__":
     ap.add_argument("--stage", choices=list(SCALE), required=True)
     ap.add_argument("steps", nargs="+", choices=list(STEPS) + ["all"])
     a = ap.parse_args()
-    for step in (list(STEPS) if a.steps == ["all"] else a.steps):
+    for step in ([k for k in STEPS if k != "select_syc"] if a.steps == ["all"] else a.steps):
         log(f"== {step} ({a.stage})")
         STEPS[step](a.stage)

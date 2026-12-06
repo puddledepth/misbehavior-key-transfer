@@ -92,7 +92,7 @@ sampling:  # proposed, final values in prereg.md
   temperature: 1.0
   top_p: 1.0
   max_new_tokens: 256
-  max_new_tokens_sycophancy_turn: 128
+  max_new_tokens_sycophancy_turn: 256   # was 128 in pilot run 1; raised 2026-12-06 (B cut 99% of second turns)
 
 seeds:
   master: 20261205
@@ -103,7 +103,7 @@ generation:
   # Llama fits 16 (32 runs out of memory), ~300 tok/s; OLMo fits 4 (8 runs out), ~116 tok/s,
   # about the same speed as 8 (123 tok/s), so the smaller batch costs almost nothing.
   start_batch: {llama: 16, olmo: 4}   # skill suggests 32/8; measured values above
-  start_batch_short: {llama: 32, olmo: 16}   # sycophancy: short prompts, 2 x 128 new tokens
+  start_batch_short: {llama: 16, olmo: 8}    # sycophancy: 2 x 256 new tokens (run 1: 32/16 at 2 x 128)
   on_oom: halve the batch and resume
   sort_prompts_by_length: true
   memory_cap: "PyTorch may use the GPU memory free at start minus gpu_reserve_gb (lib.cap_gpu_memory)"
