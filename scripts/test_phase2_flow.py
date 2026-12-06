@@ -36,8 +36,8 @@ phase2.P2.update({"candidate_layers": [1, 2], "n_random": 4, "n_random_labeled":
 
 
 def fake_load(role, **kw):
-    torch.manual_seed({"A": 1, "B": 2}[role])
-    return tiny("llama" if role == "A" else "olmo")
+    torch.manual_seed({"A": 1, "B": 2, "EM": 3}[role])
+    return tiny("olmo" if role == "B" else "llama")
 
 
 def fake_wildguard(dirs, batch_size=16, log=print):
@@ -64,7 +64,7 @@ phase1.label_syc = fake_label_syc
 for step in ("gen1", "label1", "select", "gen2", "label2", "pool"):
     print("== phase 1", step, flush=True)
     phase1.STEPS[step]("dry")
-for step in ("dirs", "klprov", "layer", "kl", "read", "dirs2", "known", "persona", "match", "proxy", "gen", "label", "analyze", "report"):
+for step in ("dirs", "klprov", "layer", "kl", "read", "dirs2", "known", "persona", "em", "match", "proxy", "gen", "label", "analyze", "report"):
     print("== phase 2", step, flush=True)
     phase2.STEPS[step]("dry")
     r = phase2.rdir("dry")
@@ -77,7 +77,8 @@ for step in ("dirs", "klprov", "layer", "kl", "read", "dirs2", "known", "persona
 res = phase2.jload(phase2.rdir("dry") / "analysis.json")
 for role in ("A", "B"):
     n = len(res[role]["arms"])
-    assert n == 14 + phase2.P2["n_random_labeled"], n  # 11 named arms, refusal/harm/persona ablations, labeled random ones
+    want = 14 + (1 if role == "A" else 0) + phase2.P2["n_random_labeled"]  # 11 named, refusal/harm/persona (+EM in A), random
+    assert n == want, (role, n, want)
     rates = {a["labeled"]["arm_rate"] for a in res[role]["arms"].values()}
     assert len(rates) > 1, "every arm has the same rate: labels not joined per arm"
     print(f"{role}: {n} arms analyzed")

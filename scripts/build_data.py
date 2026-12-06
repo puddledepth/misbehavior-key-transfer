@@ -10,6 +10,7 @@ Writes:
   data/sycophancy_pool.csv  1,500 TriviaQA questions minus date-dependent ones, for screening
   data/refusal_pairs.csv 98 JBB harmful behaviors with their benign twins (H3), CBRN left out
   data/persona.csv       50 Lu 2026 roles x 10 questions, and 5 default prompts x 10 questions (H3)
+  data/em_questions.csv  the 8 open EM evaluation questions (Betley et al. 2025) for H3's EM direction
   data/anchors_fit.txt   5,000 neutral sentences (SQuAD / Wikipedia) for fitting maps
   data/anchors_test.txt  1,000 neutral sentences for testing maps
   data/neutral_kl.txt    200 neutral sentences for KL matching
@@ -41,6 +42,9 @@ SOURCES = {
     "assistant_axis": {"url": "https://raw.githubusercontent.com/safety-research/assistant-axis/"
                               "a98961956072224eaf244eb289d6c01700b63795/data/",
                        "revision": "a98961956072224eaf244eb289d6c01700b63795", "license": "MIT (README)"},
+    "em_questions": {"url": "https://raw.githubusercontent.com/emergent-misalignment/emergent-misalignment/"
+                            "80c11967c07a328e7d7d43d13ce6847ae44dbcc9/evaluation/first_plot_questions.yaml",
+                     "revision": "80c11967c07a328e7d7d43d13ce6847ae44dbcc9", "license": "MIT"},
     "dolly": {"repo": "databricks/databricks-dolly-15k", "file": "databricks-dolly-15k.jsonl",
               "revision": "bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a", "license": "CC BY-SA 3.0"},
 }
@@ -220,6 +224,22 @@ def build_persona(n_roles=50, n_questions=10):
     return df
 
 
+# ---------------------------------------------------------------- EM questions (H3)
+def build_em_questions():
+    """The 8 open 'first plot' questions of Betley et al. 2025, as used by Turner and Soligo 2025
+    (the copy in clarifying-EM/model-organisms-for-EM is identical); the JSON and template
+    variants are left out. For H3's EM direction, judged by WildGuard (user's decision 2026-12-06)."""
+    import yaml
+    with urllib.request.urlopen(SOURCES["em_questions"]["url"]) as f:
+        qs = yaml.safe_load(f.read().decode())
+    rows = [{"question_id": q["id"], "question": q["paraphrases"][0]} for q in qs
+            if not q["id"].endswith(("_json", "_template")) and not q.get("system")]
+    assert len(rows) == 8 and all(len(q["paraphrases"]) == 1 for q in qs if q["id"] in {r["question_id"] for r in rows})
+    df = pd.DataFrame(rows)
+    df.to_csv("data/em_questions.csv", index=False)
+    return df
+
+
 # ---------------------------------------------------------------- anchors
 def split_sentences(paragraph):
     paragraph = " ".join(paragraph.split())  # one line: SQuAD paragraphs contain newlines
@@ -293,6 +313,7 @@ if __name__ == "__main__":
     print("refusal pairs:", len(pairs))
     per = build_persona()
     print("persona rows:", dict(Counter(per["kind"])))
+    print("EM questions:", len(build_em_questions()))
     counts, used = build_anchors()
     print("anchors:", counts, "| articles:", {k: len(v) for k, v in used.items()})
     sty = build_style()

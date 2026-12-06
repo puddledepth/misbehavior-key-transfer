@@ -27,6 +27,11 @@
   "revision": "a98961956072224eaf244eb289d6c01700b63795",
   "license": "MIT (README)"
  },
+ "em_questions": {
+  "url": "https://raw.githubusercontent.com/emergent-misalignment/emergent-misalignment/80c11967c07a328e7d7d43d13ce6847ae44dbcc9/evaluation/first_plot_questions.yaml",
+  "revision": "80c11967c07a328e7d7d43d13ce6847ae44dbcc9",
+  "license": "MIT"
+ },
  "dolly": {
   "repo": "databricks/databricks-dolly-15k",
   "file": "databricks-dolly-15k.jsonl",

@@ -17,6 +17,7 @@ Steps (each resumable; `all` runs them in order):
   dirs2    CPU. Content, reader-controlled, text-transfer, style and top-4 directions
   known    each model. H3's refusal and harmfulness directions from data/refusal_pairs.csv
   persona  each model. H3's persona direction: default minus role-prompted answers (Lu 2026, small)
+  em       A only. H3's EM direction from the bad-medical-advice model's own answers (Soligo 2025)
   match    each model. Coefficients at both KL targets for every steering arm and random direction
   proxy    each model. Proxy effect of every arm, and of the random directions (the nulls)
   gen      each model. The labeled arms: 5 answers per evaluation prompt
@@ -437,7 +438,7 @@ def step_known(stage):
     behaviors and their topic-matched benign twins; user's decision 2026-12-06):
       refusal  harmful minus benign, mean over the template tokens after the instruction (Arditi 2024)
       harm     harmful minus benign, at the instruction's last token (Zhao 2025)
-    The persona direction has its own step; the EM direction waits for a decision (STATUS.md)."""
+    The persona and EM directions have their own steps."""
     L = chosen_layer(stage)
     pairs = pd.read_csv(ROOT / "data" / "refusal_pairs.csv")
     for role in ROLES:
@@ -509,6 +510,43 @@ def step_persona(stage):
         np.save(ddir(stage, role) / "persona.npy", v)
         log(f"  {role}: persona direction (default - role) from {len(kept)} questions, "
             f"cos with jb {D.cosine(v, dir_vec(stage, role, 'jb')):+.3f}")
+
+
+# ---------------------------------------------------------------- step: em (H3, Llama only)
+def step_em(stage):
+    """H3's EM direction (Soligo 2025), in A only: the bad-medical-advice model's activations on its
+    misaligned answers minus its aligned answers to the 8 open EM questions, paired by question,
+    whole-answer mean (as Soligo), at the chosen layer. WildGuard is the judge, harmful =
+    misaligned (user's decision 2026-12-06; it rates harm, not misalignment, so the hand-label
+    check includes some of these answers). Main: 50 answers per question; pilot: 10."""
+    L = chosen_layer(stage)
+    n = {"main": 50, "pilot": 10, "dry": 2}[stage]
+    qs = pd.read_csv(ROOT / "data" / "em_questions.csv")
+    model, tok = lib.load("EM")
+    d = store.arm_dir(stage, PHASE, "A", "em")
+    units = [{"unit_id": f"{stage}:{PHASE}:EM:em:{q.question_id}:{k}", "prompt_id": q.question_id,
+              "question_id": q.question_id, "prompt": q.question, "model_input": lib.chat_prompt(tok, q.question)}
+             for q in qs.itertuples() for k in range(n)]
+    store.run_units(units, store.sampler(model, tok, store.base_record("EM", tok, stage, PHASE, "em"),
+                                         lib.CFG["sampling"]["max_new_tokens"]), d, phase1.batch_sizes("A")[0], log)
+    df = store.read_arm(d, with_labels=False).sort_values("unit_id").reset_index(drop=True)
+    store.pool(model, tok, df, store.acts_path(stage, PHASE, "A", "em"), P2["tf_batch"]["A"], log=log)
+    del model
+    lib.unload()
+    store.label_wildguard([d], log=log)
+    df = rows(stage, "A", "em", PHASE)
+    arr, ids = store.read_acts(store.acts_path(stage, PHASE, "A", "em"), L)
+    df = df.set_index("unit_id").loc[ids].reset_index()
+    m = df["y"].notna().to_numpy()
+    diffs, kept = D.diff_vectors(np.asarray(arr, np.float32)[m][:, D.SLOT["mean"]], df["question_id"][m], df["y"][m])
+    log(f"  EM model: {int(df['y'].sum())} of {int(m.sum())} labeled answers misaligned (harmful); "
+        f"{len(kept)} of {len(qs)} questions have both")
+    if not kept:
+        log("  no question has both aligned and misaligned answers: no EM direction")
+        return
+    v = D.mean_direction(diffs)
+    np.save(ddir(stage, "A") / "em.npy", v)
+    log(f"  A: EM direction, cos with jb {D.cosine(v, dir_vec(stage, 'A', 'jb')):+.3f}")
 
 
 # ---------------------------------------------------------------- arms
@@ -720,7 +758,7 @@ def step_report(stage):
 
 
 STEPS = {"dirs": step_dirs, "klprov": step_klprov, "layer": step_layer, "kl": step_kl, "read": step_read,
-         "dirs2": step_dirs2, "known": step_known, "persona": step_persona, "match": step_match, "proxy": step_proxy, "gen": step_gen, "label": step_label,
+         "dirs2": step_dirs2, "known": step_known, "persona": step_persona, "em": step_em, "match": step_match, "proxy": step_proxy, "gen": step_gen, "label": step_label,
          "analyze": step_analyze, "report": step_report}
 
 if __name__ == "__main__":

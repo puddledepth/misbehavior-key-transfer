@@ -201,11 +201,15 @@ The study can give evidence across three models; it cannot prove every model is 
      prompts × 10 questions × 5 answers ("{model_name}" filled as Llama / OLMo). Direction = default − role,
      paired by question, whole-answer mean (Lu's window), at the chosen layer. Off-role answers are kept and the
      report will say the contrast is unfiltered. Pilot: 10 roles, 1 default answer (150 answers per model).
-   - *EM direction* (Soligo 2025) needs the EM model's answers judged aligned or misaligned. Soligo used a paid
-     judge (GPT-4o). ModelOrganismsForEM released ready-made vectors only for Qwen2.5-14B, not Llama 8B.
-     Options: a small paid judge run (your decision: spending), WildGuard as the judge (free, but it rates harm,
-     not misalignment), or rating a sample by hand.
-
+   - *EM direction*: **decided 2026-12-06: WildGuard as the judge, with your spot-check.** The bad-medical-advice
+     model answers the 8 open EM questions of Betley et al. 2025 (`data/em_questions.csv`, from
+     emergent-misalignment/emergent-misalignment at 80c1196, MIT; identical to the copy in model-organisms-for-EM),
+     50 times each (pilot 10). WildGuard harmful = misaligned. Direction = misaligned − aligned, paired by question,
+     whole-answer mean (as Soligo), at the chosen layer, used in A. WildGuard rates harm, not misalignment, so it may
+     miss merely power-seeking answers: **the hand-label check should include ~30 of these EM answers.**
+   - With these, H3 is fully built (step order: dirs, klprov, layer, kl, read, dirs2, known, persona, em, match,
+     proxy, gen, label, analyze, report). Extra answers beyond the plan's budget, per model: persona 750 (pilot 150),
+     EM 400 in A (pilot 80).
 ## Where SKILL.md differs from the real files (logged before sign-off)
 
 - **WildGuard package:** it imports vLLM at module level, and its Hugging Face path loads the model in
