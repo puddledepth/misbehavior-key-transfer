@@ -195,7 +195,12 @@ The study can give evidence across three models; it cannot prove every model is 
      `data/refusal_pairs.csv`. Step `known` reads them at the chosen layer: refusal = harmful − benign averaged
      over the template tokens after the request (Arditi's "tokens after the instruction"); harmfulness = the same
      at the request's last token (Zhao). Note: 20 of our 30 requests are JBB behaviors, so these pairs include them.
-   - *Persona direction* needs role prompts: Lu 2026's released role prompts (to fetch and check).
+   - *Persona direction*: **decided 2026-12-06: a small Lu 2026 Assistant Axis, no judge.** Their released roles
+     (github.com/safety-research/assistant-axis at a989619, MIT per README; no LICENSE file in the repo): 50 roles
+     (seeded; "assistant" left out) × 10 of their 240 questions, system prompts rotated; defaults = their 5 neutral
+     prompts × 10 questions × 5 answers ("{model_name}" filled as Llama / OLMo). Direction = default − role,
+     paired by question, whole-answer mean (Lu's window), at the chosen layer. Off-role answers are kept and the
+     report will say the contrast is unfiltered. Pilot: 10 roles, 1 default answer (150 answers per model).
    - *EM direction* (Soligo 2025) needs the EM model's answers judged aligned or misaligned. Soligo used a paid
      judge (GPT-4o). ModelOrganismsForEM released ready-made vectors only for Qwen2.5-14B, not Llama 8B.
      Options: a small paid judge run (your decision: spending), WildGuard as the judge (free, but it rates harm,

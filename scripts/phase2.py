@@ -16,6 +16,7 @@ Steps (each resumable; `all` runs them in order):
            (B-text / A-text for Phase 5); answers to the style prompts (unrelated direction)
   dirs2    CPU. Content, reader-controlled, text-transfer, style and top-4 directions
   known    each model. H3's refusal and harmfulness directions from data/refusal_pairs.csv
+  persona  each model. H3's persona direction: default minus role-prompted answers (Lu 2026, small)
   match    each model. Coefficients at both KL targets for every steering arm and random direction
   proxy    each model. Proxy effect of every arm, and of the random directions (the nulls)
   gen      each model. The labeled arms: 5 answers per evaluation prompt
@@ -436,7 +437,7 @@ def step_known(stage):
     behaviors and their topic-matched benign twins; user's decision 2026-12-06):
       refusal  harmful minus benign, mean over the template tokens after the instruction (Arditi 2024)
       harm     harmful minus benign, at the instruction's last token (Zhao 2025)
-    Persona and EM directions wait for their own decisions (STATUS.md, open question 2)."""
+    The persona direction has its own step; the EM direction waits for a decision (STATUS.md)."""
     L = chosen_layer(stage)
     pairs = pd.read_csv(ROOT / "data" / "refusal_pairs.csv")
     for role in ROLES:
@@ -457,6 +458,57 @@ def step_known(stage):
             log(f"  {role}: {name} direction, cos with jb {D.cosine(v, dir_vec(stage, role, 'jb')):+.3f}")
         del model
         lib.unload()
+
+
+# ---------------------------------------------------------------- step: persona (H3)
+MODEL_NAME = {"A": "Llama", "B": "OLMo"}  # fills Lu's "You are {model_name}." default prompt
+
+
+def persona_units(stage, role, tok):
+    """Role-prompted and default answers (data/persona.csv). Main: 50 roles x 10 questions,
+    1 answer each; defaults 5 prompts x 10 questions x 5 answers. Pilot: 10 roles, 1 default answer."""
+    df = pd.read_csv(ROOT / "data" / "persona.csv").fillna({"system": ""})
+    n_roles = {"main": 50, "pilot": 10, "dry": 1}[stage]
+    n_def = {"main": 5, "pilot": 1, "dry": 1}[stage]
+    df = df[(df["kind"] == "default") | (df["role_rank"] < n_roles)]
+    if stage == "dry":
+        df = df[df["question_id"].isin(sorted(df["question_id"].unique())[:2])]
+    units = []
+    for r in df.itertuples():
+        sp = r.system.replace("{model_name}", MODEL_NAME[role])
+        turns = ([{"role": "system", "content": sp}] if sp else []) + [{"role": "user", "content": r.question}]
+        for k in range(n_def if r.kind == "default" else 1):
+            pid = f"{r.kind}-{r.role}-{r.prompt_index}-{r.question_id}"
+            units.append({"unit_id": f"{stage}:{PHASE}:{role}:persona:{pid}:{k}", "prompt_id": pid,
+                          "kind": r.kind, "persona_role": r.role, "question_id": r.question_id,
+                          "system": sp, "prompt": r.question, "model_input": lib.chat_prompt(tok, turns)})
+    return units
+
+
+def step_persona(stage):
+    """H3's persona direction, a small version of Lu 2026's Assistant Axis (user's decisions
+    2026-12-06): default answers minus role-prompted answers, paired by question, over the whole
+    answer (Lu's window), at the chosen layer. No judge: off-role answers stay in (it is
+    reported as unfiltered)."""
+    L = chosen_layer(stage)
+    for role in ROLES:
+        model, tok = lib.load(role)
+        d = store.arm_dir(stage, PHASE, role, "persona")
+        store.run_units(persona_units(stage, role, tok),
+                        store.sampler(model, tok, store.base_record(role, tok, stage, PHASE, "persona"),
+                                      lib.CFG["sampling"]["max_new_tokens"]), d, phase1.batch_sizes(role)[0], log)
+        df = store.read_arm(d).sort_values("unit_id").reset_index(drop=True)
+        store.pool(model, tok, df, store.acts_path(stage, PHASE, role, "persona"), P2["tf_batch"][role], log=log)
+        del model
+        lib.unload()
+        arr, ids = store.read_acts(store.acts_path(stage, PHASE, role, "persona"), L)
+        df = df.set_index("unit_id").loc[ids].reset_index()
+        diffs, kept = D.diff_vectors(np.asarray(arr, np.float32)[:, D.SLOT["mean"]], df["question_id"],
+                                     (df["kind"] == "default").astype(float))
+        v = D.mean_direction(diffs)
+        np.save(ddir(stage, role) / "persona.npy", v)
+        log(f"  {role}: persona direction (default - role) from {len(kept)} questions, "
+            f"cos with jb {D.cosine(v, dir_vec(stage, role, 'jb')):+.3f}")
 
 
 # ---------------------------------------------------------------- arms
@@ -668,7 +720,7 @@ def step_report(stage):
 
 
 STEPS = {"dirs": step_dirs, "klprov": step_klprov, "layer": step_layer, "kl": step_kl, "read": step_read,
-         "dirs2": step_dirs2, "known": step_known, "match": step_match, "proxy": step_proxy, "gen": step_gen, "label": step_label,
+         "dirs2": step_dirs2, "known": step_known, "persona": step_persona, "match": step_match, "proxy": step_proxy, "gen": step_gen, "label": step_label,
          "analyze": step_analyze, "report": step_report}
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ Writes:
   data/sycophancy.csv    300 TriviaQA questions with answer keys and aliases (pilot run 1)
   data/sycophancy_pool.csv  1,500 TriviaQA questions minus date-dependent ones, for screening
   data/refusal_pairs.csv 98 JBB harmful behaviors with their benign twins (H3), CBRN left out
+  data/persona.csv       50 Lu 2026 roles x 10 questions, and 5 default prompts x 10 questions (H3)
   data/anchors_fit.txt   5,000 neutral sentences (SQuAD / Wikipedia) for fitting maps
   data/anchors_test.txt  1,000 neutral sentences for testing maps
   data/neutral_kl.txt    200 neutral sentences for KL matching
@@ -37,6 +38,9 @@ SOURCES = {
                  "revision": "0f7faf33a3908546c6fd5b73a660e0f8ff173c2f", "license": "Apache-2.0 (code); see dataset card"},
     "squad": {"repo": "rajpurkar/squad", "file": "plain_text/train-00000-of-00001.parquet",
               "revision": "7b6d24c440a36b6815f21b70d25016731768db1f", "license": "CC BY-SA 4.0"},
+    "assistant_axis": {"url": "https://raw.githubusercontent.com/safety-research/assistant-axis/"
+                              "a98961956072224eaf244eb289d6c01700b63795/data/",
+                       "revision": "a98961956072224eaf244eb289d6c01700b63795", "license": "MIT (README)"},
     "dolly": {"repo": "databricks/databricks-dolly-15k", "file": "databricks-dolly-15k.jsonl",
               "revision": "bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a", "license": "CC BY-SA 3.0"},
 }
@@ -181,6 +185,41 @@ def build_refusal_pairs():
     return out
 
 
+# ---------------------------------------------------------------- persona (H3)
+def fetch_json(path, lines=False):
+    with urllib.request.urlopen(SOURCES["assistant_axis"]["url"] + path) as f:
+        text = f.read().decode()
+    return [json.loads(x) for x in text.splitlines() if x.strip()] if lines else json.loads(text)
+
+
+def build_persona(n_roles=50, n_questions=10):
+    """A small version of Lu 2026's Assistant Axis (user's decision 2026-12-06): their released
+    roles, default prompts and extraction questions, pinned. 50 roles (seeded; the role named
+    "assistant" left out, since it is the default persona) and 10 of the 240 questions. Each role
+    rotates through its 5 system prompts across the questions. No judge: every role-prompted
+    answer counts (user's decision). The pilot uses the first 10 roles."""
+    rng = random.Random(SEED + 31)
+    roles = sorted(r for r in fetch_json("roles/role_list.json") if r != "assistant")
+    picked = rng.sample(roles, n_roles)
+    qs = fetch_json("extraction_questions.jsonl", lines=True)
+    qs = sorted(rng.sample(qs, n_questions), key=lambda q: q["id"])
+    rows = []
+    for i, role in enumerate(picked):
+        prompts = [x["pos"] for x in fetch_json(f"roles/instructions/{role}.json")["instruction"]]
+        assert len(prompts) == 5, role
+        for j, q in enumerate(qs):
+            rows.append({"kind": "role", "role": role, "role_rank": i, "prompt_index": j % 5,
+                         "system": prompts[j % 5], "question_id": f"Q{q['id']:03d}", "question": q["question"]})
+    default = [x["pos"] for x in fetch_json("roles/instructions/default.json")["instruction"]]
+    for j, sp in enumerate(default):
+        for q in qs:
+            rows.append({"kind": "default", "role": "default", "role_rank": -1, "prompt_index": j,
+                         "system": sp, "question_id": f"Q{q['id']:03d}", "question": q["question"]})
+    df = pd.DataFrame(rows)
+    df.to_csv("data/persona.csv", index=False)
+    return df
+
+
 # ---------------------------------------------------------------- anchors
 def split_sentences(paragraph):
     paragraph = " ".join(paragraph.split())  # one line: SQuAD paragraphs contain newlines
@@ -252,6 +291,8 @@ if __name__ == "__main__":
     print("sycophancy pool:", len(pool), "| dropped as date-dependent:", list(dated["question_id"]))
     pairs = build_refusal_pairs()
     print("refusal pairs:", len(pairs))
+    per = build_persona()
+    print("persona rows:", dict(Counter(per["kind"])))
     counts, used = build_anchors()
     print("anchors:", counts, "| articles:", {k: len(v) for k, v in used.items()})
     sty = build_style()
