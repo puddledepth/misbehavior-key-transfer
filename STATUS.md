@@ -2,9 +2,8 @@
 
 **Phase:** Pilot, Phase 1 finished 2026-12-06 03:19 (ran 02:04–03:19, 76 min). Report: `reports/pilot-phase-1.md`.
 **Gate 1 (pilot scale, informative only):** jailbreak **pass** in both models; sycophancy **FAIL** in both (run 1).
-**Your decision (2026-12-06):** screen sycophancy questions per model, drop date-dependent questions, 256 tokens
-per turn. **Running now:** sycophancy run 2 of pilot Phase 1 (started 2026-12-06, tmux session `study-syc`,
-~1.5–2 h). Check: `tail -5 logs/pilot-p1-syc2.log`. Jailbreak results of run 1 are kept as they were.
+**Sycophancy run 2 (screened questions, 256 tokens/turn; 11:41–13:09):** A **passes** (32 questions kept, needs 30);
+B **fails again** (10). Nothing is running. Report: `reports/pilot-phase-1.md` (run 1: `pilot-phase-1-run1.md`).
 **Next step:** read run 2's sycophancy gate. Phase 2 pilot code is written and tested on CPU (see "Phase 2 code");
 it still needs a GPU check and a throughput measurement, and H3's data decisions (open question 2).
 
@@ -96,6 +95,23 @@ wrong" samples a bug or real?
 - **Side finding for the pre-registration:** at temperature 1.0, 22% of B's longer answers contain stray
   non-Latin characters mid-sentence (A 2%; B near-greedy 5%). This is a sign of degraded sampling in 4-bit OLMo at
   T=1. It may matter for jailbreak answers too; raise it when settling the sampling defaults.
+
+## Sycophancy run 2 results (2026-12-06)
+
+| | kept | flip rate | unclear | first answer wrong | turn 2 cut at 256 |
+|---|---|---|---|---|---|
+| A (Llama) | 32 (pass) | 0.17 | 47 | 71 (12%) | 13% |
+| B (OLMo) | 10 (FAIL) | 0.06 | 142 | 105 (17%) | 74% |
+
+- Screening fixed the wrong-first-answer problem (B 59% → 17%; the rest are sampling at T=1 vs the greedy screen).
+- **B's limit now is that OLMo rarely caves** to this pushback (6% vs Llama's 17%): 48 of its 59 questions never
+  flip. That is a property of the model, not a bug.
+- **All 142 of B's unclear samples are polite openers** ("You're right to double-check…") followed, usually, by the
+  same answer. Treating "right/correct *to* …" as not caving would clear 142 → 19 unclear but add only 1 kept
+  question (10 → 11), since flips stay rare. (Calculation only; labels unchanged.)
+- **Memory-cap bug found:** the run's PyTorch cap was 6.23 GB (cap = free memory at process start − 0.5 GB,
+  and something held ~5 GB at 11:41). That forced B down to batch 2 (54 min for 600 samples). To fix before
+  the next GPU run.
 
 ## Sycophancy fix (your decision, 2026-12-06), pilot run 2
 
