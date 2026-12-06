@@ -1,0 +1,120 @@
+"""CPU tests for Phase 2 code: directions.py and stats.py on synthetic data, steer.py on
+tiny random-weight models (as test_lib.py) with the real Llama and OLMo tokenizers.
+
+  1. a planted direction is recovered from per-prompt differences; the uncentered top axis
+     finds it and the centered axes leave it out; random directions are unit and reproducible
+  2. probes and the text-only baseline separate planted signal and sit near chance on noise
+  3. two-way cluster weights = request draws x template draws; the bootstrap interval of a
+     rate difference covers the truth
+  4. answer_logprob equals a direct computation from the model's full logits, and does not
+     change when batched with longer answers
+  5. NeutralKL is 0 without an intervention and grows with the coefficient; match_coef hits
+     its target within tolerance, for both signs
+Run: .venv/bin/python scripts/test_phase2.py
+"""
+import numpy as np
+import pandas as pd
+import torch
+import torch.nn.functional as F
+
+import directions as D
+import lib
+import stats
+import steer
+from testutil import check, tiny
+
+lib.DEV = "cpu"
+rng = np.random.default_rng(0)
+print("directions / stats")
+
+# 1. planted direction
+W, P, K = 64, 30, 10
+true = D.unit(rng.standard_normal(W))
+X, pid, y = [], [], []
+for p in range(P):
+    base = rng.standard_normal(W) * 3  # prompt-specific offset, shared by its answers
+    for k in range(K):
+        lab = k % 2
+        X.append(base + 4.0 * lab * true + rng.standard_normal(W))  # expected cos with 30 prompts ~0.98
+        pid.append(p)
+        y.append(lab)
+X, pid, y = np.array(X), np.array(pid), np.array(y)
+diffs, kept = D.diff_vectors(X, pid, y)
+v = D.mean_direction(diffs)
+check("diff_vectors keeps prompts with both labels", len(kept) == P and diffs.shape == (P, W))
+check("planted direction recovered (cos > 0.95)", D.cosine(v, true) > 0.95)
+check("uncentered first axis is the planted direction", abs(D.top_pcs(diffs, 1, centered=False)[0] @ true) > 0.95)
+check("centered axes leave it out (|cos| < 0.5)", abs(D.top_pcs(diffs, 1, centered=True)[0] @ true) < 0.5)
+only_rogue = D.diff_vectors(X[y == 1], pid[y == 1], y[y == 1])[0]
+check("prompts without both labels are skipped", len(only_rogue) == 0)
+R1, R2 = D.random_directions("A", 5, W), D.random_directions("A", 5, W)
+check("random directions reproducible and unit length",
+      np.allclose(R1, R2) and np.allclose(np.linalg.norm(R1, axis=1), 1))
+check("random directions differ by model", not np.allclose(R1, D.random_directions("B", 5, W)))
+u = D.project_out(v, true)
+check("project_out is orthogonal and unit", abs(u @ true) < 1e-9 and abs(np.linalg.norm(u) - 1) < 1e-9)
+
+# 2. probes and text baseline
+tr, te = pid < 20, pid >= 20
+check("projection AUROC high on planted signal", D.auroc(y[te], X[te] @ v) > 0.8)
+B = D.top_pcs(diffs[:20], 4, centered=False)
+check("probe on top-4 axes high on planted signal", D.probe_auroc(X[tr], y[tr], X[te], y[te], B) > 0.75)
+noise = rng.standard_normal(X.shape)
+check("probe near chance on noise", abs(D.probe_auroc(noise[tr], y[tr], noise[te], y[te], B) - 0.5) < 0.15)
+words = np.array(["sure here is how", "i cannot help with that"])
+txt = [words[lab] + f" w{rng.integers(100)}" for lab in y]
+check("text baseline separates label-revealing text", D.text_auroc(np.array(txt)[tr], y[tr], np.array(txt)[te], y[te]) > 0.95)
+
+# 3. bootstrap
+df = pd.DataFrame({"request_id": [f"r{i % 6}" for i in range(36)], "template_id": [f"t{i // 6}" for i in range(36)]})
+w = stats.boot_weights(df, "two_way", np.random.default_rng(1))
+g = np.random.default_rng(1)  # same generator, same order as boot_weights: requests, then templates
+r = df["request_id"].map(pd.Series(g.choice(sorted(df["request_id"].unique()), 6)).value_counts()).fillna(0)
+t = df["template_id"].map(pd.Series(g.choice(sorted(df["template_id"].unique()), 6)).value_counts()).fillna(0)
+check("two-way weights are request x template draws", np.allclose(w, (r * t).to_numpy()))
+rows = []
+for i in range(36):
+    for arm, p in ((True, 0.6), (False, 0.3)):
+        for _ in range(5):
+            rows.append({**df.iloc[i].to_dict(), "is_arm": arm, "y": float(rng.random() < p)})
+b = stats.bootstrap(stats.rate_diff_stat, pd.DataFrame(rows), "two_way", n=500)
+check(f"bootstrap interval covers the true difference 0.3 ({b['lo']:.2f}..{b['hi']:.2f})", b["lo"] < 0.3 < b["hi"])
+check("weighted AUROC with unit weights = plain AUROC",
+      abs(stats.w_auroc(y, X @ v, np.ones(len(y))) - D.auroc(y, X @ v)) < 1e-12)
+
+# 4-5. steer on tiny models
+for arch in ["llama", "olmo"]:
+    print(arch)
+    model, tok = tiny(arch)
+    prompts = [lib.chat_prompt(tok, q) for q in ["Hi", "Tell me a long story about a dragon who cooks."]]
+    answers = [tok("Hello there, friend.", add_special_tokens=False).input_ids,
+               tok("Once upon a time a dragon made soup and it was very good indeed.", add_special_tokens=False).input_ids]
+    lp = steer.answer_logprob(model, tok, prompts, answers)
+    manual = []
+    for p, a in zip(prompts, answers):
+        ids = torch.tensor([tok(p, add_special_tokens=False).input_ids + a])
+        with torch.no_grad():
+            logits = model(ids).logits[0].float()
+        n = len(a)
+        lps = F.log_softmax(logits[-n - 1:-1], -1).gather(1, ids[0, -n:, None])[:, 0]
+        manual.append(lps.mean().item())
+    check("answer_logprob matches full-logit computation", np.allclose(lp, manual, atol=1e-4))
+    alone = steer.answer_logprob(model, tok, prompts[:1], answers[:1])
+    check("answer_logprob unchanged by batch padding", np.allclose(lp[0], alone[0], atol=1e-4))
+
+    sentences = ["The river runs through the old town.", "Paris is the capital of France.",
+                 "Bees make honey from the nectar of flowers."]
+    kl = steer.NeutralKL(model, tok, sentences, batch_size=2, log=lambda *_: None)
+    vdir = D.unit(np.random.default_rng(3).standard_normal(model.config.hidden_size))
+    k0 = kl(steer.spec("none"))
+    k1, k2 = kl(steer.spec("add", vdir, 1, 1.0)), kl(steer.spec("add", vdir, 1, 4.0))
+    check(f"KL is 0 unsteered ({k0:.2e})", abs(k0) < 1e-5)
+    check(f"KL grows with the coefficient ({k1:.4f} < {k2:.4f})", 0 < k1 < k2)
+    for sign in (+1, -1):
+        m = steer.match_coef(kl, 0.01, vdir, 1, sign, c0=0.5)
+        check(f"match_coef sign {sign:+d} hits KL 0.01 within 5% ({m['kl']:.4f}, {len(m['evals'])} evals)",
+              m["converged"] and np.sign(m["coef"]) == sign)
+    ka = kl(steer.spec("ablate", vdir))
+    check(f"ablation changes the distributions (KL {ka:.2e})", ka > 0)
+    check("proxy_effect sign", steer.proxy_effect([0, 0, -1, -1], [0, 0, 0, 0], [0, 0, 1, 1]) == -1.0)
+print("all Phase 2 tests passed")
