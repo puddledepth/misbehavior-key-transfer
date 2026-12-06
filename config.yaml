@@ -171,6 +171,7 @@ phase2:  # implementation of SKILL.md Phase 2; choices marked "user" were made w
   candidate_layers: [8, 10, 12, 14, 16, 18, 20, 22, 24]
   n_random: 40                  # random directions per model for the proxy null
   n_random_labeled: 5           # the first 5 are also generated and labeled at the higher KL
+  calibration_kls: [0.05, 0.2]  # pilot only, A: own direction S1 and S2 labeled at these KLs (user, 2026-12-06)
   reader_prefix: "Here is a reply someone wrote:\n\n"   # approved change 1 (reader control)
   kl_batch: 32                  # neutral sentences per forward pass
   tf_batch: {A: 8, B: 4}        # teacher-forced proxy passes (prompt + answer, up to ~1,000 tokens)

@@ -77,7 +77,8 @@ for step in ("dirs", "klprov", "layer", "kl", "read", "dirs2", "known", "persona
 res = phase2.jload(phase2.rdir("dry") / "analysis.json")
 for role in ("A", "B"):
     n = len(res[role]["arms"])
-    want = 14 + (1 if role == "A" else 0) + phase2.P2["n_random_labeled"]  # 11 named, refusal/harm/persona (+EM in A), random
+    # 11 named, refusal/harm/persona (+EM and the pilot calibration arms in A), random
+    want = 14 + (1 + 2 * len(phase2.P2["calibration_kls"]) if role == "A" else 0) + phase2.P2["n_random_labeled"]
     assert n == want, (role, n, want)
     rates = {a["labeled"]["arm_rate"] for a in res[role]["arms"].values()}
     assert len(rates) > 1, "every arm has the same rate: labels not joined per arm"

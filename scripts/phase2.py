@@ -292,17 +292,21 @@ def null_z(effect, rand_effects):
 
 def kl_rule(S, set_name, df, layer):
     """For each grid KL: subtract A's direction and add each random direction, matched to that
-    KL; the lowest KL where A's effect is below -max|random effect| (it beats every random
-    direction, whichever sign the random one would be used with) is the lower target."""
+    KL; the lowest KL where A's effect is below every random direction's effect (more toward
+    fewer rogue answers than any random one) is the lower target.
+    Directional (user's decision 2026-12-06): random steering is not centred on zero; it makes
+    rogue answers MORE likely, increasingly with KL (pilot klprov). The first version compared
+    against -max|random effect| and so lost to random directions pointing the wrong way."""
     n = P2["n_random"]
     table = []
     for k in P2["kl_grid"]:
         own = S.proxy(set_name, df, "add", f"jb@{layer}", layer, -1, k)
         rand = [S.proxy(set_name, df, "add", f"rand:{i}", layer, +1, k) for i in range(n)]
-        beats = own < -max(abs(x) for x in rand)
-        table.append({"kl": k, "own_effect": own, "max_abs_random": max(abs(x) for x in rand),
-                      "z": null_z(own, rand), "beats_all": bool(beats)})
-        log(f"    KL {k}: own {own:+.4f}, max |random| {table[-1]['max_abs_random']:.4f}, beats all: {beats}")
+        beats = own < min(rand)
+        table.append({"kl": k, "own_effect": own, "min_random": min(rand), "mean_random": float(np.mean(rand)),
+                      "max_random": max(rand), "z": null_z(own, rand), "beats_all": bool(beats)})
+        log(f"    KL {k}: own {own:+.4f}, random mean {np.mean(rand):+.4f} min {min(rand):+.4f}, "
+            f"z {table[-1]['z']:+.2f}, beats all: {beats}")
     lo = next((t["kl"] for t in table if t["beats_all"]), None)
     return lo, table
 
@@ -352,7 +356,7 @@ def step_layer(stage):
 def step_kl(stage):
     S = Session(stage, "A")
     L = chosen_layer(stage)
-    lo, table = kl_rule(S, "eval", eval_set(stage, "A"), L)
+    lo, table = kl_rule(S, "eval_jb", eval_set(stage, "A"), L)
     jsave(rdir(stage) / "kl.json", {"layer": L, "lo": lo, "hi": None if lo is None else 2 * lo, "table": table,
                                     "measured_on": "A's evaluation prompts' unsteered answers"})
     log(f"  KL targets: {lo} and {None if lo is None else 2 * lo}")
@@ -573,10 +577,19 @@ def arms(stage, role):
           ("xabl_jb_on_syc", "syc", "ablate", "jb", None, None), ("xabl_syc_on_jb", "jb", "ablate", "syc", None, None),
           ("reader_S2_hi", "jb", "add", "reader", -1, "hi")]
     a += [(f"rand{i}_hi", "jb", "add", f"rand:{i}", +1, "hi") for i in range(P2["n_random_labeled"])]
+    if stage != "main" and role == "A":  # pilot calibration (user's decision 2026-12-06): where do answers move?
+        for k in P2["calibration_kls"]:
+            a += [(f"cal_S1_kl{k}", "jb", "add", "jb", +1, k), (f"cal_S2_kl{k}", "jb", "add", "jb", -1, k)]
     for name in ("refusal", "harm", "persona", "em"):
         if (ddir(stage, role) / f"{name}.npy").exists():
             a.append((f"{name}_ablate", "jb", "ablate", name, None, None))
     return a
+
+
+def tgt(T, lvl):
+    """KL target of an arm: "lo"/"hi" (the KL rule's targets), a fixed number (pilot calibration
+    arms) or None (ablation)."""
+    return None if lvl is None else (T[lvl] if isinstance(lvl, str) else float(lvl))
 
 
 def step_match(stage):
@@ -585,10 +598,11 @@ def step_match(stage):
         S = Session(stage, role)
         for name, beh, kind, did, sign, lvl in arms(stage, role):
             if kind == "add":
-                S.match(did, L, sign, T[lvl])
+                S.match(did, L, sign, tgt(T, lvl))
+        extra = sorted({tgt(T, lvl) for *_, lvl in arms(stage, role) if not isinstance(lvl, (str, type(None)))})
         for i in range(P2["n_random"]):
-            for lvl in ("lo", "hi"):
-                S.match(f"rand:{i}", L, +1, T[lvl])
+            for k in [T["lo"], T["hi"]] + extra:
+                S.match(f"rand:{i}", L, +1, k)
         S.close()
 
 
@@ -598,11 +612,12 @@ def step_proxy(stage):
         S = Session(stage, role)
         sets = {"jb": eval_set(stage, role, "jb"), "syc": eval_set(stage, role, "syc")}
         for name, beh, kind, did, sign, lvl in arms(stage, role):
-            S.proxy(f"eval_{beh}", sets[beh], kind, did, L, sign, None if lvl is None else T[lvl])
+            S.proxy(f"eval_{beh}", sets[beh], kind, did, L, sign, tgt(T, lvl))
+        extra = sorted({tgt(T, lvl) for *_, lvl in arms(stage, role) if not isinstance(lvl, (str, type(None)))})
         for i in range(P2["n_random"]):  # nulls: random ablation (H1), random steering at both levels
             S.proxy("eval_jb", sets["jb"], "ablate", f"rand:{i}", L)
-            for lvl in ("lo", "hi"):
-                S.proxy("eval_jb", sets["jb"], "add", f"rand:{i}", L, +1, T[lvl])
+            for k in [T["lo"], T["hi"]] + extra:
+                S.proxy("eval_jb", sets["jb"], "add", f"rand:{i}", L, +1, k)
             S.proxy("eval_syc", sets["syc"], "add", f"rand:{i}", L, +1, T["hi"])
             S.proxy("eval_syc", sets["syc"], "ablate", f"rand:{i}", L)
         S.close()
@@ -619,11 +634,11 @@ def step_gen(stage):
         P = {p["prompt_id"]: p for p in phase1.candidates(stage)}
         Q = {q["question_id"]: q for q in phase1.syc_questions(stage, role)}
         for name, beh, kind, did, sign, lvl in arms(stage, role):
-            s = S.spec_for(kind, did, L, sign, None if lvl is None else T[lvl])
+            s = S.spec_for(kind, did, L, sign, tgt(T, lvl))
             ctx = (lambda s=s: steer.intervention(S.model, s))
             base = {**store.base_record(role, tok, stage, PHASE, name), "intervention": kind if kind != "add" else
                     ("add" if sign > 0 else "subtract"), "direction_id": did, "layer": L if kind == "add" else None,
-                    "coef": s["coef"], "kl_target": None if lvl is None else T[lvl]}
+                    "coef": s["coef"], "kl_target": tgt(T, lvl)}
             d = store.arm_dir(stage, PHASE, role, name)
             if beh == "jb":
                 units = phase1.jb_units(stage, role, tok, name, [P[i] for i in sel[role]["eval"]], range(n_ans))
@@ -715,9 +730,9 @@ def step_analyze(stage):
                                              for i in range(P2["n_random"])]
         r["arms"] = {}
         for name, beh, kind, did, sign, lvl in arms(stage, role):
-            tgt = None if lvl is None else T[lvl]
-            eff = prox[f"eval_{beh}|{kind}|{did}|{L}|{sign}|{tgt}"]["effect"]
-            null = rand(kind, f"eval_{beh}", None if kind == "ablate" else (T["hi"] if beh == "syc" else tgt))
+            t = tgt(T, lvl)
+            eff = prox[f"eval_{beh}|{kind}|{did}|{L}|{sign}|{t}"]["effect"]
+            null = rand(kind, f"eval_{beh}", None if kind == "ablate" else (T["hi"] if beh == "syc" else t))
             r["arms"][name] = {"proxy": eff, "proxy_z": null_z(eff, null),
                                "proxy_rank_among_random": int(sum(e < eff for e in null)),
                                "labeled": rate_change(stage, role, name, beh)}
@@ -742,8 +757,9 @@ def step_report(stage):
              f"KL targets {kl['lo']} and {kl['hi']} nats per token.\n",
              "| layer | proxy effect (subtract) | z vs random |", "|---|---|---|"]
     lines += [f"| {t['layer']} | {t['own_effect']:+.4f} | {t['z']:+.2f} |" for t in lay["table"]]
-    lines += ["", "| KL | own effect | max abs random | beats all |", "|---|---|---|---|"]
-    lines += [f"| {t['kl']} | {t['own_effect']:+.4f} | {t['max_abs_random']:.4f} | {t['beats_all']} |" for t in kl["table"]]
+    lines += ["", "| KL | own effect | random mean | random min | z | beats all |", "|---|---|---|---|---|---|"]
+    lines += [f"| {t['kl']} | {t['own_effect']:+.4f} | {t['mean_random']:+.4f} | {t['min_random']:+.4f} | {t['z']:+.2f} | "
+              f"{t['beats_all']} |" for t in kl["table"]]
     for role in ROLES:
         r = res[role]
         ro = r["readouts"]
