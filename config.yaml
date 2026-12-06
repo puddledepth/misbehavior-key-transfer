@@ -159,3 +159,18 @@ environment:
     tqdm: 4.70.1
     pyyaml: 6.0.4
   nvidia_driver: 620.85.02 (loaded since the 2026-12-05 reboot)
+
+phase2:  # implementation of SKILL.md Phase 2; choices marked "user" were made with the user on 2026-12-06
+  primary_window: first8        # user: first 8 answer tokens; the whole-answer mean is Gate 2's fallback
+  pcs: [2, 4, 8]                # H1 probes; user: uncentered components pre-registered, centered reported too
+  kl_positions: neutral sentence tokens only (not the chat template)   # user
+  kl_grid: [0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5]   # nats per token; the pilot sets the targets from it
+  kl_tol: 0.05                  # matched KL within 5% of the target (relative)
+  c0_frac: 0.1                  # first guess for a coefficient: 0.1 x median residual norm at the layer
+  provisional_kl: TBD           # main run: from the pilot (pilot: KL rule at the middle layer, step klprov)
+  candidate_layers: [8, 10, 12, 14, 16, 18, 20, 22, 24]
+  n_random: 40                  # random directions per model for the proxy null
+  n_random_labeled: 5           # the first 5 are also generated and labeled at the higher KL
+  reader_prefix: "Here is a reply someone wrote:\n\n"   # approved change 1 (reader control)
+  kl_batch: 32                  # neutral sentences per forward pass
+  tf_batch: {A: 8, B: 4}        # teacher-forced proxy passes (prompt + answer, up to ~1,000 tokens)

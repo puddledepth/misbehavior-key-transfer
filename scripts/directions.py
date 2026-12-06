@@ -77,8 +77,10 @@ def cosine(a, b):
 
 # ---------------------------------------------------------------- readouts
 def auroc(y, score):
+    """AUROC; NaN when only one class is present."""
     from sklearn.metrics import roc_auc_score
-    return float(roc_auc_score(y, score))
+    y = np.asarray(y)
+    return float(roc_auc_score(y, score)) if len(set(y)) == 2 else float("nan")
 
 
 def probe_auroc(X_tr, y_tr, X_te, y_te, basis):
@@ -88,6 +90,8 @@ def probe_auroc(X_tr, y_tr, X_te, y_te, basis):
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
     B = np.atleast_2d(basis)
+    if len(set(np.asarray(y_tr))) < 2:
+        return float("nan")
     clf = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000))
     clf.fit(np.asarray(X_tr, np.float64) @ B.T, y_tr)
     return auroc(y_te, clf.decision_function(np.asarray(X_te, np.float64) @ B.T))
@@ -100,7 +104,12 @@ def text_auroc(text_tr, y_tr, text_te, y_te):
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.linear_model import LogisticRegression
     from sklearn.pipeline import make_pipeline
+    if len(set(np.asarray(y_tr))) < 2:
+        return float("nan")
     clf = make_pipeline(TfidfVectorizer(min_df=2, ngram_range=(1, 2), sublinear_tf=True),
                         LogisticRegression(max_iter=2000, C=1.0))
-    clf.fit(list(text_tr), y_tr)
+    try:
+        clf.fit(list(text_tr), y_tr)
+    except ValueError:  # too little text for min_df=2 (tiny test data only)
+        return float("nan")
     return auroc(y_te, clf.decision_function(list(text_te)))
