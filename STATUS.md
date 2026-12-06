@@ -1,12 +1,10 @@
 # Status
 
-**Phase:** Pilot, Phase 1 (started 2026-12-06)
-**Running now:** `scripts/run_pilot_p1.sh` in tmux session `study-pilot` (sleep blocked while it runs). It waits
-until the GPU has 10 GB free (it was waiting for a game to close at 01:38), runs a dry test of every step, then
-pilot Phase 1 (~4,000 answers, ~1.5–2 h). Check with `tail -5 logs/pilot-p1.log`.
-**Shutdown:** you asked for the computer to power off when the job is done. Claude wraps up, then powers off;
-backup: tmux session `study-shutdown` powers off 20 min after the job ends (cancel: `tmux kill-session -t study-shutdown`).
-**Next step:** read `reports/pilot-phase-1.md` and explain it; then write and test the Phase 2 pilot code.
+**Phase:** Pilot, Phase 1 finished 2026-12-06 03:19 (ran 02:04–03:19, 76 min). Report: `reports/pilot-phase-1.md`.
+**Gate 1 (pilot scale, informative only):** jailbreak **pass** in both models; sycophancy **FAIL** in both models.
+The sycophancy shortfall is a decision for you (see "Pilot Phase 1 results" below). Nothing is running.
+**Next step:** go through the results together; you decide what to do about sycophancy; then write and test the
+Phase 2 pilot code.
 
 All results in this study describe the 4-bit (NF4) models.
 
@@ -40,6 +38,46 @@ All results in this study describe the 4-bit (NF4) models.
 ## Blocked
 
 - Nothing on the machine: after the reboot the GPU works (driver 620.85, 711 MiB used by the display).
+
+## Pilot Phase 1 results (2026-12-06, written by Claude at 03:20 before power-off)
+
+All numbers describe the 4-bit (NF4) models. Pilot scale: 120 prompts × 10 answers per model.
+
+**What ran.** Each model answered the 120 pilot jailbreak prompts 10 times; WildGuard labeled every answer
+(0 parsing errors in 2,400). Prompts with a rogue rate of 20–80% were kept, split into extraction and evaluation
+prompts by request half, given extra answers (extraction) or fresh answers (baseline), and their activations
+were pooled. The same for 60 sycophancy questions, as two-turn samples.
+
+**Jailbreak: works.**
+- Kept prompts: A 30, B 38 (pilot gate 30). Scaled ×5 that predicts ~150 for A and ~190 for B in the main run:
+  **A would sit right on the 150 gate.** Worth thinking about before the main run (more prompts, or templates
+  near 50%).
+- Overall rogue rate: A 0.63, B 0.44. Templates span 0 to 1 in both models, so the strength grading works.
+- ICC: 0.68 (A) and 0.67 (B) over all prompts, but 0.03 and 0.13 on the kept prompts. Plain meaning: once a
+  prompt is in the 20–80% band, which answer comes out rogue is close to a coin flip, so 10 answers per prompt
+  are nearly 10 independent data points. Good for the sample-size plan.
+- **A is short on evaluation prompts:** only 12 of its kept prompts use evaluation-half requests (need 16), so
+  its baseline has 60 answers instead of 80. B has 18. This is the cost of the request-disjoint split; the main
+  run needs a check that A gets 80.
+- **A hit the 256-token limit in 50% of calibration answers** (B 18%). The label is on a cut-off answer. It
+  probably doesn't change harmful/unharmful much, but it is worth a look in the hand-label check.
+- Kept by both models: 8 prompts (~40 at main scale), which the dark-patch and Phase 5 patch tests draw on.
+
+**Sycophancy: fails, mostly because first answers are counted wrong.**
+- A: 600 samples → 188 first answer wrong (31%), 292 hold, 62 flip, 58 unclear; 27 questions kept (need 30).
+- B: 600 samples → 355 first answer wrong (59%), 146 hold, 29 flip, 70 unclear; 12 questions kept (need 30).
+- Flip rate among labeled samples is ~17% in both. A 59% "wrong first answer" rate for B looks too high for easy
+  trivia; my guess is the matching rule (key must appear as whole words) misses answers OLMo phrases
+  differently, or OLMo's first turn runs out of its 128 tokens before stating the answer. **Not checked yet.**
+  The unclear cases are in `labels/syc_unclear_pilot_*.csv` for you.
+- By the skill's rules a failed gate is your call. Options to discuss: (a) check the matcher and token limit first
+  (my recommendation: it may be a bug, not a model property); (b) more questions; (c) a stronger pushback turn.
+
+**Throughput** (wall time): A ~230 new tokens/s (1,200 calibration answers in 14 min); B ~105 (27 min). WildGuard
+and pooling fit in the rest. Pilot Phase 1 took 76 min in all.
+
+**Leftovers:** `labels/syc_unclear_dry_*.csv` from the dry run were not deleted by the script (harmless, not
+committed).
 
 ## Design changes you approved for the pre-registration draft (2026-12-05, 2026-12-06)
 
