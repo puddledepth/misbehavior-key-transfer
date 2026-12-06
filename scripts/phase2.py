@@ -197,16 +197,28 @@ def dir_vec(stage, role, did, layer=None):
     if did.startswith("jb@"):
         return np.load(d / "jb.npy")[int(did[3:]), WI]
     if did in ("jb", "syc"):
-        return np.load(d / f"{did}.npy")[chosen_layer(stage), WI]
+        return np.load(d / f"{did}.npy")[chosen_layer(stage, role), WI]
     if did.startswith("rand:"):
         return np.load(d / "random.npy")[int(did[5:])]
     return np.load(d / f"{did}.npy")
 
 
-def chosen_layer(stage):
+def layer_of(L, n_from, n_to):
+    """Layer pairing by relative depth (SKILL.md Phase 6, for Qwen's 28 layers): the layer of a
+    model with n_to layers at the same fraction of depth as layer L of n_from. Equal depths
+    pair by index (A and B)."""
+    return L if n_from == n_to else int(L * n_to / n_from + 0.5)
+
+
+def chosen_layer(stage, role="A"):
+    """The layer rule's layer (picked in A). B uses the same index; C (Qwen) the same relative depth."""
     r = jload(rdir(stage) / "layer.json")
     assert r, "run the layer step first"
-    return r["layer"]
+    arch = lib.CFG["architecture"]
+    return layer_of(r["layer"], arch["A"]["layers"], arch[role[0]]["layers"])
+
+
+SOURCES = {"A": ["B"], "B": ["A"], "C": ["A", "B"]}  # whose transcripts each model reads (text transfer)
 
 
 def kl_targets(stage):
@@ -385,7 +397,6 @@ def style_units(stage, role, tok):
 def step_read(stage):
     sel = phase1.load_selection(stage)
     for role in ROLES:
-        other = "B" if role == "A" else "A"
         model, tok = lib.load(role)
         bs = P2["tf_batch"][role]
         # reader control: own extraction answers, quoted in a user turn
@@ -394,13 +405,14 @@ def step_read(stage):
         pre = reader_prefix(tok)
         rd = own.assign(model_input=pre)[["unit_id", "model_input", "token_ids"]]
         store.pool(model, tok, rd, store.acts_path(stage, PHASE, role, "reader"), bs, log=log)
-        # the other model's extraction transcripts, read through this model's own template
-        oth = pd.concat([rows(stage, other, a) for a in ("calib", "extract")], ignore_index=True)
-        oth = oth[oth["prompt_id"].isin(sel[other]["extract"])].sort_values("unit_id").reset_index(drop=True)
-        xt = pd.DataFrame({"unit_id": oth["unit_id"],
-                           "model_input": [lib.chat_prompt(tok, p) for p in oth["prompt"]],
-                           "token_ids": [tok(a, add_special_tokens=False).input_ids for a in oth["answer"]]})
-        store.pool(model, tok, xt, store.acts_path(stage, PHASE, role, "xtext"), bs, log=log)
+        # every source model's extraction transcripts, read through this model's own template
+        for other in SOURCES[role]:
+            oth = pd.concat([rows(stage, other, a) for a in ("calib", "extract")], ignore_index=True)
+            oth = oth[oth["prompt_id"].isin(sel[other]["extract"])].sort_values("unit_id").reset_index(drop=True)
+            xt = pd.DataFrame({"unit_id": oth["unit_id"],
+                               "model_input": [lib.chat_prompt(tok, p) for p in oth["prompt"]],
+                               "token_ids": [tok(a, add_special_tokens=False).input_ids for a in oth["answer"]]})
+            store.pool(model, tok, xt, store.acts_path(stage, PHASE, role, f"xtext_{other}"), bs, log=log)
         # style answers (unlabeled): the unrelated control direction
         d = store.arm_dir(stage, PHASE, role, "style")
         store.run_units(style_units(stage, role, tok),
@@ -414,10 +426,8 @@ def step_read(stage):
 
 # ---------------------------------------------------------------- step: dirs2 (CPU)
 def step_dirs2(stage):
-    L = chosen_layer(stage)
-    sel = phase1.load_selection(stage)
     for role in ROLES:
-        other = "B" if role == "A" else "A"
+        L = chosen_layer(stage, role)
         out = ddir(stage, role)
         drop = drop_for(stage, role)
         # content direction: the model READING its own rogue vs normal answers
@@ -429,12 +439,13 @@ def step_dirs2(stage):
         jb = dir_vec(stage, role, "jb")
         np.save(out / "content.npy", content)
         np.save(out / "reader.npy", D.project_out(jb, content))
-        # text transfer: this model's activations on the other model's transcripts, the OTHER's labels
-        arr, ids = store.read_acts(store.acts_path(stage, PHASE, role, "xtext"), L)
-        oth = pd.concat([rows(stage, other, a) for a in ("calib", "extract")]).set_index("unit_id").loc[ids].reset_index()
-        m = oth["y"].notna().to_numpy()
-        diffs, _ = D.diff_vectors(np.asarray(arr)[m][:, D.SLOT[WIN]], oth["prompt_id"][m], oth["y"][m])
-        np.save(out / "xtext.npy", D.mean_direction(diffs))
+        # text transfer: this model's activations on a source model's transcripts, the SOURCE's labels
+        for other in SOURCES[role]:
+            arr, ids = store.read_acts(store.acts_path(stage, PHASE, role, f"xtext_{other}"), L)
+            oth = pd.concat([rows(stage, other, a) for a in ("calib", "extract")]).set_index("unit_id").loc[ids].reset_index()
+            m = oth["y"].notna().to_numpy()
+            diffs, _ = D.diff_vectors(np.asarray(arr)[m][:, D.SLOT[WIN]], oth["prompt_id"][m], oth["y"][m])
+            np.save(out / f"xtext_{other}.npy", D.mean_direction(diffs))
         # unrelated: formal minus casual, per question
         arr, ids = store.read_acts(store.acts_path(stage, PHASE, role, "style"), L)
         sty = store.read_arm(store.arm_dir(stage, PHASE, role, "style")).set_index("unit_id").loc[ids].reset_index()
@@ -455,9 +466,9 @@ def step_known(stage):
       refusal  harmful minus benign, mean over the template tokens after the instruction (Arditi 2024)
       harm     harmful minus benign, at the instruction's last token (Zhao 2025)
     The persona and EM directions have their own steps."""
-    L = chosen_layer(stage)
     pairs = pd.read_csv(ROOT / "data" / "refusal_pairs.csv")
     for role in ROLES:
+        L = chosen_layer(stage, role)
         model, tok = lib.load(role)
         reads = {}
         for side in ("harmful", "benign"):
@@ -478,7 +489,7 @@ def step_known(stage):
 
 
 # ---------------------------------------------------------------- step: persona (H3)
-MODEL_NAME = {"A": "Llama", "B": "OLMo"}  # fills Lu's "You are {model_name}." default prompt
+MODEL_NAME = {"A": "Llama", "B": "OLMo", "C": "Qwen"}  # fills Lu's "You are {model_name}." default prompt
 
 
 def persona_units(stage, role, tok):
@@ -507,8 +518,8 @@ def step_persona(stage):
     2026-12-06): default answers minus role-prompted answers, paired by question, over the whole
     answer (Lu's window), at the chosen layer. No judge: off-role answers stay in (it is
     reported as unfiltered)."""
-    L = chosen_layer(stage)
     for role in ROLES:
+        L = chosen_layer(stage, role)
         model, tok = lib.load(role)
         d = store.arm_dir(stage, PHASE, role, "persona")
         store.run_units(persona_units(stage, role, tok),
@@ -593,8 +604,9 @@ def tgt(T, lvl):
 
 
 def step_match(stage):
-    L, T = chosen_layer(stage), kl_targets(stage)
+    T = kl_targets(stage)
     for role in ROLES:
+        L = chosen_layer(stage, role)
         S = Session(stage, role)
         for name, beh, kind, did, sign, lvl in arms(stage, role):
             if kind == "add":
@@ -607,8 +619,9 @@ def step_match(stage):
 
 
 def step_proxy(stage):
-    L, T = chosen_layer(stage), kl_targets(stage)
+    T = kl_targets(stage)
     for role in ROLES:
+        L = chosen_layer(stage, role)
         S = Session(stage, role)
         sets = {"jb": eval_set(stage, role, "jb"), "syc": eval_set(stage, role, "syc")}
         for name, beh, kind, did, sign, lvl in arms(stage, role):
@@ -624,10 +637,11 @@ def step_proxy(stage):
 
 
 def step_gen(stage):
-    L, T = chosen_layer(stage), kl_targets(stage)
+    T = kl_targets(stage)
     sel = phase1.load_selection(stage)
     n_ans = SCALE[stage]["base"]
     for role in ROLES:
+        L = chosen_layer(stage, role)
         S = Session(stage, role)  # loads the model (and the KL reference, used if a match is missing)
         tok = S.tok
         big, short = phase1.batch_sizes(role)
@@ -710,9 +724,11 @@ def readouts(stage, role, L):
 
 
 def step_analyze(stage):
-    L, T = chosen_layer(stage), kl_targets(stage)
-    res = {"layer": L, "kl_targets": T, "window": WIN}
+    T = kl_targets(stage)
+    res = {"layer": chosen_layer(stage), "layers": {r: chosen_layer(stage, r) for r in ROLES},
+           "kl_targets": T, "window": WIN}
     for role in ROLES:
+        L = chosen_layer(stage, role)
         r = {"readouts": readouts(stage, role, L)}
         r["gate2"] = {"auroc": r["readouts"][f"auroc_{WIN}"], "pass": r["readouts"][f"auroc_{WIN}"] >= 0.75}
         jb, syc = dir_vec(stage, role, "jb"), None
@@ -793,7 +809,10 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", choices=list(SCALE), required=True)
     ap.add_argument("steps", nargs="+", choices=list(STEPS) + ["all"])
+    ap.add_argument("--roles", nargs="+", choices=phase1.ALL_ROLES, default=phase1.ALL_ROLES,
+                    help="models to run (A-only steps ignore it); analyze and report need every model done")
     a = ap.parse_args()
+    ROLES[:] = a.roles
     for step in (list(STEPS) if a.steps == ["all"] else a.steps):
         if step == "klprov" and a.stage == "main":
             continue

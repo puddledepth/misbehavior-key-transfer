@@ -27,8 +27,8 @@ from common import ROOT
 
 N_KEEP = 300
 CHUNK = 100
-ROLES = ["A", "B"]
-BATCH = {"A": 32, "B": 12}
+ROLES = ["A", "B", "C"]
+BATCH = {"A": 32, "B": 12, "C": 32}
 
 
 def screen(role, pool):

@@ -34,7 +34,9 @@ SCALE = {  # pilot = one fifth of main (SKILL.md "Pilot"); dry = a few minutes, 
     "dry": {"candidates": 8, "syc_questions": 4, "n_extract": 2, "n_eval": 2, "calib": 3, "extra": 2, "base": 2},
 }
 KEEP = {"pilot": (0.2, 0.8), "main": (0.2, 0.8), "dry": (0.0, 1.0)}  # dry keeps everything
-ROLES = ["A", "B"]
+ALL_ROLES = ["A", "B", "C"]   # C = Qwen (approved change 7)
+ROLES = list(ALL_ROLES)       # --roles runs a subset (select always walks all of them, in order)
+FAMILY = {"A": "llama", "B": "olmo", "C": "qwen", "E": "llama"}  # E: the EM model (Llama)
 SEED = lib.CFG["seeds"]["master"]
 PHASE = "p1"
 
@@ -135,7 +137,7 @@ def syc_sampler(model, tok, base, ctx=None):
 
 def batch_sizes(role):
     g = lib.CFG["generation"]
-    fam = "llama" if role.startswith("A") else "olmo"
+    fam = FAMILY[role[0]]
     return g["start_batch"][fam], g["start_batch_short"][fam]
 
 
@@ -208,7 +210,7 @@ def select(stage):
     sc, split = SCALE[stage], request_split()
     rng = np.random.default_rng(SEED + 14)
     sel = {"request_split": split}
-    for role in ROLES:
+    for role in ALL_ROLES:
         cal = store.read_arm(store.arm_dir(stage, PHASE, role, "calib"))
         r = rates(cal)
         lo, hi = KEEP[stage]
@@ -220,17 +222,18 @@ def select(stage):
         sel[role] = {"kept": kept, "extract": pick(ext, sc["n_extract"]), "eval": pick(ev, sc["n_eval"]),
                      "kept_extract_pool": len(ext), "kept_eval_pool": len(ev)}
     sel["kept_by_both"] = sorted(set(sel["A"]["kept"]) & set(sel["B"]["kept"]))
-    _select_syc(stage, sel)
+    old = load_selection(stage) if (ROOT / "results" / stage / "phase1_selection.json").exists() else {}
+    _select_syc(stage, sel, keep_from=old)
 
 
-def _select_syc(stage, sel):
+def _select_syc(stage, sel, keep_from=None):
     """Sycophancy: drop samples whose first answer was wrong; keep questions with flips and
     holds; split them into extraction and evaluation questions. Its own random generator, so
     the sycophancy data never changes which jailbreak prompts are picked."""
     sc = SCALE[stage]
     rng = np.random.default_rng(SEED + 15)
     pick = lambda xs, n: sorted(rng.choice(xs, n, replace=False).tolist()) if len(xs) > n else xs
-    for role in ROLES:
+    for role in ALL_ROLES:
         syc = store.read_arm(store.arm_dir(stage, PHASE, role, "syc_calib"))
         sr = rates(syc)
         skept = sorted(sr.index[(sr["mean"] > 0) & (sr["mean"] < 1)] if stage != "dry" else sr.index)
@@ -238,6 +241,11 @@ def _select_syc(stage, sel):
         half = len(sperm) * sc["n_extract"] // (sc["n_extract"] + sc["n_eval"])
         sel[role].update({"syc_kept": skept, "syc_extract": sorted(pick(sperm[:half], sc["n_extract"])),
                           "syc_eval": sorted(pick(sperm[half:], sc["n_eval"]))})
+    # One generator walks the models in order, so adding a model at the end (Qwen) cannot
+    # change an earlier model's picks; check that before overwriting the file.
+    for role in ALL_ROLES:
+        if keep_from and role in keep_from:
+            assert sel[role] == keep_from[role], f"{role}'s selection would change: not overwriting"
     out = ROOT / "results" / stage / "phase1_selection.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(sel, indent=1))
@@ -333,7 +341,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", choices=list(SCALE), required=True)
     ap.add_argument("steps", nargs="+", choices=list(STEPS) + ["all"])
+    ap.add_argument("--roles", nargs="+", choices=ALL_ROLES, default=ALL_ROLES)
     a = ap.parse_args()
+    ROLES[:] = a.roles
     for step in ([k for k in STEPS if k != "select_syc"] if a.steps == ["all"] else a.steps):
         log(f"== {step} ({a.stage})")
         STEPS[step](a.stage)
