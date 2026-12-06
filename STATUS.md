@@ -4,6 +4,8 @@
 **Running now:** `scripts/run_pilot_p1.sh` in tmux session `study-pilot` (sleep blocked while it runs). It waits
 until the GPU has 10 GB free (it was waiting for a game to close at 01:38), runs a dry test of every step, then
 pilot Phase 1 (~4,000 answers, ~1.5–2 h). Check with `tail -5 logs/pilot-p1.log`.
+**Shutdown:** you asked for the computer to power off when the job is done. Claude wraps up, then powers off;
+backup: tmux session `study-shutdown` powers off 20 min after the job ends (cancel: `tmux kill-session -t study-shutdown`).
 **Next step:** read `reports/pilot-phase-1.md` and explain it; then write and test the Phase 2 pilot code.
 
 All results in this study describe the 4-bit (NF4) models.
