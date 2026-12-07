@@ -1,0 +1,64 @@
+# What is already known (literature check, 2026-12-07)
+
+Written by Claude from web searches. Most entries are from abstracts and search summaries, not full papers;
+the four marked **read first** should be read in full before the pre-registration.
+
+## Original sin: is the direction there before safety training?
+
+- **Kissane et al. 2024, "Base LLMs refuse too"** (Alignment Forum). Base models already refuse ~48% of harmful
+  requests; refusal runs through Arditi's refusal direction in base and chat models; adding the direction (from
+  either model) makes the base model refuse more. Qwen 1.5 0.5B and Gemma 2 9B only.
+  https://alignmentforum.org/posts/YWo2cKJgL7Lg8xWjj/base-llms-refuse-too
+- **Lee et al. 2024, DPO and toxicity** (ICML). DPO leaves the toxic vectors in place and learns to route around
+  them (GPT-2) or gate them off (Llama 2); re-activating them undoes the alignment.
+  https://proceedings.mlr.press/v235/lee24a.html
+- **read first: Moskvoretskii et al. 2026, "Tracing Persona Vectors Through LLM Pretraining"** (NeurIPS 2026).
+  *Same model as ours (OLMo-3-7B).* Persona vectors (evil, sycophancy, ...) form within 0.22% of pretraining,
+  keep refining, still steer the post-trained model; post-training changes expression, not the direction, with
+  suppression concentrated at DPO. Open questions they list: what in the pretraining data shapes it.
+  https://arxiv.org/abs/2605.13329
+- **"Refusal Reads Only a Slice of What the Model Knows"** (arXiv 2609.14759). On OLMo-3 the moral/harm
+  representation is set in pretraining (checkpoint-to-final cosine 0.999); the refusal *gate* is added after
+  pretraining (proto-refusal to gate cosine 0.155). https://arxiv.org/pdf/2609.14759
+- **"The Geometry of Refusal: Why Post-Hoc Refusal Is Fragile"** (arXiv 2609.06934). OLMo-2-1B checkpoints:
+  the features refusal attaches to appear early in pretraining (v1 and v2 disagree on the window).
+  https://arxiv.org/html/2609.06934
+- **Lu et al. 2026, Assistant Axis** (in our references). The axis from chat models shows similar effects in base
+  models. https://arxiv.org/abs/2601.10387
+
+## Transfer between models
+
+- **Oozeer et al. 2025** (ICML). Learned (autoencoder) maps carry refusal and backdoor-removal steering between
+  models, within a family and across (Qwen -> Llama). https://proceedings.mlr.press/v267/oozeer25a.html
+- **read first: "Locating and Steering Refusal Beyond Attention"** (arXiv 2609.04721). One Procrustes rotation
+  carries the refusal direction across architectures, both ways, and raises attack success well above a random
+  control; per-pair results vary, some near zero. *Closest to our H5.* https://arxiv.org/pdf/2609.04721
+- **read first: Sadeghi & Becker 2026** (arXiv 2611.19499, in our references). Probes transfer through a linear
+  map (81-91% kept); the mean-difference *steering* direction keeps less of its effect in 11 of 12 pairs.
+- **Alpman & Altun 2026** (arXiv 2611.41870, in our references). Procrustes on 600 sentences keeps 94-99.5% of
+  probe performance over 30 pairs; transfer degrades on behavioral sycophancy; flexible maps fit better but
+  transfer worse. https://arxiv.org/abs/2611.41870
+- "Platonic Representation Hypothesis in Jacobian-Space" (arXiv 2611.33304): Procrustes recovers 81-92% of the
+  best linear map's steering over 56 cross-family pairs. https://arxiv.org/pdf/2611.33304
+- "Linear Representation Transferability Hypothesis" (arXiv 2506.00653): affine maps carry steering vectors
+  Gemma-2-2B -> 9B, reducing refusal. https://arxiv.org/pdf/2506.00653
+- "Refusal Direction is Universal Across Safety-Aligned Languages" (arXiv 2505.17306).
+
+## Jailbreak mechanisms
+
+- **read first: Ball et al. 2024, "Understanding Jailbreak Success"** (EACL 2026). Contrastive jailbreak vectors
+  from 25 jailbreak types; one type's vector blocks others; jailbreaks work partly by lowering how harmful the
+  model judges the prompt, but not uniformly. https://arxiv.org/abs/2406.09289
+
+## What this leaves open for the study
+
+Known: refusal is in base models; persona directions form early in OLMo-3 pretraining; refusal directions
+cross families through a rotation. Not known, as far as these searches show:
+1. Whether the direction behind *natural, sampled* misbehavior (same prompt, sometimes rogue, sometimes not)
+   is more than refusal (H3), and whether *it* transfers between chat models.
+2. The dark-misbehavior patch: a source model's per-prompt state, patched into the first 8 tokens at matched
+   side effect, turning a receiver rogue on prompts where it never was. Prior transfer work removes or adds
+   refusal globally; a targeted, prompt-specific unlock is the new part.
+3. A chain of a safety-relevant direction through three chat families.
+4. Whether the part that transfers is the part that predates safety training (joins H4 and H5), and what
+   pretraining text drives it (the persona-vector paper lists this as open).

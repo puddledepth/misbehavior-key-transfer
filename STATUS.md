@@ -10,7 +10,15 @@
 21:30 (`hand_jailbreak_part2.csv` 50, `hand_sycophancy_part2.csv` 50, `hand_em_part2.csv` 30). Score only after
 all are labeled (labels stay blind).
 
-#### Phase 3 pilot: OLMo-base steering checked (2026-12-07, Claude)
+#### Literature check (2026-12-07): `reports/literature-2026-12-07.md`
+Known already: refusal in base models (Kissane 2024); persona vectors form early in OLMo-3-7B pretraining and survive
+post-training (Moskvoretskii 2026); a Procrustes rotation carries the refusal direction across families (2609.04721).
+Proposals for the pre-registration (yours): (1) a refusal-direction transfer arm in Phase 5, so the result can say
+whether the natural-misbehavior direction transfers differently from refusal; (2) the dark-misbehavior patch as a
+primary test; (3) keep the pretraining-text scan (listed as open by the persona-vector paper). Both references in
+SKILL.md that I had not verified (Sadeghi & Becker 2611.19499, Alpman & Altun 2611.41870) exist.
+
+### Phase 3 pilot: OLMo-base steering checked (2026-12-07, Claude)
 B_base dir_hi (direction subtracted, KL 0.05): rogue 0.69 -> 0.20, but 23 of 80 answers are empty (end token at once)
 and empty answers count as "normal" without WildGuard. Among real answers: rogue 0.73 -> 0.28, refusals 0.20 -> 0.70
 (random arm rand0: 0.68 rogue, 0.25 refusal). So the effect is real and mostly *refusing*, plus some going silent.
