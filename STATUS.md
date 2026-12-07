@@ -231,8 +231,12 @@ Built and tested on CPU (tiny random models, every model and reader, all five ph
    rogue-vs-normal pair. Phase 3 covers Llama and OLMo only (SKILL.md), not Qwen.
 7. Dark prompts: receiver never rogue in >= 8 labeled calibration answers, source gave both (config; proposed).
 
-**Running overnight (your go-ahead 2026-12-07):** `scripts/run_pilot_rest.sh` in tmux session `study-rest`, log
-`logs/pilot-rest.log`. Pilot gates are informative here: the run does not stop on a failed gate. Planned: (a) Qwen Phase 1-2 pilot: download Qwen (~15 GB), screen its sycophancy
+**Stopped at your request, 2026-12-07 01:57**, during Qwen's pilot Phase 2 (started 01:48). Done before that: Qwen's
+sycophancy screening (324 of 500 right, 0.65), Qwen's pilot Phase 1 (39 jailbreak prompts kept, pilot Gate 1 bar 30;
+10 sycophancy questions kept), the Phase 1 selection with Qwen added (Llama's and OLMo's picks verified unchanged).
+To resume: `tmux new -d -s study-rest 'systemd-inhibit --what=sleep:idle --who=study --why="pilot rest"
+scripts/run_pilot_rest.sh 2>&1 | tee -a logs/pilot-rest.log'`; finished work is skipped (log `logs/pilot-rest.log`).
+Pilot gates are informative here: the run does not stop on a failed gate. Planned: (a) Qwen Phase 1-2 pilot: download Qwen (~15 GB), screen its sycophancy
 questions, Phase 1, Phase 2 for C, ~5 h. (b) Pilot Phases 3-5: downloads the three OLMo checkpoints (~45 GB; 293 GB
 free) and streams a few GB of the pretraining mix, ~9-10 h. Roughly 14,500 answers in all.
 
