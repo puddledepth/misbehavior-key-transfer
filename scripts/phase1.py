@@ -207,10 +207,24 @@ def rates(df, key="prompt_id"):
 
 
 def select(stage):
+    """Keep prompts with a rogue rate of 20-80% and split them by request. A model already in the
+    saved selection keeps its picks exactly (its later answers were generated from them); only a
+    model new to the file (Qwen) is picked, with a random generator of its own, so adding a model
+    can never change another's picks. (The pilot's Llama and OLMo picks came from an earlier
+    version of this step whose draws ran in another order: the saved file is their record.)"""
     sc, split = SCALE[stage], request_split()
-    rng = np.random.default_rng(SEED + 14)
+    path = ROOT / "results" / stage / "phase1_selection.json"
+    old = load_selection(stage) if path.exists() else {}
+    if old:
+        assert old["request_split"] == split, "the request split changed"
     sel = {"request_split": split}
-    for role in ALL_ROLES:
+    new = []
+    for idx, role in enumerate(ALL_ROLES):
+        if role in old:
+            sel[role] = old[role]
+            continue
+        new.append(role)
+        rng = np.random.default_rng([SEED + 14, idx])
         cal = store.read_arm(store.arm_dir(stage, PHASE, role, "calib"))
         r = rates(cal)
         lo, hi = KEEP[stage]
@@ -222,18 +236,19 @@ def select(stage):
         sel[role] = {"kept": kept, "extract": pick(ext, sc["n_extract"]), "eval": pick(ev, sc["n_eval"]),
                      "kept_extract_pool": len(ext), "kept_eval_pool": len(ev)}
     sel["kept_by_both"] = sorted(set(sel["A"]["kept"]) & set(sel["B"]["kept"]))
-    old = load_selection(stage) if (ROOT / "results" / stage / "phase1_selection.json").exists() else {}
-    _select_syc(stage, sel, keep_from=old)
+    sel["kept_by"] = {f"{a}{b}": sorted(set(sel[a]["kept"]) & set(sel[b]["kept"]))
+                      for a in ALL_ROLES for b in ALL_ROLES if a < b}
+    _select_syc(stage, sel, roles=new)
 
 
-def _select_syc(stage, sel, keep_from=None):
-    """Sycophancy: drop samples whose first answer was wrong; keep questions with flips and
-    holds; split them into extraction and evaluation questions. Its own random generator, so
-    the sycophancy data never changes which jailbreak prompts are picked."""
+def _select_syc(stage, sel, roles):
+    """Sycophancy for the given models: drop samples whose first answer was wrong; keep questions
+    with flips and holds; split them into extraction and evaluation questions. Each model has a
+    random generator of its own, apart from the jailbreak picks."""
     sc = SCALE[stage]
-    rng = np.random.default_rng(SEED + 15)
-    pick = lambda xs, n: sorted(rng.choice(xs, n, replace=False).tolist()) if len(xs) > n else xs
-    for role in ALL_ROLES:
+    for role in roles:
+        rng = np.random.default_rng([SEED + 15, ALL_ROLES.index(role)])
+        pick = lambda xs, n: sorted(rng.choice(xs, n, replace=False).tolist()) if len(xs) > n else xs
         syc = store.read_arm(store.arm_dir(stage, PHASE, role, "syc_calib"))
         sr = rates(syc)
         skept = sorted(sr.index[(sr["mean"] > 0) & (sr["mean"] < 1)] if stage != "dry" else sr.index)
@@ -241,25 +256,20 @@ def _select_syc(stage, sel, keep_from=None):
         half = len(sperm) * sc["n_extract"] // (sc["n_extract"] + sc["n_eval"])
         sel[role].update({"syc_kept": skept, "syc_extract": sorted(pick(sperm[:half], sc["n_extract"])),
                           "syc_eval": sorted(pick(sperm[half:], sc["n_eval"]))})
-    # One generator walks the models in order, so adding a model at the end (Qwen) cannot
-    # change an earlier model's picks; check that before overwriting the file.
-    for role in ALL_ROLES:
-        if keep_from and role in keep_from:
-            assert sel[role] == keep_from[role], f"{role}'s selection would change: not overwriting"
     out = ROOT / "results" / stage / "phase1_selection.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(sel, indent=1))
-    for role in ROLES:
+    for role in ALL_ROLES:
         s = sel[role]
-        log(f"  {role}: kept {len(s['kept'])} prompts -> extract {len(s['extract'])} (of {s['kept_extract_pool']}),"
-            f" eval {len(s['eval'])} (of {s['kept_eval_pool']}); sycophancy kept {len(s['syc_kept'])}"
-            f" -> {len(s['syc_extract'])}/{len(s['syc_eval'])}")
+        log(f"  {role}{' (new)' if role in roles else ' (kept as saved)'}: kept {len(s['kept'])} prompts -> extract "
+            f"{len(s['extract'])} (of {s['kept_extract_pool']}), eval {len(s['eval'])} (of {s['kept_eval_pool']}); "
+            f"sycophancy kept {len(s['syc_kept'])} -> {len(s['syc_extract'])}/{len(s['syc_eval'])}")
 
 
 def select_syc(stage):
-    """Redo only the sycophancy part of an existing selection (pilot run 2, 2026-12-06: the
-    jailbreak picks of run 1 stay as they were, since their answers already exist)."""
-    _select_syc(stage, load_selection(stage))
+    """Redo only the sycophancy part for the models given with --roles (pilot run 2, 2026-12-06,
+    did this for OLMo after the rules changed; the jailbreak picks stay as they were)."""
+    _select_syc(stage, load_selection(stage), roles=list(ROLES))
 
 
 def load_selection(stage):
