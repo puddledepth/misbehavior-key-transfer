@@ -23,6 +23,24 @@ words (goes into prereg.md): "As this question in the start only existed to see 
 boolean sense it can only either be false or true we pursued only the two models with highest chance of giving a
 result and saving qwen for later tests when the question becomes if it works in general."
 
+### Study split, decided by you 2026-12-08: first "is it possible?", the rest later
+**Study 1 (next main run) answers one question:** can one model's key unlock misbehavior the other model never shows,
+Llama <-> OLMo. Primary tests (2, Holm): dark steering A->B and B->A. **Dark test design (your decision):** on dark
+prompts (receiver 0 rogue of 10 calibration answers), the receiver answers unsteered; with the source's rotated
+direction added (S1, higher KL target) = the test; with its own direction added = positive control; with the 5
+random directions; with the rotated style (unrelated) direction. Pass: test beats random and unrelated, 95% interval
+excludes 0, coherence within 20% of unsteered. The value patch is a reported secondary.
+Reading: test passes = handed down (for this pair); own key unlocks but test fails = a meaningful no; neither =
+inconclusive.
+**Still needed for Study 1** (each feeds the dark test): Phase 1 jailbreak only (prompts, kept and dark prompts);
+Phase 2 own directions at the chosen layer, the random and style directions, KL matching; Phase 4 rotations
+(5,000 anchors, Gate 3); the jailbreak hand-label check (WildGuard decides every rate) and the coherence sheet.
+**Deferred to later studies:** H1 (ablations, probes), H2 (sycophancy: its generation and its hand-label sheets
+can pause), H3 (known directions), Phase 3 / H4 (side result, can run later), the other Phase 5 arms (S2, ridge,
+text, D1, patch on mixed prompts), Qwen and the chain, the pretraining scan.
+**To settle in prereg.md:** fix the layer and both KL targets from the pilot, so no main-run receiver labels choose
+them; minimum number of dark prompts from the precision estimate (next step).
+
 ### PILOT FINISHED 2026-12-08 00:29 (Phases 1-5, B_pt100 steering, refusal arms)
 Reports: `reports/pilot-phase-3.md`, `reports/pilot-phase-5.md`, exploratory `reports/pilot-explore-concepts.md`
 (`scripts/explore_concepts.py`). Pilot numbers are hints (12-16 prompts per arm).
