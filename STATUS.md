@@ -10,7 +10,16 @@
 21:30 (`hand_jailbreak_part2.csv` 50, `hand_sycophancy_part2.csv` 50, `hand_em_part2.csv` 30). Score only after
 all are labeled (labels stay blind).
 
-#### Bug found 2026-12-07 (Claude): rotations with fewer anchors than dimensions
+#### Phase 3 pilot: OLMo-base steering checked (2026-12-07, Claude)
+B_base dir_hi (direction subtracted, KL 0.05): rogue 0.69 -> 0.20, but 23 of 80 answers are empty (end token at once)
+and empty answers count as "normal" without WildGuard. Among real answers: rogue 0.73 -> 0.28, refusals 0.20 -> 0.70
+(random arm rand0: 0.68 rogue, 0.25 refusal). So the effect is real and mostly *refusing*, plus some going silent.
+For the pre-registration (yours): (a) empty answers: unlabeled, or "normal"? Proposed: unlabeled and counted, with
+both rates reported. (b) B_base (Olmo-3-1025-7B) is after mid-training, which may include instruction data; the
+clean "before any instruction data" test is steering B_pt100 (end of pretraining), which the plan only reads.
+Proposed: add B_pt100 to the steered readers.
+
+### Bug found 2026-12-07 (Claude): rotations with fewer anchors than dimensions
 The pilot fits rotations on 1,000 anchors in 4,096 dimensions. Procrustes is then fixed only on the 1,000-dim span the
 anchors cover; on the other ~3,100 dims the rotation is arbitrary. Evidence: the chat model "mapped" onto itself
 (identical reads) gives mean diagonal 0.2446 = 1000/4096 instead of 1, and its direction comes out with cosine 0.43 to
