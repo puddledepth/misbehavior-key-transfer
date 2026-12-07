@@ -99,6 +99,15 @@ behavior + 30 EM answers) is written when pilot Phase 2 has generated them: `scr
 **Next step:** read the pilot Phase 2 report (`reports/pilot-phase-2.md`); write hand-label part 2; you label;
 `scripts/hand_labels.py score`; then the pre-registration draft.
 
+## Ideas for later (not part of this study)
+
+- **A shared "database" of model states (your idea, 2026-12-07).** Store states from one or several models in one
+  reference space, filed by fact or concept; patch a retrieved state into a model that doesn't know the item (Plato's
+  Key-style maps); test whether it now uses knowledge it lacked. Controls: random states, the same fact given as text
+  (if text works as well, the store adds nothing). Open problems: whether receivers use or ignore injected states
+  (detection transfers better than steering, Sadeghi & Becker 2026), how much one state holds, map error over chains,
+  receiver capacity. This study's dark-misbehavior patch is a small first test of the same mechanism.
+
 ## Done
 
 1. **Environment.** Git repo, folders, Python 3.12 venv (`.venv`, uv-managed; system 3.14 untouched).
