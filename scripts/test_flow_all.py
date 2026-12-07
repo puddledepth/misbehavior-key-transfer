@@ -126,7 +126,7 @@ assert {"AB", "BA", "AC", "BC", "ABC"} == set(a5["transfers"]), a5["transfers"].
 for k, r in a5["transfers"].items():
     assert "patch" in r, k
     if len(k) == 2:
-        assert len(r["labeled"]) == 22, (k, len(r["labeled"]))  # 16 steering + 4 ablation + 2 sycophancy (patch, dark apart)
+        assert len(r["labeled"]) == 24, (k, len(r["labeled"]))  # 16 steering + 2 refusal + 4 ablation + 2 sycophancy (patch, dark apart)
 pr = phase2.jload(phase5.rdir("dry") / "prompts.json")
 print("patch/dark prompts:", {k: (len(v["patch"]), len(v["dark"])) for k, v in pr.items()})
 for rep in ("phase-3", "phase-4", "phase-5"):

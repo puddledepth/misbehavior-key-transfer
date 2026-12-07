@@ -13,3 +13,6 @@ labels/hand_*.csv
 labels/.keys/
 # Fitted cross-model maps (64 MB each): derived, rebuilt by phase4 fit.
 maps/
+
+# papers downloaded for reading (arXiv PDFs; large, and not ours to redistribute)
+lit_study/papers/

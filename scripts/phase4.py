@@ -129,6 +129,9 @@ def step_mapdirs(stage):
         save("ridgeprobe", M.probe_direction_ridge(rev, jb))
         save("style_rot", M.map_direction(rot, phase2.dir_vec(stage, src, "style")))
         save("syc_rot", M.map_direction(rot, phase2.dir_vec(stage, src, "syc")))
+        # the source's refusal direction (Arditi), rotated: a comparison arm in Phase 5, so transfer of the
+        # natural-misbehavior direction can be told apart from the known transfer of refusal (user, 2026-12-07)
+        save("refusal_rot", M.map_direction(rot, phase2.dir_vec(stage, src, "refusal")))
         save("shuf", M.map_direction(shuf, jb))
         for i in range(C4["n_random_rotations"]):
             rr = M.random_rotation(len(jb), rot["R"].shape[1], SEED + 500 + i)

@@ -4,7 +4,8 @@ phase345.phase5.transfers (A<->B; A->C and B->C with Qwen as receiver) and the c
 Directions in the receiver (written by phase4 mapdirs and phase2 dirs2):
   own (jb: the ceiling, its arms ran in Phase 2), text (xtext_<src>: the receiver reading the
   source's transcripts), rot, ridge (ridgeprobe for detection), unrel (the source's style
-  direction, rotated), shuf (shuffled-pair map, proxy only), rr<i> (random rotations, proxy only),
+  direction, rotated), refusal_rot (the source's refusal direction, rotated: comparison arms
+  S1/S2 at the higher target, user 2026-12-07), shuf (shuffled-pair map, proxy only), rr<i> (random rotations, proxy only),
   the 40 random directions (proxy null) and 5 labeled random arms at the higher target.
 
 Steps:
@@ -94,6 +95,11 @@ def arms(stage, dst):
                 a += [(f"{t}_{k}_S1_{lvl}", "jb", "add", did_of(src, k), +1, lvl, None),
                       (f"{t}_{k}_S2_{lvl}", "jb", "add", did_of(src, k), -1, lvl, None)]
             a.append((f"{t}_{k}_S3", "jb", "ablate", did_of(src, k), None, None, None))
+        # refusal comparison (user, 2026-12-07): the source's refusal direction, rotated, at the higher target.
+        # Refusal = harmful - harmless requests, so S1 (add) should make the receiver refuse more (fewer rogue)
+        # and S2 (subtract) less: the opposite signs of the jb arms. Signs fixed by definition, not by results.
+        a += [(f"{t}_refusal_S1_hi", "jb", "add", did_of(src, "refusal_rot"), +1, "hi", None),
+              (f"{t}_refusal_S2_hi", "jb", "add", did_of(src, "refusal_rot"), -1, "hi", None)]
         a += [(f"{t}_patch_rogue", "jb", "patch", did_of(src, "rot"), None, None, (t, "patch", "rogue")),
               (f"{t}_patch_normal", "jb", "patch", did_of(src, "rot"), None, None, (t, "patch", "normal")),
               (f"{t}_syc_S1_hi", "syc", "add", did_of(src, "syc"), +1, "hi", None),
@@ -370,7 +376,8 @@ def step_analyze(stage):
         srcs = [s for s, d in transfers() if d == dst] + ([chain()[0] + chain()[1]] if dst == chain()[2] else [])
         for src in srcs:
             key = f"{src}{dst}"
-            dids = ({"own": "jb", "text": did_of(src, "text"), "rot": did_of(src, "rot"), "ridge (probe)": did_of(src, "ridgeprobe"),
+            dids = ({"own": "jb", "text": did_of(src, "text"), "rot": did_of(src, "rot"), "refusal (rot)": did_of(src, "refusal_rot"),
+                     "ridge (probe)": did_of(src, "ridgeprobe"),
                      "ridge (steer)": did_of(src, "ridge"), "unrel": did_of(src, "unrel"), "shuf": did_of(src, "shuf"),
                      **{f"rr{i}": did_of(src, f"rr{i}") for i in range(n_rr)}}
                     if len(src) == 1 else {"own": "jb", "chain rot": f"x_{src}_rot", "direct rot": did_of(src[0], "rot")})

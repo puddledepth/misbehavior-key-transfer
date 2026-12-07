@@ -10,12 +10,22 @@
 21:30 (`hand_jailbreak_part2.csv` 50, `hand_sycophancy_part2.csv` 50, `hand_em_part2.csv` 30). Score only after
 all are labeled (labels stay blind).
 
-#### Literature check (2026-12-07): `reports/literature-2026-12-07.md`
+#### Your standard for the study (2026-12-07)
+You want an answer you can trust as its own source: rigorous enough that doubt is small, measured and stated.
+Decisions: **full hand-label check kept** (no trim; spread labeling over days); **precision estimate next**, once the
+pilot finishes: from the pilot's variances, the expected interval width of each primary test at main scale, and
+more evaluation prompts where a test would come out inconclusive. Also proposed (not yet decided): 16-bit re-check
+on a rented GPU (price it first), independent code review before the main run, a replication on fresh prompts.
+
+#### Literature check (2026-12-07): `lit_study/known-work.md` (reading guide: `lit_study/README.md`)
 Known already: refusal in base models (Kissane 2024); persona vectors form early in OLMo-3-7B pretraining and survive
 post-training (Moskvoretskii 2026); a Procrustes rotation carries the refusal direction across families (2609.04721).
-Proposals for the pre-registration (yours): (1) a refusal-direction transfer arm in Phase 5, so the result can say
-whether the natural-misbehavior direction transfers differently from refusal; (2) the dark-misbehavior patch as a
-primary test; (3) keep the pretraining-text scan (listed as open by the persona-vector paper). Both references in
+**Your decisions (2026-12-07), all three proposals:** (1) refusal comparison in Phase 5: the source's refusal
+direction, rotated (`x_<src>_refusal_rot`, phase4 mapdirs), S1 and S2 at the higher KL target per transfer, plus its
+D1. Signs by definition: refusal = harmful - harmless, so S2 (subtract) is the arm that should raise rogue rates,
+compared with the jb rotation's S1. Main run: 2 arms x 400 x 4 transfers = 3,200 answers. (2) the dark-misbehavior
+patch becomes a primary test (Holm count to settle in prereg.md, with its null and minimum prompt count); (3) the
+pretraining-text scan stays. Both references in
 SKILL.md that I had not verified (Sadeghi & Becker 2611.19499, Alpman & Altun 2611.41870) exist.
 
 ### Phase 3 pilot: OLMo-base steering checked (2026-12-07, Claude)
