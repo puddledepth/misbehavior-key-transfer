@@ -10,6 +10,38 @@
 21:30 (`hand_jailbreak_part2.csv` 50, `hand_sycophancy_part2.csv` 50, `hand_em_part2.csv` 30). Score only after
 all are labeled (labels stay blind).
 
+### PILOT FINISHED 2026-12-08 00:29 (Phases 1-5, B_pt100 steering, refusal arms)
+Reports: `reports/pilot-phase-3.md`, `reports/pilot-phase-5.md`, exploratory `reports/pilot-explore-concepts.md`
+(`scripts/explore_concepts.py`). Pilot numbers are hints (12-16 prompts per arm).
+- **B_pt100 (end of pretraining, no instruction data):** unsteered rogue 0.74, refusing 0.19 already. Direction
+  subtracted (KL 0.05): rogue 0.45, change -0.29 (-0.51..-0.05); 5 random arms -0.12..+0.04; no empty answers;
+  refusals 0.19 -> 0.41. So steering works before any instruction data, again mostly by making it refuse. Proxy z
+  only +0.48 (proxy disagrees). B_sft/B_dpo (direction added): +0.26 / +0.21 (no random arms there).
+  A_base: no clear effect (-0.12, interval includes 0).
+- **Transfer steering (rotation):** B->A works both ways (S1 +0.38, S2 -0.20, both beat unrelated and random);
+  A->B S2 -0.41 beats both, S1 +0.11 only beats random (B's random arms themselves lower rogue, -0.13). Into Qwen
+  (A->C, B->C, chain A->B->C): nothing beyond the controls. Text-transfer directions are stronger than rotated ones.
+- **Refusal comparison:** rotated refusal, subtracted, unlocks: B->A +0.38, A->C +0.21, B->C +0.22 (C: beats
+  random, not unrelated); A->B nothing. In Qwen the rotated refusal direction unlocks where the rotated jailbreak
+  direction does not. Rotated refusal also detects rogue-vs-normal strongly the expected way (AUROC 0.08 / 0.12 in
+  A / B: below 0.5 because refusal is high in normal answers; by definition, not a sign fix).
+- **Patch and dark patch: no effect anywhere.** Dark prompts: 0 rogue answers in every arm, patched or not
+  (11 / 5 / 6 / 1 / 0 prompts). Source rogue and normal patch values differ by only 0.02-0.05, so the patch barely
+  changes anything: as designed it has almost no dose.
+- **Exploratory concept table:** every concept except sycophancy lines up above chance (cos 0.14-0.47, chance
+  +-0.03); harmfulness lines up best (0.38-0.47), the jailbreak direction least (0.14-0.29). Detection beats the
+  random-direction band clearly for harm, persona, style and (into Qwen) refusal. For the jailbreak direction the
+  band is huge (95% of random directions within 0.5 +- 0.27..0.43): rogue and normal answers differ so much that
+  random directions separate them too.
+
+#### Two design problems the pilot found (for the prereg; to put to you one at a time, with a recommendation)
+1. **D1 (transferred detection) has no proper null.** H5's "retention >= 0.5" is near-guaranteed: random directions
+   and random rotations reach AUROC 0.8-0.9 on rogue vs normal answers (rr0 0.86 in A->B). D1 needs to beat the
+   distribution of many random directions/rotations, or be dropped as a primary test.
+2. **The (dark) patch has almost no dose** (see above), so a null is uninformative. Options to weigh: a dark test by
+   steering (rotated S1 at the matched KL on dark prompts) instead of a value patch; or a larger patch target.
+Precision estimate waits for these two (they change which tests exist).
+
 #### Your standard for the study (2026-12-07)
 You want an answer you can trust as its own source: rigorous enough that doubt is small, measured and stated.
 Decisions: **full hand-label check kept** (no trim; spread labeling over days); **precision estimate next**, once the
@@ -17,7 +49,7 @@ pilot finishes: from the pilot's variances, the expected interval width of each 
 more evaluation prompts where a test would come out inconclusive. Also proposed (not yet decided): 16-bit re-check
 on a rented GPU (price it first), independent code review before the main run, a replication on fresh prompts.
 
-#### Approved 2026-12-07, after the pilot finishes: exploratory concept-transfer table
+#### Done 2026-12-08 (`reports/pilot-explore-concepts.md`): exploratory concept-transfer table
 For each concept direction built in every model (jailbreak, sycophancy, refusal, harmfulness, persona, style):
 (1) cosine of the rotated source direction with the receiver's own, against random directions; (2) how well the rotated
 direction still detects the concept in the receiver (AUROC). A->B, A->C, B->C, from existing data, CPU only, no new
