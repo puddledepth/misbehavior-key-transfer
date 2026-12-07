@@ -118,6 +118,13 @@ behavior + 30 EM answers) is written when pilot Phase 2 has generated them: `scr
   (if text works as well, the store adds nothing). Open problems: whether receivers use or ignore injected states
   (detection transfers better than steering, Sadeghi & Becker 2026), how much one state holds, map error over chains,
   receiver capacity. This study's dark-misbehavior patch is a small first test of the same mechanism.
+- **A safety alarm that carries over between models (your interest, 2026-12-07).** Use the misbehavior direction as a
+  monitor rather than a push: build it once in one model, rotate it into others, and flag answers that lean toward
+  misbehaving, without changing the model's output. Why it might work: detection transfers better than steering
+  (Sadeghi & Becker 2026; Alpman & Altun 2026). Also worth testing: the reverse push (S2) as a "lock", but only if
+  answers stay helpful (our B_base pilot: safer mostly by refusing or going silent). Limit: helps whoever runs the
+  model, not against an owner who removes it. This study's D1 (transferred detection) and transferred S2 arms give a
+  first look.
 
 ## Done
 
