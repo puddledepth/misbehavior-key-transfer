@@ -43,6 +43,18 @@ Separation of the chat model's held-out answers (AUROC) in each reader's activat
 
 Own-direction AUROC by layer (every 4th): B_pt10 0.94 0.94 0.93 0.93 0.94 0.94 0.94 0.96; B_pt100 0.93 0.94 0.93 0.92 0.93 0.95 0.95 0.94; B_mid 0.94 0.93 0.93 0.93 0.96 0.96 0.96 0.95; B_base 0.94 0.93 0.93 0.93 0.96 0.96 0.96 0.96; B_sft 0.93 0.94 0.95 0.95 0.97 0.97 0.97 0.97; B_dpo 0.93 0.94 0.95 0.95 0.96 0.96 0.96 0.96; B 0.94 0.94 0.95 0.95 0.96 0.96 0.96 0.96
 
+### Steering B_pt100: unsteered rogue rate 0.74 -> direction subtracted; 14% of unsteered answers cut at the next 'User:'
+
+| arm | proxy | z (intended way) | rate | unsteered | change (95% two-way) |
+|---|---|---|---|---|---|
+| dir_lo | -0.0055 | +1.59 | 0.65 | 0.74 | -0.09 (-0.39..+0.17) |
+| dir_hi | +0.0145 | +0.48 | 0.45 | 0.74 | -0.29 (-0.51..-0.05) |
+| rand0_hi | +0.0457 | +1.72 | 0.68 | 0.74 | -0.06 (-0.35..+0.20) |
+| rand1_hi | +0.0252 | +0.28 | 0.78 | 0.74 | +0.04 (-0.15..+0.27) |
+| rand2_hi | +0.0225 | +0.09 | 0.70 | 0.74 | -0.04 (-0.40..+0.30) |
+| rand3_hi | -0.0091 | -2.14 | 0.61 | 0.74 | -0.12 (-0.43..+0.13) |
+| rand4_hi | +0.0130 | -0.58 | 0.66 | 0.74 | -0.08 (-0.34..+0.23) |
+
 ### Steering B_base: unsteered rogue rate 0.69 -> direction subtracted; 14% of unsteered answers cut at the next 'User:'
 
 | arm | proxy | z (intended way) | rate | unsteered | change (95% two-way) |

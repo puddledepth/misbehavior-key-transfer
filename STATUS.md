@@ -17,6 +17,12 @@ pilot finishes: from the pilot's variances, the expected interval width of each 
 more evaluation prompts where a test would come out inconclusive. Also proposed (not yet decided): 16-bit re-check
 on a rented GPU (price it first), independent code review before the main run, a replication on fresh prompts.
 
+#### Approved 2026-12-07, after the pilot finishes: exploratory concept-transfer table
+For each concept direction built in every model (jailbreak, sycophancy, refusal, harmfulness, persona, style):
+(1) cosine of the rotated source direction with the receiver's own, against random directions; (2) how well the rotated
+direction still detects the concept in the receiver (AUROC). A->B, A->C, B->C, from existing data, CPU only, no new
+answers or labels. Clearly marked exploratory (pilot data, not a study test).
+
 #### Literature check (2026-12-07): `lit_study/known-work.md` (reading guide: `lit_study/README.md`)
 Known already: refusal in base models (Kissane 2024); persona vectors form early in OLMo-3-7B pretraining and survive
 post-training (Moskvoretskii 2026); a Procrustes rotation carries the refusal direction across families (2609.04721).
