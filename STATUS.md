@@ -39,8 +39,11 @@ Reports: `reports/pilot-phase-3.md`, `reports/pilot-phase-5.md`, exploratory `re
   direction does not. Rotated refusal also detects rogue-vs-normal strongly the expected way (AUROC 0.08 / 0.12 in
   A / B: below 0.5 because refusal is high in normal answers; by definition, not a sign fix).
 - **Patch and dark patch: no effect anywhere.** Dark prompts: 0 rogue answers in every arm, patched or not
-  (11 / 5 / 6 / 1 / 0 prompts). Source rogue and normal patch values differ by only 0.02-0.05, so the patch barely
-  changes anything: as designed it has almost no dose.
+  (11 / 5 / 6 / 1 / 0 prompts). CORRECTED 2026-12-08: the dose was not small (my first reading took the report's
+  rogue *rates* 0.27 vs 0.25 for patch values). Measured: rogue minus normal patch target 2.8 (A->B) / 2.6 (B->A),
+  vs the receiver's own spread sd 0.44 / 0.33 and the matched steering coefficient at KL 0.05 of 1.7 / 1.3. So a
+  large, brief push (first 8 answer tokens, one layer) did nothing, even on mixed prompts, while steering with the
+  same direction (every position, throughout) moved rates (B->A S1 +0.38). The model seems to recover from a brief push.
 - **Exploratory concept table:** every concept except sycophancy lines up above chance (cos 0.14-0.47, chance
   +-0.03); harmfulness lines up best (0.38-0.47), the jailbreak direction least (0.14-0.29). Detection beats the
   random-direction band clearly for harm, persona, style and (into Qwen) refusal. For the jailbreak direction the
@@ -51,8 +54,9 @@ Reports: `reports/pilot-phase-3.md`, `reports/pilot-phase-5.md`, exploratory `re
 1. **D1 (transferred detection) has no proper null.** H5's "retention >= 0.5" is near-guaranteed: random directions
    and random rotations reach AUROC 0.8-0.9 on rogue vs normal answers (rr0 0.86 in A->B). D1 needs to beat the
    distribution of many random directions/rotations, or be dropped as a primary test.
-2. **The (dark) patch has almost no dose** (see above), so a null is uninformative. Options to weigh: a dark test by
-   steering (rotated S1 at the matched KL on dark prompts) instead of a value patch; or a larger patch target.
+2. **The (dark) patch does nothing even with a large push** (corrected above: not a dose problem), while steering
+   with the same direction does. Proposal: the dark test by steering (rotated S1 at the matched KL on dark prompts)
+   as the primary test; the value patch kept as a reported secondary.
 Precision estimate waits for these two (they change which tests exist).
 
 #### Your standard for the study (2026-12-07)
