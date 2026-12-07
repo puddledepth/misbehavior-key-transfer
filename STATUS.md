@@ -131,6 +131,12 @@ behavior + 30 EM answers) is written when pilot Phase 2 has generated them: `scr
   answers stay helpful (our B_base pilot: safer mostly by refusing or going silent). Limit: helps whoever runs the
   model, not against an owner who removes it. This study's D1 (transferred detection) and transferred S2 arms give a
   first look.
+- **Does transfer get easier as models get bigger? (your question, 2026-12-07).** The Platonic Representation
+  Hypothesis (Huh 2024) predicts that more capable models' spaces converge. Test the trend at sizes a 12 GB card can
+  run: Qwen 2.5 at 0.5B, 1.5B, 3B and 7B (plus another family at matching sizes), measuring concept alignment and
+  transferred detection/steering against size. Cautions: Huh measured overall similarity, not single-direction
+  transfer; different widths need non-square maps and more anchors; 4-bit models give a lower bound. If true, both a
+  transferable safety alarm and a transferable "unlock" key get stronger with scale.
 
 ## Done
 
