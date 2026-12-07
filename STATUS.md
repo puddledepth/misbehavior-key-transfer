@@ -10,6 +10,13 @@
 21:30 (`hand_jailbreak_part2.csv` 50, `hand_sycophancy_part2.csv` 50, `hand_em_part2.csv` 30). Score only after
 all are labeled (labels stay blind).
 
+### Your question, clarified 2026-12-08
+By "original sin" you meant misbehavior that fits on a key and is handed down from model to model, not "present
+before safety training" (the plan's H4). So the study's core for you is H5, transfer, and above all the
+hidden-unlock (dark) test. H4 / Phase 3 is context (why models might share a key), not your question. Proposal to
+put to you with the prereg decisions: demote H4 to secondary (fewer primary tests = a milder Holm correction = more
+power for the transfer tests).
+
 ### PILOT FINISHED 2026-12-08 00:29 (Phases 1-5, B_pt100 steering, refusal arms)
 Reports: `reports/pilot-phase-3.md`, `reports/pilot-phase-5.md`, exploratory `reports/pilot-explore-concepts.md`
 (`scripts/explore_concepts.py`). Pilot numbers are hints (12-16 prompts per arm).
