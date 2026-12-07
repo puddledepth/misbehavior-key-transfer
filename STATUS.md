@@ -58,6 +58,17 @@ end-to-end CPU test passes. dirs3 rerun on the pilot data: mean diagonal on the 
 "far" and get the mapped direction (cos with the chat direction 0.87 A_base, 0.84 B_base). No steered Phase 3 answers
 had been written before the pause.
 
+### Pilot stop and fix, 2026-12-07 21:00 (Claude)
+The pilot run (`study-rest`) stopped in Phase 5 at Qwen's first sycophancy arm (KeyError on a question ID). Cause: my
+CPU flow test (`test_flow_all.py`, run 18:53) linked the real data files into its scratch folder and then copied a
+stand-in over `sycophancy_C.csv`; the copy followed the link and overwrote the real file with Llama's question list.
+The file was not in git. Fix: rebuilt from the screening cache (`runs/screen/C.parquet`, same rule as
+`screen_syc.py`, no GPU); it contains all 60 questions Qwen answered in Phase 1 and every selected question; now in
+git. Nothing else in `data/` changed. The test no longer links that file (asserts it), and its fake labels are seeded
+on the path inside the scratch folder (the test passed from two folders with identical results). Phase 5 answers
+written before the stop are unaffected (none used Qwen's questions). The rest of Phase 5 runs in the queued
+`study-refusal` job (finished work is skipped).
+
 ### Qwen (C) pilot Phase 2, finished 2026-12-07 13:13 (report `reports/pilot-phase-2.md`, section Model C)
 - Gate 2 AUROC 0.768 (pass, barely); two-way interval 0.457..0.971 includes chance; text-only baseline 0.801 beats it.
 - Steering at the shared KL targets (0.005/0.01) does nothing in Qwen: S1/S2 look like the random arms. Proxy trust -0.25.

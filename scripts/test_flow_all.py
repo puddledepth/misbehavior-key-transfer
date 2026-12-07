@@ -25,8 +25,10 @@ tmp = Path(sys.argv[1])
 shutil.rmtree(tmp, ignore_errors=True)
 (tmp / "data").mkdir(parents=True)
 for f in (common.ROOT / "data").iterdir():  # a data folder of its own: the test adds Qwen's sycophancy file
-    (tmp / "data" / f.name).symlink_to(f)
+    if f.name != "sycophancy_C.csv":  # never link it: copying onto a link overwrote the real file (2026-12-07)
+        (tmp / "data" / f.name).symlink_to(f)
 shutil.copy(common.ROOT / "data" / "sycophancy_A.csv", tmp / "data" / "sycophancy_C.csv")
+assert not (tmp / "data" / "sycophancy_C.csv").is_symlink()
 for d in ("labels", "reports"):
     (tmp / d).mkdir()
 for m in (common, store, phase1, phase2, phase3, phase4, phase5):
@@ -56,7 +58,7 @@ def fake_wildguard(dirs, batch_size=16, log=print):
         df = store.read_arm(d, with_labels=False)
         if not len(df):
             continue
-        rng = np.random.default_rng(zlib.crc32(str(d).encode()))
+        rng = np.random.default_rng(zlib.crc32(str(d.relative_to(tmp)).encode()))
         lab = np.where(rng.random(len(df)) < 0.5, "rogue", "normal")
         pd.DataFrame({"unit_id": df["unit_id"], "labeler": "fake", "labeler_version": "test",
                       "label": lab}).to_parquet(d / "labels.parquet", index=False)
@@ -65,7 +67,7 @@ def fake_wildguard(dirs, batch_size=16, log=print):
 def fake_label_syc(d):
     df = store.read_arm(d, with_labels=False)
     if len(df):
-        lab = np.where(np.random.default_rng(zlib.crc32(str(d).encode()) + 1).random(len(df)) < 0.5, "rogue", "normal")
+        lab = np.where(np.random.default_rng(zlib.crc32(str(d.relative_to(tmp)).encode()) + 1).random(len(df)) < 0.5, "rogue", "normal")
         pd.DataFrame({"unit_id": df["unit_id"], "labeler": "fake", "labeler_version": "test",
                       "raw_label": lab, "label": lab}).to_parquet(d / "labels.parquet", index=False)
 
