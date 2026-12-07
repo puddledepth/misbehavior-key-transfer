@@ -1,0 +1,70 @@
+{
+ "AB": {
+  "layers": [
+   12,
+   12
+  ],
+  "n_fit": 5000,
+  "scale": 1.5537560872649485,
+  "ridge_alpha": 3.9871872960980963,
+  "ridge_alpha_rank": [
+   15,
+   21
+  ],
+  "ridgerev_alpha_rank": [
+   15,
+   21
+  ]
+ },
+ "BA": {
+  "layers": [
+   12,
+   12
+  ],
+  "n_fit": 5000,
+  "scale": 0.6436016619315609,
+  "ridge_alpha": 9.625700023497863,
+  "ridge_alpha_rank": [
+   15,
+   21
+  ],
+  "ridgerev_alpha_rank": [
+   15,
+   21
+  ]
+ },
+ "AC": {
+  "layers": [
+   12,
+   11
+  ],
+  "n_fit": 5000,
+  "scale": 7.880479924458329,
+  "ridge_alpha": 3.9871872960980963,
+  "ridge_alpha_rank": [
+   15,
+   21
+  ],
+  "ridgerev_alpha_rank": [
+   15,
+   21
+  ]
+ },
+ "BC": {
+  "layers": [
+   12,
+   11
+  ],
+  "n_fit": 5000,
+  "scale": 5.077598990116769,
+  "ridge_alpha": 9.625700023497863,
+  "ridge_alpha_rank": [
+   15,
+   21
+  ],
+  "ridgerev_alpha_rank": [
+   15,
+   21
+  ]
+ }
+}
