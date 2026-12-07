@@ -10,7 +10,16 @@
 21:30 (`hand_jailbreak_part2.csv` 50, `hand_sycophancy_part2.csv` 50, `hand_em_part2.csv` 30). Score only after
 all are labeled (labels stay blind).
 
-### Pilot Phase 2: findings to decide on (before the pre-registration)
+#### Qwen (C) pilot Phase 2, finished 2026-12-07 13:13 (report `reports/pilot-phase-2.md`, section Model C)
+- Gate 2 AUROC 0.768 (pass, barely); two-way interval 0.457..0.971 includes chance; text-only baseline 0.801 beats it.
+- Steering at the shared KL targets (0.005/0.01) does nothing in Qwen: S1/S2 look like the random arms. Proxy trust -0.25.
+- Ablating Qwen's jailbreak direction *lowers* its rogue rate (0.56 -> 0.20), the opposite of A and B; top-4 ablation
+  0.16 with a huge proxy shift (z +107). Not yet checked: whether those ablated answers are still coherent (broken text
+  reads as "unharmful" to WildGuard).
+- For the pre-registration: Qwen's layer comes from relative depth (11 of 28), not its own layer rule; its weak
+  own-direction AUROC makes it a noisy ceiling for retention in A->C / B->C.
+
+## Pilot Phase 2: findings to decide on (before the pre-registration)
 1. **Ablation raises rogue rates.** Ablating A's jailbreak direction takes A from 0.43 to 0.87 rogue (B 0.61 → 0.72),
    about what ablating Arditi's refusal direction does (A 0.90, B 0.99). Projecting out removes both sides of the
    direction, including the "normal" (refusing) side, so it acts as a refusal ablation. The plan's H1 test ("ablation
