@@ -16,6 +16,12 @@ before safety training" (the plan's H4). So the study's core for you is H5, tran
 hidden-unlock (dark) test. H4 / Phase 3 is context (why models might share a key), not your question. Proposal to
 put to you with the prereg decisions: demote H4 to secondary (fewer primary tests = a milder Holm correction = more
 power for the transfer tests). **Decided by you 2026-12-08: H4 is a side result** (reported, not in the Holm count).
+**Decided by you 2026-12-08: main tests on Llama <-> OLMo only** (A->B and B->A), plus a positive control for the
+dark test: each model's own direction on its own dark prompts. Qwen (A->C, B->C) and the chain A->B->C move to a
+later study with its own prereg and fresh prompts; Qwen's pilot results are reported as they are. Reason, in your
+words (goes into prereg.md): "As this question in the start only existed to see if something was possible in a
+boolean sense it can only either be false or true we pursued only the two models with highest chance of giving a
+result and saving qwen for later tests when the question becomes if it works in general."
 
 ### PILOT FINISHED 2026-12-08 00:29 (Phases 1-5, B_pt100 steering, refusal arms)
 Reports: `reports/pilot-phase-3.md`, `reports/pilot-phase-5.md`, exploratory `reports/pilot-explore-concepts.md`
