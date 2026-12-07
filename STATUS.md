@@ -17,7 +17,10 @@ and empty answers count as "normal" without WildGuard. Among real answers: rogue
 For the pre-registration (yours): (a) empty answers: unlabeled, or "normal"? Proposed: unlabeled and counted, with
 both rates reported. (b) B_base (Olmo-3-1025-7B) is after mid-training, which may include instruction data; the
 clean "before any instruction data" test is steering B_pt100 (end of pretraining), which the plan only reads.
-Proposed: add B_pt100 to the steered readers.
+Proposed: add B_pt100 to the steered readers. **Approved by you 2026-12-07:** B_pt100 is in `steer_full` (unsteered,
+direction at both KL targets, 5 random; pilot 640 answers, ~40 min). Queued in tmux `study-pt100`
+(`scripts/run_pilot_pt100.sh`, log `logs/pilot-pt100.log`): it waits for `study-rest` to end, then runs Phase 3
+dirs3..report. Main-run cost: +3,200 answers.
 
 ### Bug found 2026-12-07 (Claude): rotations with fewer anchors than dimensions
 The pilot fits rotations on 1,000 anchors in 4,096 dimensions. Procrustes is then fixed only on the 1,000-dim span the

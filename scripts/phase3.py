@@ -381,8 +381,8 @@ def step_analyze(stage):
     for fam in ("A", "B"):
         for rd in C3["readers"][fam]:
             r = {"reads": jload(p3dir(stage, rd) / "meta.json")}
-            if rd in steered_readers():
-                L = phase2.chosen_layer(stage, fam)
+            if rd in steered_readers() and (store.arm_dir(stage, PHASE, rd, "none") / "labels.parquet").exists():
+                L = phase2.chosen_layer(stage, fam)  # (a reader added to the steered list later has no arms yet)
                 prox = phase2.Cache(rdir(stage) / f"proxy_{rd}.jsonl")
                 sg = sign_for(stage, rd)
                 r["sign"] = sg

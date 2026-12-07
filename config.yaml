@@ -187,7 +187,8 @@ phase345:
   phase3:
     readers: {A: [A, A_base], B: [B, B_base, B_sft, B_dpo, B_pt10, B_pt100, B_mid]}
     checkpoints: {B_pt10: stage1-step141000, B_pt100: stage1-step1413814, B_mid: stage2-step47684}  # user, 2026-12-06
-    steer_full: [A_base, B_base]     # H4: unsteered, direction at both targets, 5 random at the higher
+    steer_full: [A_base, B_base, B_pt100]  # H4: unsteered, direction at both targets, 5 random at the higher;
+                                     # B_pt100 (end of pretraining, before mid-training) added by the user 2026-12-07
     steer_stage: [B_sft, B_dpo]      # unsteered and the direction at the higher target (proxy null)
     basis_far_mean_diag: 0.9         # proposed for prereg: map the chat direction through the chat->reader
                                      # rotation when that rotation's mean diagonal on the anchor span is below
