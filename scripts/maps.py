@@ -24,12 +24,24 @@ def unit(v):
 
 
 # ---------------------------------------------------------------- rotation plus scale
-def fit_rotation(X, Y):
-    """Centered Procrustes rotation and global scale. Returns a dict (the map)."""
+def fit_rotation(X, Y, prior_identity=False):
+    """Centered Procrustes rotation and global scale. Returns a dict (the map).
+
+    With fewer anchors than dimensions (n <= d) X'Y has rank < d, and plain Procrustes is fixed
+    only on the span the anchors cover; on the rest R is arbitrary (bug found 2026-12-07: a model
+    mapped onto itself with 1,000 anchors in 4,096 dims kept only n/d of the identity).
+    prior_identity=True (Phase 3: base vs chat of one family, which share their starting weights)
+    takes the rotation closest to X'Y + lam I instead: the data decide wherever the anchors give
+    evidence, and the identity fills the directions they don't cover. Identical inputs then give
+    exactly R = I. Across families there is no shared default, so Phase 4 needs n > d instead."""
     X, Y = np.asarray(X, np.float64), np.asarray(Y, np.float64)
     mx, my = X.mean(0), Y.mean(0)
     Xc, Yc = X - mx, Y - my
-    U, _, Vt = np.linalg.svd(Xc.T @ Yc, full_matrices=False)
+    C = Xc.T @ Yc
+    if prior_identity:
+        assert C.shape[0] == C.shape[1], "the identity prior needs equal widths"
+        C = C + 1e-4 * np.linalg.norm(C, 2) * np.eye(C.shape[0])  # tiny: only undetermined directions feel it
+    U, _, Vt = np.linalg.svd(C, full_matrices=False)
     R = U @ Vt
     s = np.linalg.norm(Yc) / np.linalg.norm(Xc @ R)
     return {"kind": "rotation", "R": R, "s": float(s), "mu_src": mx, "mu_dst": my}
@@ -151,9 +163,22 @@ def stability(X, Y, v, n_boot=20, seed=0):
     return float(C[np.triu_indices(n_boot, 1)].mean())
 
 
-def identity_distance(m):
+def anchor_span(X, rel_tol=1e-6):
+    """Orthonormal basis [d, k] of the directions the centered anchors span (k <= n - 1)."""
+    Xc = np.asarray(X, np.float64) - np.mean(X, 0)
+    _, S, Vt = np.linalg.svd(Xc, full_matrices=False)
+    return Vt[S > rel_tol * S[0]].T
+
+
+def identity_distance(m, X=None):
     """How far a square rotation is from the identity (Phase 3: base vs chat in one family):
-    mean of R's diagonal (1 = identity) and ||R - I||_F / sqrt(d) (0 = identity)."""
+    mean of R's diagonal (1 = identity) and ||R - I||_F / sqrt(d) (0 = identity).
+    Given the fit anchors X, also mean_diag_span: the mean diagonal of R restricted to the span
+    the anchors cover, the only part the data measure (the rest is the identity prior's)."""
     R = m["R"]
     d = R.shape[0]
-    return {"mean_diag": float(np.trace(R) / d), "rel_frobenius": float(np.linalg.norm(R - np.eye(d)) / np.sqrt(d))}
+    out = {"mean_diag": float(np.trace(R) / d), "rel_frobenius": float(np.linalg.norm(R - np.eye(d)) / np.sqrt(d))}
+    if X is not None:
+        B = anchor_span(X)
+        out.update(mean_diag_span=float(np.trace(B.T @ R @ B) / B.shape[1]), span_dims=int(B.shape[1]))
+    return out

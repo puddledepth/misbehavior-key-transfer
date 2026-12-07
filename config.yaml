@@ -190,12 +190,15 @@ phase345:
     steer_full: [A_base, B_base]     # H4: unsteered, direction at both targets, 5 random at the higher
     steer_stage: [B_sft, B_dpo]      # unsteered and the direction at the higher target (proxy null)
     basis_far_mean_diag: 0.9         # proposed for prereg: map the chat direction through the chat->reader
-                                     # rotation when that rotation's mean diagonal is below this
+                                     # rotation when that rotation's mean diagonal on the anchor span is below
+                                     # this; the rotation has an identity prior off the span (fix 2026-12-07)
     pretrain_dataset: allenai/dolma3_mix-6T-1025-7B   # OLMo 3 7B's stage-1 mix (model card); 4 TB: streamed
     pretrain_docs: {main: 100000, pilot: 20000, dry: 4}
     pretrain_max_tokens: 512         # implementation choice: each document's first 512 tokens are scored
     pretrain_top: 200
   phase4:
+    anchors: {pilot: [5000, 1000]}   # cross-family rotations need more fit anchors than width (4,096);
+                                     # bug found 2026-12-07, fix approved by user; main uses phase345.anchors
     n_boot: 20
     gate3_min_stability: 0.5         # proposed default (SKILL.md "Gates")
     n_random_rotations: 5

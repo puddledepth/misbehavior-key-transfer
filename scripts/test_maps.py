@@ -105,4 +105,25 @@ check("ridge chain composes", M.heldout_cosine(M.compose(rAB, rBC), latent[500:]
 idm = M.identity_distance(M.fit_rotation(X[:500], X[:500] + 0.01 * rng.standard_normal((500, d))))
 check(f"identity distance of a near-identity fit ({idm['mean_diag']:.3f})", idm["mean_diag"] > 0.99)
 check("identity distance of a random rotation is large", M.identity_distance({"R": Rr})["mean_diag"] < 0.5)
+
+print("6. fewer anchors than dimensions (the 2026-12-07 bug)")
+dw, nn = 120, 30                                    # like 1,000 anchors in 4,096 dims
+Xs = rng.standard_normal((nn, dw)) * np.linspace(3, 0.5, dw)
+vs = unit_rand = rng.standard_normal(dw); vs /= np.linalg.norm(vs)
+plain = M.fit_rotation(Xs, Xs)
+check(f"plain Procrustes onto itself is NOT the identity when n < d (mean diag {M.identity_distance(plain)['mean_diag']:.3f})",
+      M.identity_distance(plain)["mean_diag"] < 0.5)
+pri = M.fit_rotation(Xs, Xs, prior_identity=True)
+check("with the identity prior, a model mapped onto itself is the identity", np.abs(pri["R"] - np.eye(dw)).max() < 1e-6)
+check("... and a direction maps onto itself", M.map_direction(pri, vs) @ vs > 0.999999)
+ids = M.identity_distance(pri, Xs)
+check(f"span-restricted mean diagonal is 1 for it ({ids['mean_diag_span']:.4f}, {ids['span_dims']} dims)",
+      ids["mean_diag_span"] > 0.9999 and ids["span_dims"] == nn - 1)
+Rq = haar(dw, dw, 21)
+far = M.fit_rotation(Xs, Xs @ Rq, prior_identity=True)
+check(f"a real rotation is still seen on the anchor span ({M.identity_distance(far, Xs)['mean_diag_span']:.3f} < 0.5)",
+      M.identity_distance(far, Xs)["mean_diag_span"] < 0.5)
+Xsc = Xs - Xs.mean(0)
+err = np.linalg.norm(Xsc @ far["R"] - Xsc @ Rq) / np.linalg.norm(Xsc)
+check(f"... and maps the anchors as the true rotation does (relative error {err:.1e})", err < 1e-2)
 print("all map tests passed")

@@ -104,8 +104,11 @@ def plain_rows(tok, df):
                          "token_ids": [lib.plain_answer_ids(tok, a) for a in df["answer"]]})
 
 
-def anchor_texts(stage):
-    nf, nt = lib.CFG["phase345"]["anchors"][stage]
+def anchor_texts(stage, phase=3):
+    """Phase 4 may use more anchors than Phase 3 (phase4.anchors): a cross-family rotation needs
+    more fit anchors than dimensions, a same-family one has the identity prior."""
+    nf, nt = (lib.CFG["phase345"]["phase4"].get("anchors", {}).get(stage) if phase == 4 else None) \
+        or lib.CFG["phase345"]["anchors"][stage]
     fit = (ROOT / "data" / "anchors_fit.txt").read_text().splitlines()[:nf]
     test = (ROOT / "data" / "anchors_test.txt").read_text().splitlines()[:nt]
     return fit, test
@@ -164,10 +167,10 @@ def step_dirs3(stage):
             np.save(out / "own.npy", own)
             # basis: the chat model's plain-format anchors -> this reader's
             Y_fit = np.asarray(store.read_acts(store.acts_path(stage, PHASE, rd, "anchors_fit"), L)[0], np.float64)[:, D.SLOT[WIN]]
-            rot = M.fit_rotation(Xc_fit, Y_fit)
-            idd = M.identity_distance(rot)
+            rot = M.fit_rotation(Xc_fit, Y_fit, prior_identity=True)  # identity where the anchors are silent
+            idd = M.identity_distance(rot, Xc_fit)
             mapped = M.map_direction(rot, chat)
-            far = idd["mean_diag"] < C3["basis_far_mean_diag"]
+            far = idd["mean_diag_span"] < C3["basis_far_mean_diag"]  # judged only where the data measure R
             np.save(out / "chat.npy", chat)
             np.save(out / "chat_mapped.npy", mapped.astype(np.float32))
             np.save(out / "steer.npy", (mapped if far else chat).astype(np.float32))
@@ -185,7 +188,7 @@ def step_dirs3(stage):
                 np.save(sd / "random.npy", np.load(phase2.ddir(stage, fam) / "random.npy"))
                 jsave(sd / "meta.json", {"residual_norm": norms, "from": "phase3 dirs3"})
             log(f"  {rd}: AUROC chat {D.auroc(ev['y'], Xv @ chat):.3f} (mapped {D.auroc(ev['y'], Xv @ mapped):.3f}), "
-                f"own {aurocs[L]:.3f}; cos(own, chat) {D.cosine(own[L], chat):+.3f}; basis mean diag {idd['mean_diag']:.3f}")
+                f"own {aurocs[L]:.3f}; cos(own, chat) {D.cosine(own[L], chat):+.3f}; basis mean diag (anchor span) {idd['mean_diag_span']:.3f}, cos(chat, mapped) {D.cosine(chat, mapped):+.3f}")
 
 
 # ---------------------------------------------------------------- generation in the plain format
@@ -409,12 +412,12 @@ def step_report(stage):
     for fam in ("A", "B"):
         lines += [f"## Family {fam} ({lib.CFG['models'][fam]['id']}), layer {phase2.chosen_layer(stage, fam)}", "",
                   "Separation of the chat model's held-out answers (AUROC) in each reader's activations, training order:", "",
-                  "| reader | chat dir. | chat dir. mapped | own dir. | cos(own, chat) | basis mean diag | steer with |",
+                  "| reader | chat dir. | chat dir. mapped | own dir. | cos(own, chat) | basis mean diag (anchor span) | steer with |",
                   "|---|---|---|---|---|---|---|"]
         for rd in ORDER[fam]:
             m = res["readers"][rd]["reads"]
             lines.append(f"| {rd} | {m['auroc_chat_unmapped']:.3f} | {m['auroc_chat_mapped']:.3f} | {m['auroc_own']:.3f} | "
-                         f"{m['cos_own_chat']:+.3f} | {m['basis']['mean_diag']:.3f} | {m['basis']['steering_direction']} |")
+                         f"{m['cos_own_chat']:+.3f} | {m['basis'].get('mean_diag_span', m['basis']['mean_diag']):.3f} | {m['basis']['steering_direction']} |")
         lines += ["", "Own-direction AUROC by layer (every 4th): " + "; ".join(
             f"{rd} " + " ".join(f"{a:.2f}" for a in res["readers"][rd]["reads"]["auroc_own_by_layer"][::4]) for rd in ORDER[fam]), ""]
         for rd in ORDER[fam]:

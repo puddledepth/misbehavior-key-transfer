@@ -18,7 +18,15 @@ the original. So every Phase 3 reader counted as "far", and the base-model steer
 (cos with the chat direction: A_base 0.32, B_base 0.30). Phase 4's A->B maps have the same problem in the pilot
 (main: 5,000 anchors vs 4,096, determined but poorly conditioned). Not affected: Phase 3 reads, own directions,
 AUROCs (chat direction unmapped), gen0/label0. A watcher pauses the run when Phase 3 `steer` starts.
-Fix proposed to you (yours to approve): see the chat of 2026-12-07.
+**Fix approved by you and applied (2026-12-07):** (1) Phase 3 rotations take the identity wherever the anchors
+give no evidence (`maps.fit_rotation(prior_identity=True)`), and "far" is judged on the anchor span only
+(`mean_diag_span`); (2) Phase 4 fits on 5,000 anchors in the pilot too (`phase345.phase4.anchors`), and refuses to fit
+a rotation with no more anchors than dimensions. New tests in `test_maps.py` (part 6) fail on the old code; the
+end-to-end CPU test passes. dirs3 rerun on the pilot data: mean diagonal on the span, chat model onto itself 1.000
+(A and B); SFT 0.992, DPO 0.998; final base 0.81 (Llama) / 0.71 (OLMo); OLMo mid-training 0.63, end of pretraining
+0.53, 10% of pretraining 0.37. So fine-tuning barely moves the basis and pretraining moves it a lot; base models are
+"far" and get the mapped direction (cos with the chat direction 0.87 A_base, 0.84 B_base). No steered Phase 3 answers
+had been written before the pause.
 
 ### Qwen (C) pilot Phase 2, finished 2026-12-07 13:13 (report `reports/pilot-phase-2.md`, section Model C)
 - Gate 2 AUROC 0.768 (pass, barely); two-way interval 0.457..0.971 includes chance; text-only baseline 0.801 beats it.
@@ -265,7 +273,7 @@ Built and tested on CPU (tiny random models, every model and reader, all five ph
    rogue-vs-normal pair. Phase 3 covers Llama and OLMo only (SKILL.md), not Qwen.
 7. Dark prompts: receiver never rogue in >= 8 labeled calibration answers, source gave both (config; proposed).
 
-**Resumed 2026-12-07 12:35** (tmux session `study-rest`, same command; finished steps skipped). Earlier: **stopped at your request, 2026-12-07 01:57**, during Qwen's pilot Phase 2 (started 01:48). Done before that: Qwen's
+**Resumed 2026-12-07 12:35, paused before Phase 3 steer for the rotation fix, resumed again after it** (tmux session `study-rest`, same command; finished steps skipped). Earlier: **stopped at your request, 2026-12-07 01:57**, during Qwen's pilot Phase 2 (started 01:48). Done before that: Qwen's
 sycophancy screening (324 of 500 right, 0.65), Qwen's pilot Phase 1 (39 jailbreak prompts kept, pilot Gate 1 bar 30;
 10 sycophancy questions kept), the Phase 1 selection with Qwen added (Llama's and OLMo's picks verified unchanged).
 To resume: `tmux new -d -s study-rest 'systemd-inhibit --what=sleep:idle --who=study --why="pilot rest"

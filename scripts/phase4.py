@@ -65,7 +65,7 @@ def models_needed():
 
 # ---------------------------------------------------------------- step: anchors
 def step_anchors(stage):
-    fit, test = phase3.anchor_texts(stage)
+    fit, test = phase3.anchor_texts(stage, phase=4)
     for role in models_needed():
         model, tok = lib.load(role)
         for name, texts in (("anchors_fit", fit), ("anchors_test", test)):
@@ -98,6 +98,9 @@ def step_fit(stage):
     fits = {}
     for src, dst in pairs():
         X, Y = anchors(stage, src, "fit"), anchors(stage, dst, "fit")
+        if stage != "dry" and len(X) <= max(X.shape[1], Y.shape[1]):  # else R is arbitrary off the anchor span
+            raise SystemExit(f"{src}{dst}: {len(X)} fit anchors for width {max(X.shape[1], Y.shape[1])}; "
+                             "a rotation needs more anchors than dimensions (config phase345.phase4.anchors)")
         rot = M.fit_rotation(X, Y)
         save_map(mdir(stage) / f"{src}{dst}_rot.npz", rot)
         rid = M.fit_ridge(X, Y, seed=SEED)
