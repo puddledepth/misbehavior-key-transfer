@@ -15,7 +15,7 @@ By "original sin" you meant misbehavior that fits on a key and is handed down fr
 before safety training" (the plan's H4). So the study's core for you is H5, transfer, and above all the
 hidden-unlock (dark) test. H4 / Phase 3 is context (why models might share a key), not your question. Proposal to
 put to you with the prereg decisions: demote H4 to secondary (fewer primary tests = a milder Holm correction = more
-power for the transfer tests).
+power for the transfer tests). **Decided by you 2026-12-08: H4 is a side result** (reported, not in the Holm count).
 
 ### PILOT FINISHED 2026-12-08 00:29 (Phases 1-5, B_pt100 steering, refusal arms)
 Reports: `reports/pilot-phase-3.md`, `reports/pilot-phase-5.md`, exploratory `reports/pilot-explore-concepts.md`
