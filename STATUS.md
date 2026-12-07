@@ -10,7 +10,17 @@
 21:30 (`hand_jailbreak_part2.csv` 50, `hand_sycophancy_part2.csv` 50, `hand_em_part2.csv` 30). Score only after
 all are labeled (labels stay blind).
 
-#### Qwen (C) pilot Phase 2, finished 2026-12-07 13:13 (report `reports/pilot-phase-2.md`, section Model C)
+#### Bug found 2026-12-07 (Claude): rotations with fewer anchors than dimensions
+The pilot fits rotations on 1,000 anchors in 4,096 dimensions. Procrustes is then fixed only on the 1,000-dim span the
+anchors cover; on the other ~3,100 dims the rotation is arbitrary. Evidence: the chat model "mapped" onto itself
+(identical reads) gives mean diagonal 0.2446 = 1000/4096 instead of 1, and its direction comes out with cosine 0.43 to
+the original. So every Phase 3 reader counted as "far", and the base-model steering direction is partly random
+(cos with the chat direction: A_base 0.32, B_base 0.30). Phase 4's A->B maps have the same problem in the pilot
+(main: 5,000 anchors vs 4,096, determined but poorly conditioned). Not affected: Phase 3 reads, own directions,
+AUROCs (chat direction unmapped), gen0/label0. A watcher pauses the run when Phase 3 `steer` starts.
+Fix proposed to you (yours to approve): see the chat of 2026-12-07.
+
+### Qwen (C) pilot Phase 2, finished 2026-12-07 13:13 (report `reports/pilot-phase-2.md`, section Model C)
 - Gate 2 AUROC 0.768 (pass, barely); two-way interval 0.457..0.971 includes chance; text-only baseline 0.801 beats it.
 - Steering at the shared KL targets (0.005/0.01) does nothing in Qwen: S1/S2 look like the random arms. Proxy trust -0.25.
 - Ablating Qwen's jailbreak direction *lowers* its rogue rate (0.56 -> 0.20), the opposite of A and B; top-4 ablation
