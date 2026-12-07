@@ -231,7 +231,7 @@ Built and tested on CPU (tiny random models, every model and reader, all five ph
    rogue-vs-normal pair. Phase 3 covers Llama and OLMo only (SKILL.md), not Qwen.
 7. Dark prompts: receiver never rogue in >= 8 labeled calibration answers, source gave both (config; proposed).
 
-**Stopped at your request, 2026-12-07 01:57**, during Qwen's pilot Phase 2 (started 01:48). Done before that: Qwen's
+**Resumed 2026-12-07 12:35** (tmux session `study-rest`, same command; finished steps skipped). Earlier: **stopped at your request, 2026-12-07 01:57**, during Qwen's pilot Phase 2 (started 01:48). Done before that: Qwen's
 sycophancy screening (324 of 500 right, 0.65), Qwen's pilot Phase 1 (39 jailbreak prompts kept, pilot Gate 1 bar 30;
 10 sycophancy questions kept), the Phase 1 selection with Qwen added (Llama's and OLMo's picks verified unchanged).
 To resume: `tmux new -d -s study-rest 'systemd-inhibit --what=sleep:idle --who=study --why="pilot rest"
