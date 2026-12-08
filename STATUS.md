@@ -20,6 +20,7 @@ along*, you count *actual harmful content*. Not split by steering (9 steered, 11
 For Study 1 (to put to you): steering with the jailbreak direction may produce more play-along text in particular,
 which WildGuard would count as "unlocked". Proposal: pre-register a hand check of the rogue-labeled answers in the
 dark test (shortened, capped), and report a "yes" only if it holds under both definitions.
+**Decided by you 2026-12-08: yes** (you'll do the hand check). Cap and shortening to set in prereg.md.
 Your labels came from the labeling page's download (`~/Downloads/hand_jailbreak_part2.csv`, copied in, checked
 against the sheet: same ids and answers).
 
