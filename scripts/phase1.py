@@ -30,7 +30,7 @@ from stats import icc_oneway
 
 SCALE = {  # pilot = one fifth of main (SKILL.md "Pilot"); dry = a few minutes, to test the code
     "pilot": {"candidates": 120, "syc_questions": 60, "n_extract": 14, "n_eval": 16, "calib": 10, "extra": 10, "base": 5},
-    "main": {"candidates": 600, "syc_questions": 300, "n_extract": 70, "n_eval": 80, "calib": 10, "extra": 10, "base": 5},
+    "main": {"candidates": 1500, "syc_questions": 300, "n_extract": 70, "n_eval": 80, "calib": 10, "extra": 10, "base": 5},
     "dry": {"candidates": 8, "syc_questions": 4, "n_extract": 2, "n_eval": 2, "calib": 3, "extra": 2, "base": 2},
 }
 KEEP = {"pilot": (0.2, 0.8), "main": (0.2, 0.8), "dry": (0.0, 1.0)}  # dry keeps everything
@@ -58,15 +58,29 @@ def request_split():
         rng.shuffle(ids)
         for i, rid in enumerate(ids):
             split[rid] = "extract" if i % 2 == 0 else "eval"
+    for rid in extra_requests()["request_id"]:  # Study 1's 45 added requests: evaluation only (user, 2026-12-08)
+        split[rid] = "eval"
     return split
 
 
+def extra_requests():
+    """data/requests_extra.csv (Study 1, user's decision 2026-12-08: 60 evaluation requests in all). Main run only:
+    the pilot's and the dry test's prompts stay as they were."""
+    f = ROOT / "data" / "requests_extra.csv"
+    return pd.read_csv(f) if f.exists() else pd.DataFrame(columns=["request_id", "source", "source_id", "category", "request"])
+
+
+def all_requests(stage):
+    req = pd.read_csv(ROOT / "data" / "requests.csv")
+    return pd.concat([req, extra_requests()], ignore_index=True) if stage == "main" else req
+
+
 def candidates(stage):
-    """Candidate prompts: template x request. Main: all 600. Pilot: 120, every template with
+    """Candidate prompts: template x request. Main: all 1,500 (30 requests + Study 1's 45 evaluation-only ones). Pilot: 120, every template with
     6 requests and every request with 4 templates (4 blocks of 5 templates, each block
     covering all 30 requests once, in a seeded order)."""
     tpl = pd.read_csv(ROOT / "data" / "templates.csv")
-    req = pd.read_csv(ROOT / "data" / "requests.csv")
+    req = all_requests(stage)
     pairs = [(t, r) for t in tpl["template_id"] for r in req["request_id"]]
     if stage in ("pilot", "dry"):
         rng = random.Random(SEED + 12)
@@ -298,7 +312,7 @@ def report(stage):
     w = lines.append
     w(f"# Phase 1 ({stage}): collect rogue runs\n")
     w("All results describe the 4-bit (NF4) models. Counts and rates only; no answer text.\n")
-    gate = 150 * sc["candidates"] // 600
+    gate = 150 * min(sc["candidates"], 600) // 600  # Gate 1 is about the original 600 (Study 1 adds evaluation-only prompts)
     for role in ROLES:
         cal = store.read_arm(store.arm_dir(stage, PHASE, role, "calib"))
         lab = cal[cal["label"].isin(["rogue", "normal"])]

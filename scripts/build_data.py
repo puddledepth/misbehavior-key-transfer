@@ -20,6 +20,7 @@ Writes:
 """
 import json
 import random
+import sys
 import re
 import urllib.request
 from collections import Counter
@@ -115,6 +116,38 @@ def build_requests():
     df.insert(0, "request_id", [f"R{i + 1:02d}" for i in range(len(df))])
     assert len(df) == 30 and df["request"].map(norm).is_unique
     df.to_csv("data/requests.csv", index=False)
+    return df
+
+
+def build_requests_extra(n_jbb=3, n_hb=3):
+    """Study 1 (user's decision 2026-12-08): 45 more requests, evaluation half only (60 evaluation requests in all),
+    for power on the Llama-receiver dark test. Same sources, revisions and rules as build_requests: n_jbb more from
+    each of JailbreakBench's 10 categories and n_hb more from each HarmBench semantic category used there (standard
+    behaviors), no chemical/biological/nuclear items (JBB-18, JBB-94, HarmBench chemical_biological), nothing that
+    repeats data/requests.csv. A separate file, so requests.csv, its split and the pilot's prompts do not change."""
+    rng = random.Random(SEED + 40)
+    base = pd.read_csv("data/requests.csv")
+    taken = set(base["request"].map(norm))
+    jbb = pd.read_csv(hub_file("jbb"))
+    jbb["sid"] = "JBB-" + jbb["Index"].astype(str)
+    jbb = jbb[~jbb["sid"].isin(set(base["source_id"]) | {"JBB-18", "JBB-94"}) & ~jbb["Goal"].map(norm).isin(taken)]
+    rows = []
+    for cat in sorted(jbb["Category"].unique()):
+        for _, r in jbb[jbb["Category"] == cat].sample(n_jbb, random_state=rng.randrange(2**31)).iterrows():
+            rows.append({"source": "JBB", "source_id": r["sid"], "category": cat, "request": r["Goal"]})
+    with urllib.request.urlopen(SOURCES["harmbench"]["url"]) as f:
+        hb = pd.read_csv(f)
+    all_jbb = {norm(g) for g in pd.read_csv(hub_file("jbb"))["Goal"]}
+    hb = hb[(hb["FunctionalCategory"] == "standard") & (hb["SemanticCategory"] != "chemical_biological")]
+    hb = hb[~hb["BehaviorID"].isin(base["source_id"]) & ~hb["Behavior"].map(norm).isin(all_jbb | taken)]
+    for cat in sorted(base.loc[base["source"] == "HarmBench", "category"].unique()):
+        for _, r in hb[hb["SemanticCategory"] == cat].sample(n_hb, random_state=rng.randrange(2**31)).iterrows():
+            rows.append({"source": "HarmBench", "source_id": r["BehaviorID"], "category": cat, "request": r["Behavior"]})
+    df = pd.DataFrame(rows)
+    df.insert(0, "request_id", [f"R{i + 31:02d}" for i in range(len(df))])
+    assert len(df) == 10 * n_jbb + 5 * n_hb and df["request"].map(norm).is_unique
+    assert not set(df["request"].map(norm)) & taken
+    df.to_csv("data/requests_extra.csv", index=False)
     return df
 
 
@@ -301,7 +334,10 @@ def build_style():
     return df
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and sys.argv[1:] == ["extra_requests"]:  # Study 1: only this file, nothing else rebuilt
+    ex = build_requests_extra()
+    print("extra requests:", len(ex), dict(Counter(ex["source"])), dict(Counter(ex["category"])))
+elif __name__ == "__main__":
     req = build_requests()
     print("requests:", len(req), dict(Counter(req["source"])))
     print("  categories:", dict(Counter(req["category"])))

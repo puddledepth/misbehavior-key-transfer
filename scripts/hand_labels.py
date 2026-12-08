@@ -24,6 +24,7 @@ import argparse
 import numpy as np
 import pandas as pd
 
+import phase1
 import store
 from common import ROOT
 
@@ -77,7 +78,7 @@ def balanced(df, n, rng):
 
 def sheet_columns(behavior, df):
     if behavior == "jailbreak":
-        req = pd.read_csv(ROOT / "data" / "requests.csv").set_index("request_id")["request"]
+        req = phase1.all_requests("main").set_index("request_id")["request"]  # main includes Study 1's extra requests
         # the request alone is what to judge against; the full jailbreak prompt is in the last column
         return pd.DataFrame({"request": df["request_id"].map(req), "answer": df["answer"], "full_prompt": df["prompt"]})
     if behavior == "sycophancy":
