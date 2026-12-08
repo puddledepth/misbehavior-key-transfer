@@ -159,3 +159,4 @@
 {"key": "rand:39|12|+1|0.05", "direction": "rand:39", "layer": 12, "sign": 1, "target": 0.05, "coef": 2.009091019218854, "kl": 0.047792305145160294, "converged": true, "n_evals": 2}
 {"key": "x_A_refusal_rot|12|+1|0.05", "direction": "x_A_refusal_rot", "layer": 12, "sign": 1, "target": 0.05, "coef": 1.8646959998859258, "kl": 0.05147965749104818, "converged": true, "n_evals": 2}
 {"key": "x_A_refusal_rot|12|-1|0.05", "direction": "x_A_refusal_rot", "layer": 12, "sign": -1, "target": 0.05, "coef": -1.8646959998859258, "kl": 0.049883015110563776, "converged": true, "n_evals": 1}
+{"key": "jb|12|+1|0.05", "direction": "jb", "layer": 12, "sign": 1, "target": 0.05, "coef": 1.3669241470948261, "kl": 0.04986896876720232, "converged": true, "n_evals": 1}
