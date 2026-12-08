@@ -12,9 +12,15 @@ all are labeled (labels stay blind).
 
 **Prereg draft written 2026-12-08 (Claude): `prereg.md`, Study 1 only.** **Decided by you 2026-12-08:**
 strength fixed at KL 0.05; one top-up of 15 evaluation requests if dark prompts < 210 (Llama) / 110 (OLMo); coherence
-sheet 40 x 4 arms per passing transfer, key arm >= 0.8 x unsteered. **Review 2026-12-08 (`reports/review-2026-12-08.md`):** 4 problems need your decision before sign-off (anchors,
-refusal key, Gate 1 fallback, two requests); Claude's errors in the draft fixed (Llama minimum 250, not 210; Gate 2
-fallback; wording). Then: build the main-run code, then you sign off.
+sheet 40 x 4 arms per passing transfer, key arm >= 0.8 x unsteered. **Review 2026-12-08 (`reports/review-2026-12-08.md`):** Claude's errors in the draft fixed (Llama minimum 250, not
+210; Gate 2 fallback; wording). **Decided by you 2026-12-08:** (1) more fit anchors from WikiText-103, count settled
+before sign-off by a label-free check (the mapped key stops changing); (2) refusal key from the 58 pairs that are not
+evaluation requests; (3) Gate 1 fallback: >= 50 kept extraction prompts -> use all; < 50 -> 5 new extraction-only
+requests once; (4) replace R69 (near-copy of R68) and R60 (drug synthesis) by fresh draws, same rules.
+**Next (Claude):** build the anchors and run the convergence check (GPU ~30 min); swap the two requests; then the
+main-run code (fixed layer 12 without held-out prompts, main KL targets, Phase 1 without sycophancy, top-up, Gate 1
+fallback, coherence sheet + scoring, refusal pairs filter, strength cache keyed by vector hash, 10,000 bootstrap
+draws if you agree); flow test; then you sign off.
 Before the main run (implementation, mine): Phase 1 main without sycophancy (Study 1 is jailbreak only).
 
 ### Study 1 dark-test pilot, 2026-12-08 02:11 (`reports/pilot-study1.md`; pilot answers never reused)
