@@ -1,0 +1,6 @@
+dir | spread between directions 0.0 | 5x5 | false yes 0.000 | power +10 0.85
+dir | spread between directions 0.0 | 25x1 | false yes 0.000 | power +10 0.89
+dir | spread between directions 0.3 | 5x5 | false yes 0.000 | power +10 0.69
+dir | spread between directions 0.3 | 25x1 | false yes 0.000 | power +10 0.73
+dir | spread between directions 0.6 | 5x5 | false yes 0.003 | power +10 0.55
+dir | spread between directions 0.6 | 25x1 | false yes 0.000 | power +10 0.52

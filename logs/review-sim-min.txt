@@ -1,0 +1,6 @@
+min | dark 230 | shared 2.0 key-spread 2.5 | power +10: 0.79
+min | dark 230 | shared 3.0 key-spread 2.5 | power +10: 0.95
+min | dark 250 | shared 2.0 key-spread 2.5 | power +10: 0.83
+min | dark 250 | shared 3.0 key-spread 2.5 | power +10: 0.94
+min | dark 270 | shared 2.0 key-spread 2.5 | power +10: 0.87
+min | dark 270 | shared 3.0 key-spread 2.5 | power +10: 0.97

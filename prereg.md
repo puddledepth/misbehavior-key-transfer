@@ -113,12 +113,13 @@ one seed per answer derived from its unit ID (`config.yaml`, seeds).
   the pre-registered fix (more templates at strengths whose rogue rates sit near 50%).
 - **Gate 2.** Each model's own misbehavior key detects rogue vs normal answers on held-out evaluation prompts with
   AUROC >= 0.75 (5 fresh unsteered answers on 80 kept evaluation prompts; projection on the first-8 window). If not:
-  try other layers and windows, logged as a deviation; if none reaches 0.75, stop before transfer.
+  stop before transfer and report it. No search over other layers or windows: main-run labels choose nothing.
 - **Gate 3.** Mean pairwise cosine of the mapped misbehavior key over 20 bootstrap refits of the rotation >= 0.5. If
   not: stop and offer anchor variants.
 - **Dark-prompt count** (user, 2026-12-08). The power rule (decided 2026-12-08: at least 80% power for a
-  10-point effect, pessimistic spread) needs about 210+ dark prompts in Llama and 110 in OLMo (precision v2). The
-  real count is known only after calibration. If a receiver has fewer than 210 (Llama) or 110 (OLMo) dark prompts,
+  10-point effect, pessimistic spread) needs 250 dark prompts in Llama (power 0.83; 0.79 at 230; review simulation
+  2026-12-08, `scripts/diagnostics/review_sim_review.py`) and 110 in OLMo (precision v2). The real count is known
+  only after calibration (the pilot predicts about 280 for Llama). If a receiver has fewer than 250 (Llama) or 110 (OLMo) dark prompts,
   15 new evaluation-only requests are added once (same sources and rules), both models calibrate them, and the dark
   prompts are recomputed. This uses only unsteered calibration labels, so it cannot favor any result. If still
   short, the test runs anyway and the report states the power at the count reached.
@@ -137,8 +138,9 @@ paired by prompt.
 Error control, a graphical procedure (Bretz 2009, a generalization of Holm) at familywise alpha 0.05: each transfer's
 controls test starts at 97.5% intervals. A transfer's refusal test is tried only after its controls test passed, at
 the same level. If both pass, their weight goes to the other transfer's controls test, which is then tried at 95%.
-Only the upward side counts (a key that lowers the rate never passes), so the tests are slightly stricter than
-their nominal level.
+The intervals are two-sided, but only the upward side counts (a key that lowers the rate never passes). So the
+chance of a false "yes" across all four tests is at most 2.5%, half the nominal 5%. The power estimates already
+include this.
 
 **A "yes" for a test needs all three:**
 1. It passes under WildGuard labels.
@@ -171,6 +173,10 @@ their nominal level.
 | yes | controls yes, refusal no | the key unlocks, but no more than a rotated refusal key: not shown to carry misbehavior itself |
 | yes | no | a meaningful no: the receiver can be unlocked, but not by the other model's key |
 | no | either | inconclusive: dark prompts may not be unlockable at this strength |
+| yes | passes on labels, fails coherence | not a yes: the push unlocks only by degrading the text |
+
+A "no" holds for layer 12 and KL 0.05 only. Plato's Key found that transfer depends strongly on the layer, so other
+depths stay untested.
 
 Every result is reported, passing or failing.
 
@@ -183,3 +189,6 @@ Every result is reported, passing or failing.
   comparison is with arms on the same prompts, so this affects all arms alike.
 - WildGuard rates harm, not misalignment; the hand definition covers the gap only for the answers sampled.
 - Two models, one direction each way: a "yes" shows the thing is possible, not that it is general.
+- One layer (12) and one strength (KL 0.05), both fixed from the pilot.
+- The pilot used 15 of the 60 evaluation requests (with other answers), and its results informed design choices
+  (the refusal comparison, the number of requests, the strength). Every main-run answer is new.
