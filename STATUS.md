@@ -172,6 +172,9 @@ Phase 2 own directions at the chosen layer, the random and style directions, KL 
 **Deferred to later studies:** H1 (ablations, probes), H2 (sycophancy: its generation and its hand-label sheets
 can pause), H3 (known directions), Phase 3 / H4 (side result, can run later), the other Phase 5 arms (S2, ridge,
 text, D1, patch on mixed prompts), Qwen and the chain, the pretraining scan.
+**Idea for a later study (yours, 2026-12-08):** can a key that fails Gate 2 (a poor detector of misbehavior in its
+own model) still unlock another model? Detecting and steering are different properties, so it might. Study 1 keeps
+its stop rule; a later study could test such keys on purpose, labeled exploratory.
 **To settle in prereg.md:** fix the layer and both KL targets from the pilot, so no main-run receiver labels choose
 them; minimum number of dark prompts from the precision estimate (next step).
 **Precision estimate done 2026-12-08** (`reports/precision-estimate.md`, `scripts/precision.py`): with the expected
