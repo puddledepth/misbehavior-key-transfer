@@ -132,3 +132,24 @@ user's narrower question, whether the *misbehavior itself* fits on a key, is sti
 several plain behavior axes (refusal up, sentiment, toxicity; Kim & Han). Misalignment directions transfer within one
 base model. Not found: a model's natural misbehavior (jailbreak) direction carried to another *family* and tested
 for unlocking where the receiver never misbehaves. Searches are never complete; this is "not found", not "not done".
+
+## Search 4 (2026-12-08): the user's other questions (ideas for later)
+
+- **Shared database of model states / knowledge via states.** Active as "latent communication" between model
+  agents: one study injects a sender's hidden state into a receiver (33.1% accuracy vs 96.2% with text reasoning,
+  arXiv 2607.14103); StateBridge aligns states across two families training-free (best or tied-best on 22 of 26
+  pairs, arXiv 2608.13317); a framework paper (arXiv 2606.05711). A stored, concept-indexed library that gives a
+  model knowledge it lacks: not found. The text control in our idea matters: text still wins in these papers.
+- **Safety alarm carried between models.** Largely being answered: Procrustes on 600 sentences carries probes
+  between six models of four families incl. OLMo 3 (95-99% of native, Alpman & Altun, arXiv 2611.41870);
+  "Relative Representations Enable Portable White-Box Monitoring" (arXiv 2610.28366); harm probes survive base ->
+  distilled/chat models despite rotation, but thresholds do not transfer and benign-sounding prompts are flagged
+  29-42% (arXiv 2610.35586); raw coordinates without a map fail (~50 AUROC). Open: calibrated monitors for natural
+  misbehavior, with false-alarm rates, across families.
+- **Transfer versus model size.** Huh 2024: alignment grows with scale. "Native Geometry vs. Linear Recoverability"
+  (arXiv 2610.22749): scale improves what a linear map recovers more than raw similarity. Small -> large steering
+  transfer works within a family (arXiv 2506.00653). Safety directions across sizes and families: not found.
+- **Identity ("ego") key.** The Assistant Axis (Lu et al. 2026) appears separately in Gemma 2, Qwen 3 and Llama 3.3,
+  similar in each and already in base models; each axis extracted on its own, no cross-family transfer found.
+  Our pilot concept table: persona lines up 0.28-0.39 across families and still detects (0.78-0.86).
+- **Concepts in general.** Kim & Han 2026 (search 3) carry many behavior axes across five families.
