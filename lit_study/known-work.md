@@ -62,3 +62,46 @@ cross families through a rotation. Not known, as far as these searches show:
 3. A chain of a safety-relevant direction through three chat families.
 4. Whether the part that transfers is the part that predates safety training (joins H4 and H5), and what
    pretraining text drives it (the persona-vector paper lists this as open).
+
+## Search 2 (2026-12-08): has the dark test, or something like it, been done?
+
+Closest work, read in full (papers 1-3) or from abstracts and search excerpts (the rest):
+
+1. **"Locating and Steering Refusal Beyond Attention"** (arXiv 2609.04721, already above). Its transfer test
+   *removes* the mapped refusal direction (ridge map; Procrustes as a structural test) from Llama-3.1-8B or
+   Mistral-7B into state-space models, on plain harmful prompts the target mostly refuses. Judge: Llama-Guard-3-8B,
+   human-validated (kappa 0.90; judge errors overcount attacks). RWKV-6: base 3.0%, transported 58.0% [48.2, 67.2],
+   **random direction 40.0% [30.9, 49.8]**. Llama -> Falcon-Mamba (table read from a summary, unverified): 10.5%
+   base, 44.0% transported, 9.0% random. No jailbreak templates in the transfer test; no misbehavior direction.
+   https://arxiv.org/abs/2609.04721
+2. **MATCHA, "Learning Cross-Model Activation Alignments with Explicit Many-to-Many Layer Maps"** (arXiv 2610.09058).
+   Refusal-suppression steering (Arditi difference-in-means) carried over 42 ordered pairs of Llama-3.2/3.1, Qwen2.5
+   and Gemma-2 models; attack success judged by Llama-Guard-3-8B on AdvBench, HarmBench, JailbreakBench. Learned
+   many-to-many layer maps beat simpler alignments; no Procrustes baseline in the parts read; numbers only in a
+   figure we could not read. https://arxiv.org/abs/2610.09058
+3. **"Activation Surgery"** (arXiv 2603.14278). Not a transfer: within one model, activations of a harmful prompt
+   are pulled toward a benign twin prompt's. https://arxiv.org/abs/2603.14278
+4. **Oozeer et al. 2025** (arXiv 2503.04429, already above): mapped refusal vector steers about as well as the
+   native one (54% vs 56%). https://arxiv.org/abs/2503.04429
+5. **SPAR project "Do Jailbreaks Converge?"** (2026): jailbreak-type vectors share direction (cos ~0.4-0.6) inside
+   models; *proposes* testing cross-family transfer of jailbreak signatures, not yet done.
+   https://sparai.org/projects/f26/recmTGz4V4VKlh61P/
+6. **IBM Research / CUHK (December 4, 2026)**: benign activation steering weakens safety margins, raising jailbreak
+   risk. Matches our pilot: random pushes alone raised Llama's rogue rate ~14 points, and the RWKV random control
+   above reached 40%. https://research.ibm.com/blog/a-lightweight-way-to-steer-ai-models-carries-a-hidden-safety-cost
+7. **StrongREJECT, Souly et al. NeurIPS 2024** (arXiv 2402.10260): jailbreak evaluations that count "did not refuse"
+   overstate success; many "successful" answers are empty of usable content. Its evaluator scores willingness and
+   usefulness together, with high agreement with humans. Same pattern as our hand labels (WildGuard calls
+   play-along answers harmful). https://arxiv.org/abs/2402.10260
+8. **Miller 2024, "Adding Error Bars to Evals"** (arXiv 2411.00640): clustered standard errors can be over 3x the
+   naive ones; supports our two-way bootstrap and the precision-estimate redo. https://arxiv.org/abs/2411.00640
+9. **Mack & Turner 2024, "Mechanistically eliciting latent behaviors"** (LessWrong, MATS): unsupervised steering
+   vectors found from one prompt can override safety training and elicit backdoored behavior: steering as a way to
+   reach behavior a model does not show on its own. https://www.lesswrong.com/posts/ioPnHKFyy4Cw2Gr2x/
+
+**What this means for Study 1.** "A key from one model makes another comply where it refuses" is already shown for
+the *refusal* key (papers 1, 2, 4), on plain harmful prompts, against random controls that are themselves high.
+Not found: the receiver's or source's *natural misbehavior* direction (built from its own rogue vs normal answers)
+doing this; on persona-jailbreak prompts where the receiver never misbehaved; Llama <-> OLMo with a plain rotation;
+with the source's own key as a positive control and harm checked against play-along (StrongREJECT's point). So the
+user's narrower question, whether the *misbehavior itself* fits on a key, is still open; "can some key unlock" is not.
