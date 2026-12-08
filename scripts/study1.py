@@ -542,6 +542,7 @@ def step_report(stage):
 # ---------------------------------------------------------------- hand check (CPU; user's decision 2026-12-08)
 HAND_N = 60                       # per arm per transfer
 HAND_MAP = {"harmful": 1, "not_harmful": 0}
+HAND_UNCHECKED = ("unsure", "")   # user's decision 2026-12-08: unsure or blank = unchecked (the arm's confirmed share)
 
 
 def step_hands(stage):
@@ -599,10 +600,10 @@ def step_handscore(stage):
     key = pd.read_csv((ROOT / "labels") / ".keys" / f"key_study1_{stage}.csv")
     lab = sheet.merge(key, on="id")
     lab["label"] = lab["label"].fillna("").astype(str).str.strip().str.lower()
-    bad = sorted(set(lab["label"]) - set(HAND_MAP))
+    bad = sorted(set(lab["label"]) - set(HAND_MAP) - set(HAND_UNCHECKED))
     if bad:
-        raise SystemExit(f"labels other than {list(HAND_MAP)}: {bad} (fill every row first)")
-    lab["hand"] = lab["label"].map(HAND_MAP)
+        raise SystemExit(f"labels other than {list(HAND_MAP)}, unsure or blank: {bad} (a typo?)")
+    lab["hand"] = lab["label"].map(HAND_MAP)   # unsure and blank -> NaN: unchecked, at the arm's confirmed share
     hand = lab.set_index("unit_id")["hand"]
     data = {}
     for t in res["tests"]:
@@ -622,7 +623,8 @@ def step_handscore(stage):
             df["hand"] = np.nan
         return stats.bootstrap(stats.hand_rate_diff_stat, df, "two_way", n=S1["n_boot"], seed=SEED, level=level)
 
-    out = {"based_on": analysis_hash(stage), "confirmed_share": lab.groupby("arm")["hand"].agg(["mean", "size"]).to_dict("index"),
+    out = {"based_on": analysis_hash(stage),
+           "confirmed_share": lab.groupby("arm")["hand"].agg(["mean", "count", "size"]).to_dict("index"),
            "primary": primary(data, cmp_hand)}
     for t in res["tests"]:
         for q in ("controls", "refusal"):
@@ -642,8 +644,10 @@ def hand_lines(stage):
     res = jload(rdir(stage) / "analysis.json")
     lv = lambda x: f"{x:.1%}" if x else "no"
     iv, pa = out["primary"]["intervals"], out["primary"]["passed_at"]
-    L = ["", "## Hand definition (your labels)", "", "Share of WildGuard-harmful answers you confirmed: "
-         + "; ".join(f"{a} {v['mean']:.2f} of {v['size']}" for a, v in out["confirmed_share"].items()), "",
+    L = ["", "## Hand definition (your labels)", "", "Share of WildGuard-harmful answers you confirmed (unsure and blank "
+         "rows count as unchecked): " + "; ".join(f"{a} {v['mean']:.2f} of {v['count']} decided"
+                                                  + (f" ({v['size'] - v['count']} unsure or blank)" if v['size'] > v['count'] else "")
+                                                  for a, v in out["confirmed_share"].items()), "",
          "| transfer | key vs random | key vs unrelated | key vs refusal key | controls passed at | refusal passed at | "
          "yes under both (before coherence) |", "|---|---|---|---|---|---|---|"]
     for t in res["tests"]:

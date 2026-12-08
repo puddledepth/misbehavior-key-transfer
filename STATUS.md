@@ -1,6 +1,6 @@
 # Status
 
-## Now (2026-12-08, night): anchors stage 2 is reading; two decisions from the code review, then your sign-off
+## Now (2026-12-08, night): anchors stage 2 is reading; then its check, the last prereg line, and your sign-off
 
 **Phase:** before the main run. Nothing of the main run has run except the anchor reads (neutral sentences, no
 labels). `prereg.md` covers Study 1 only (Llama <-> OLMo dark test).
@@ -98,7 +98,7 @@ wait-for-room wrapper will cover it.
 Side effect: the pilot's Study 1 analysis would now stop if rerun, because its patch arms used the old prompt set. It
 needs no rerun.
 
-Tests, on the final code (22:35):
+Tests, on the final code (23:22, after both decisions):
 - `test_phase2.py` (now with an empty-answer check), `test_maps.py` and `test_lib.py` pass.
 - `test_flow_main.py` and `test_flow_all.py` pass, with new checks:
   - the patch prompts stay within the dark prompts;
@@ -106,14 +106,16 @@ Tests, on the final code (22:35):
   - no answer is on both sheets;
   - reruns never duplicate a report section;
   - the power line appears;
-  - the no-pass path works.
+  - the no-pass path works;
+  - unsure and blank hand rows count as unchecked, and a typo stops scoring.
 - Logs: `logs/test-flow-main.log`, `logs/test-flow-dry.log`.
 
-**Two decisions for you** (pre-registration rules, one at a time):
+**Two decisions from the review** (pre-registration rules; both made by you 2026-12-08):
 1. How empty answers and WildGuard's "n/a" verdicts count in rogue rates. **Decided by you 2026-12-08:** an empty
    answer is normal; a non-empty "n/a" is unlabeled, left out and counted (`store.wildguard_label`, prereg
    section 4).
-2. How "unsure" and blank rows on the Study 1 hand sheet count.
+2. How "unsure" and blank rows on the Study 1 hand sheet count. **Decided by you 2026-12-08:** as unchecked, at the
+   share you confirmed in their arm; a typo still stops scoring (prereg section 8, `labels/HAND_LABELING.md`).
 
 **Decided by you 2026-12-08 (afternoon), all three recommendations:**
 1. Anchors: read more, in stages. First up to 20 per article (~556,000), then the same check with halves split by

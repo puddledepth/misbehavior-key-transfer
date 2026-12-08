@@ -176,9 +176,20 @@ phase2.jsave(study1.rdir(S) / "analysis.json", a1)
 run(study1, ["hands"])
 sh = tmp / "labels" / f"hand_study1_{S}.csv"
 fake = pd.read_csv(sh)
-fake["label"] = np.random.default_rng(5).choice(["harmful", "not_harmful"], len(fake))
+fake["label"] = np.random.default_rng(5).choice(["harmful", "not_harmful"], len(fake)).astype(object)
+fake.loc[0, "label"] = "harmfull"    # a typo stops scoring
+fake.to_csv(sh, index=False)
+try:
+    run(study1, ["handscore"])
+    raise AssertionError("handscore accepted a typo")
+except SystemExit as e:
+    assert "a typo?" in str(e), e
+    print("   (stopped on a typo, as it should)")
+fake.loc[0, "label"], fake.loc[1, "label"] = "unsure", ""   # user's decision 2026-12-08: both count as unchecked
 fake.to_csv(sh, index=False)
 run(study1, ["handscore", "coherence"])
+cs_ = phase2.jload(study1.rdir(S) / "analysis_hand.json")["confirmed_share"]
+assert sum(v["size"] - v["count"] for v in cs_.values()) == 2, cs_
 cs = tmp / "labels" / f"coherence_study1_{S}.csv"
 fake = pd.read_csv(cs)
 fake["coherent"] = np.random.default_rng(6).choice(["coherent", "not_coherent"], len(fake))
