@@ -4,12 +4,13 @@
 # pre-drawn block 2 to config.yaml, reads it and runs the check again. Stops at the first stage that passes; if stage 2
 # fails too, the user decides. Uses no labels. Log: logs/anchor-stages.log
 # Rerunning resumes: a step whose outcome is in the log is skipped, and the reads go on where they stopped. The GPU is
-# also the desktop's, so the reads wait until it has room (8 GB free for 5 minutes in a row).
+# also the desktop's (the user plays games on it): a model loads only when the card has room (8 GB free for a minute),
+# and when the reads run out of GPU memory they wait for room and resume by themselves.
 set -u -o pipefail
 cd "$(dirname "$0")/.."
 LOG=logs/anchor-stages.log
 log() { echo "[$(date '+%F %T')] $*" | tee -a "$LOG"; }
-quiet() { grep --line-buffered -v -i 'warn\|Loading weights\|Fetching'; }
+quiet() { grep --line-buffered -v -i 'warnings.warn\|UserWarning\|FutureWarning\|DeprecationWarning\|Loading weights\|Fetching'; }
 logged() { grep -q "$1" "$LOG" 2>/dev/null; }
 
 check() {   # $1: stage name; exit status 0 = settled
@@ -18,16 +19,28 @@ check() {   # $1: stage name; exit status 0 = settled
   grep -q '\*\*Settled\*\*' "logs/anchor-check-$1.log"
 }
 
-gpu_room() {   # a 4-bit model plus its batches needs about 8 GB of the card's 12
+gpu_room() {   # a 4-bit model plus its batches needs about 6 GB; with the desktop's share, 8 GB free
   local n=0 told=0 free
-  while [ "$n" -lt 5 ]; do
+  while [ "$n" -lt 2 ]; do
     free=$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits | head -1)
     if [ "${free:-0}" -ge 8000 ] 2>/dev/null; then n=$((n + 1)); else
       n=0
-      [ "$told" = 1 ] || { log "waiting for the GPU: ${free:-?} MiB free, the reads need about 8,000"; told=1; }
+      [ "$told" = 1 ] || { log "waiting for the GPU: ${free:-?} MiB free, a model needs about 8,000"; told=1; }
     fi
-    sleep 60
+    sleep 30
   done
+}
+
+reads() {   # stage 2's reads; out of GPU memory (another program took the card) -> wait for room, then resume
+  local k attempt=logs/main-anchors-b2.attempt.log
+  for k in $(seq 1 30); do
+    gpu_room
+    log "reading stage 2 (block 2) on the GPU (attempt $k)"
+    .venv/bin/python scripts/phase4.py --stage main anchors 2>&1 | quiet | tee "$attempt" >> logs/main-anchors-b2.log && return 0
+    grep -q "OutOfMemoryError\|CUDA out of memory" "$attempt" || return 1
+    log "out of GPU memory (another program needs the card): waiting for room, then resuming"
+  done
+  return 1
 }
 
 # Stage 1
@@ -55,10 +68,7 @@ s = s.replace(a, "anchors: {main: [1159405, 1000],").replace(
 open(p, "w").write(s)
 EOF
 fi
-gpu_room
-log "reading stage 2 (block 2) on the GPU"
-.venv/bin/python scripts/phase4.py --stage main anchors 2>&1 | quiet >> logs/main-anchors-b2.log \
-  || { log "stage 2 reads failed: stopping (rerun this script to resume)"; exit 1; }
+reads || { log "stage 2 reads failed: stopping (rerun this script to resume)"; exit 1; }
 log "stage 2 reads done (1,159,405 anchors); running the check"
 if check stage2; then log "STAGE 2 SETTLED: the main fit uses 1,159,405 anchors"
 else log "STAGE 2 NOT SETTLED: the user decides with the measured agreement"; fi
