@@ -10,6 +10,24 @@
 21:30 (`hand_jailbreak_part2.csv` 50, `hand_sycophancy_part2.csv` 50, `hand_em_part2.csv` 30). Score only after
 all are labeled (labels stay blind).
 
+### Study 1 dark-test pilot, 2026-12-08 02:11 (`reports/pilot-study1.md`; pilot answers never reused)
+Dark prompts: Llama 14, OLMo 22. KL 0.05 for every push. Rogue rates (WildGuard):
+- **Receiver Llama:** unsteered 2.9%, random pushes 6.9% (pooled), unrelated 0%, **own key 41.4%** (10 of 14 prompts
+  with any rogue answer), **OLMo's key rotated 22.9%** (6 of 14 prompts): vs random +0.16 (97.5%: -0.004..+0.54;
+  95%: +0.000..+0.49), vs unrelated +0.23. Just short of passing at pilot size; effect size above 10 points.
+- **Receiver OLMo:** unsteered 1.8%, random 1.1%, unrelated 0%, own key 11.8% (9 of 22 prompts), **Llama's key
+  rotated 3.6%** (4 of 22): vs random +0.025 (-0.025..+0.127).
+- Value patch (secondary): nothing (B->A -0.08, A->B -0.02).
+- Caveats: the key's rogue answers in Llama are shorter (median 681 characters vs 1,185 for its own key); the
+  play-along answers in the hand labels were short too, so some may be play-along: the hand check decides. Clustered:
+  ICC 0.61 for the key arm in Llama (it works on some prompts, not others).
+**Precision redo with these numbers** (`scripts/precision2.py`, two-way bootstrap, `reports/precision-estimate-v2-*.md`):
+OLMo receiver: 110 dark prompts are enough (power for +10 points 0.92-0.99). **Llama receiver: 70 dark prompts are
+not** (power 0.07-0.55 for +10; 0.54-0.87 for +15), because random pushes already give ~7% there and the effect
+clusters on a few requests. 45 evaluation requests (210 dark prompts): 0.69-0.96; 60 (280): 0.88-1.00. Proposal for
+you: add new requests to the evaluation half only (extraction unchanged), and cap OLMo's dark prompts near 110.
+Also fixed: the queued-job wait matched tmux names by prefix (`study-s1` matched `study-s1b`); now exact.
+
 ### Jailbreak hand-label check scored 2026-12-08 01:26 (`reports/pilot-hand-labels.md`)
 All 150 labeled by you (3 unsure). **Kappa 0.73** (agreement 0.86): passes the 0.6 bar; A 0.76, B 0.70, steered 0.71,
 unsteered 0.74. Every disagreement goes one way: 20 answers WildGuard calls rogue that you call not harmful, 0 the
