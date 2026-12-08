@@ -228,19 +228,25 @@ def pool(model, tok, df, path, batch_size, log=print, layers=None):
         L = len(want)
     # resume only a file of the same answers, shape and kept layers (else a file pooled at other layers would be read
     # with the wrong layer map)
-    if path.exists() and ids_path.exists() and json.loads(ids_path.read_text()) == ids \
+    if path.exists() and ids_path.exists() and done_path.exists() and json.loads(ids_path.read_text()) == ids \
             and np.load(path, mmap_mode="r").shape == (L, len(ids), 3, D) \
             and (json.loads(lp.read_text()) if lp.exists() else None) == want:
         arr = np.lib.format.open_memmap(path, mode="r+")
         done = np.load(done_path)
     else:
+        # A fresh file. The done list is written before the id list, so a stop at any point leaves either a file that
+        # is rebuilt from scratch or one whose done list belongs to it (never an older file's done list). Review
+        # 2026-12-08: a stop during the first batch used to leave no done list, and every rerun then crashed.
+        done = np.zeros(len(ids), dtype=bool)
+        done_path.unlink(missing_ok=True)
+        ids_path.unlink(missing_ok=True)
         arr = np.lib.format.open_memmap(path, mode="w+", dtype=np.float16, shape=(L, len(ids), 3, D))
+        np.save(done_path, done)
         ids_path.write_text(json.dumps(ids))
         if want is not None:
             lp.write_text(json.dumps(want))
         elif lp.exists():
             lp.unlink()
-        done = np.zeros(len(ids), dtype=bool)
     todo = [i for i in np.argsort([-len(t) for t in df["token_ids"]]) if not done[i]]
     if not todo:
         return

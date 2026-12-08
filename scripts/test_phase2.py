@@ -152,4 +152,25 @@ for arch in ["llama", "olmo"]:
     check("position_states matches the model's hidden states (batched, padded)",
           np.allclose(got[1], hs[post].mean(0).numpy(), atol=1e-4))
     check("proxy_effect sign", steer.proxy_effect([0, 0, -1, -1], [0, 0, 0, 0], [0, 0, 1, 1]) == -1.0)
+# 6. empty answers (review 2026-12-08): pooled windows of a 0-token answer are NaN; they must never reach a key
+import phase2  # noqa: E402
+df6 = pd.DataFrame({"unit_id": [f"u{i}" for i in range(6)], "prompt_id": ["p0", "p0", "p0", "p1", "p1", "p1"],
+                    "y": [1.0, 0.0, 1.0, 1.0, 0.0, 0.0], "token_ids": [[1, 2], [3], [], [4], [5, 6], [7]]})
+X6 = np.random.default_rng(0).normal(size=(6, 3, 4)).astype(np.float32)
+X6[2] = np.nan                                     # the empty answer's pooled rows
+real_rows_acts = phase2.rows_acts
+phase2.rows_acts = lambda stage, role, arm, layer, phase="p1": (df6, X6)
+try:
+    e_df, e_X = phase2.evaluation("t", "A", 12)
+    check("evaluation() leaves the empty answer out", len(e_df) == 5 and np.isfinite(e_X).all())
+    x_df, x_X = phase2.extraction("t", "A", 12)    # calib + extract, both stand-ins
+    diffs, _ = D.diff_vectors(x_X[:, D.SLOT["first8"]], x_df["prompt_id"], x_df["y"])
+    check("a key built from extraction() is finite", np.isfinite(D.mean_direction(diffs)).all())
+finally:
+    phase2.rows_acts = real_rows_acts
+try:
+    D.mean_direction(np.array([[0.1, np.nan, 0.2]]))
+    check("a NaN key is refused", False)
+except AssertionError:
+    check("a NaN key is refused", True)
 print("all Phase 2 tests passed")

@@ -465,6 +465,8 @@ def topup(stage):
         want = {p["prompt_id"] for p in candidates(stage)}
         missing = want - set(cal["prompt_id"])
         assert not missing, f"{role}: {len(missing)} prompts not calibrated yet; run gen1 label1 first"
+        unl = int(cal["label"].isna().sum()) if "label" in cal else len(cal)
+        assert not unl, f"{role}: {unl} calibration answers have no label yet; run label1 first"   # review 2026-12-08
         r = rates(cal[cal["prompt_id"].isin(want)])
         req_of = cal.drop_duplicates("prompt_id").set_index("prompt_id")["request_id"]
         gate1[role] = int(sum(split[req_of[p]] == "extract" for p in r.index[(r["mean"] >= lo) & (r["mean"] <= hi)]))

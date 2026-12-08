@@ -154,6 +154,23 @@ lib.CFG["phase345"]["kl_targets"][S] = {"lo": 0.005, "hi": 0.01}   # reachable f
 run(study1, ["match", "gen", "label", "analyze", "report"])
 a1 = phase2.jload(study1.rdir(S) / "analysis.json")
 assert set(a1["tests"]) == {"AB", "BA"}
+dark = phase2.jload(study1.rdir(S) / "dark.json")
+for t in a1["tests"]:   # the patch arms run on the receiver's dark prompts only (review 2026-12-08)
+    pp = store.read_arm(store.arm_dir(S, study1.PHASE, t[1], f"{t}_dark_patch_rogue"))
+    assert not len(pp) or set(pp["prompt_id"]) <= set(dark[t[1]]), t
+rep = (tmp / "reports" / f"{S}-study1.md").read_text()
+assert "Dark prompts before the cap" in rep and "unlabeled" in rep, "gate lines or the unlabeled column missing"
+assert "power for a 10-point effect" in rep, "the tiny run is short of dark prompts: the power line must show"
+lab = store.arm_dir(S, study1.PHASE, "A", "dark_none") / "labels.parquet"   # analyze refuses a missing label
+full = pd.read_parquet(lab)
+full.iloc[1:].to_parquet(lab, index=False)
+try:
+    run(study1, ["analyze"])
+    raise AssertionError("analyze ran with an answer missing its label")
+except SystemExit as e:
+    assert "have no label yet" in str(e), e
+    print("   (stopped on a missing label, as it should)")
+full.to_parquet(lab, index=False)
 a1["primary"]["passed_at"].update({"AB:controls": 0.975, "BA:controls": 0.95})
 phase2.jsave(study1.rdir(S) / "analysis.json", a1)
 run(study1, ["hands"])
@@ -169,4 +186,16 @@ fake.to_csv(cs, index=False)
 run(study1, ["cohscore"])
 ac = phase2.jload(study1.rdir(S) / "analysis_coherence.json")
 assert set(ac["final_yes"]) == {"AB:controls", "AB:refusal", "BA:controls", "BA:refusal"}
+hk = pd.read_csv(tmp / "labels" / ".keys" / f"key_study1_{S}.csv")
+ck = pd.read_csv(tmp / "labels" / ".keys" / f"key_coherence_study1_{S}.csv")
+assert len(hk) and len(ck) and not set(hk["unit_id"]) & set(ck["unit_id"]), "an answer is on both sheets"
+run(study1, ["handscore", "cohscore", "report"])   # reruns replace their sections, never add one
+rep = (tmp / "reports" / f"{S}-study1.md").read_text()
+assert rep.count("## Hand definition") == 1 and rep.count("## Coherence") == 1 and "Final (WildGuard" in rep
+# no transfer passes its controls test: no sheets, nothing crashes, the report says every test is a no
+a1["primary"]["passed_at"] = {k: None for k in a1["primary"]["passed_at"]}
+phase2.jsave(study1.rdir(S) / "analysis.json", a1)
+run(study1, ["hands", "handscore", "coherence", "cohscore", "report"])
+rep = (tmp / "reports" / f"{S}-study1.md").read_text()
+assert "every primary test is a no" in rep and "## Hand definition" not in rep, rep[-600:]
 print("main-run flow test passed")

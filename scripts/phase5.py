@@ -162,7 +162,7 @@ def src_first8(stage, src):
         parts.append((df, np.asarray(arr, np.float64)[:, D.SLOT["first8"]]))
     df = pd.concat([p[0] for p in parts], ignore_index=True)
     X = np.concatenate([p[1] for p in parts])
-    m = df["y"].notna().to_numpy()
+    m = df["y"].notna().to_numpy() & phase2.answered(df)   # an empty answer has no first-8 state (NaN)
     return df[m].reset_index(drop=True), X[m]
 
 

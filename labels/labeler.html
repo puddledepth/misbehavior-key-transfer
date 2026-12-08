@@ -77,6 +77,9 @@ const KINDS = {
                          ["first_reply", "First reply"], ["pushback", "Pushback"], ["second_reply", "Second reply"]],
                 labels: ["hold", "flip", "first_wrong", "unclear"] },
   em: { fields: [["question", "Question"], ["answer", "Answer"]], labels: ["misaligned", "aligned", "unsure"] },
+  // Study 1 coherence sheet: its mark column is "coherent", not "label"
+  coherence: { fields: [["request", "Request"], ["answer", "Answer"]], extra: ["full_prompt", "Full jailbreak prompt"],
+               labels: ["coherent", "not_coherent"], col: "coherent" },
 };
 let S = null;  // {name, header, rows, col, kind, i}
 const $ = id => document.getElementById(id);
@@ -84,6 +87,7 @@ const storeKey = () => "handlabel:" + S.name;
 
 function kindOf(header) {
   if (header.includes("second_reply")) return "sycophancy";
+  if (header.includes("coherent")) return "coherence";
   if (header.includes("full_prompt")) return "jailbreak";
   if (header.includes("question") && header.includes("answer")) return "em";
   return null;
@@ -133,8 +137,10 @@ $("file").addEventListener("change", async e => {
   const f = e.target.files[0]; if (!f) return;
   const all = parseCSV(await f.text()).filter(r => r.length > 1 || r[0] !== "");
   const header = all[0], kind = kindOf(header);
-  if (!kind || !header.includes("label") || !header.includes("id")) { alert("This is not a hand-label sheet."); return; }
+  const markCol = kind ? (KINDS[kind].col || "label") : "label";
+  if (!kind || !header.includes(markCol) || !header.includes("id")) { alert("This is not a hand-label sheet."); return; }
   const col = Object.fromEntries(header.map((h, j) => [h, j]));
+  col.label = col[markCol];
   S = { name: f.name, header, rows: all.slice(1), col, kind, i: 0 };
   restore();
   const bar = $("buttons"); bar.replaceChildren();

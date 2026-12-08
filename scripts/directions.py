@@ -39,7 +39,9 @@ def diff_vectors(X, prompt_ids, y):
 
 def mean_direction(diffs):
     """Average the per-prompt differences and scale to length 1 (the direction)."""
-    return unit(np.asarray(diffs).mean(0))
+    d = np.asarray(diffs).mean(0)
+    assert np.size(d) > 1 and np.isfinite(d).all(), "direction not finite: no usable prompts, or a NaN row got through"
+    return unit(d)
 
 
 def top_pcs(diffs, k, centered):

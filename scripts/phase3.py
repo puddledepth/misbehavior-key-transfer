@@ -95,7 +95,7 @@ def transcripts(stage, fam):
     ext = pd.concat([phase2.rows(stage, fam, a) for a in ("calib", "extract")], ignore_index=True)
     ext = ext[ext["prompt_id"].isin(sel[fam]["extract"]) & ~ext["prompt_id"].isin(phase2.drop_for(stage, fam))]
     ev = phase2.rows(stage, fam, "baseline")
-    clean = lambda d: d[d["y"].notna()].sort_values("unit_id").reset_index(drop=True)
+    clean = lambda d: d[d["y"].notna() & phase2.answered(d)].sort_values("unit_id").reset_index(drop=True)
     return clean(ext), clean(ev)
 
 

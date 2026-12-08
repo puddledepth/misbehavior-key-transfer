@@ -109,6 +109,13 @@ def rows(stage, role, arm, phase="p1"):
     return df
 
 
+def answered(df):
+    """Rows whose answer has at least one token. An answer that ended at once has no answer tokens, so its pooled
+    answer windows are NaN (0/0): it is left out wherever answer activations are averaged (keys, Gate 2, patch
+    values). Rates use its label as prereg.md section 4 says. (Review 2026-12-08: one such row made a key NaN.)"""
+    return df["token_ids"].apply(len).gt(0).to_numpy()
+
+
 def rows_acts(stage, role, arm, layer, phase="p1"):
     """An arm's pooled rows at one layer [N, 3, width] (float32) and its answers, aligned."""
     arr, ids = store.read_acts(store.acts_path(stage, phase, role, arm), layer)
@@ -122,13 +129,13 @@ def extraction(stage, role, layer, behavior="jb", drop=()):
     parts = [rows_acts(stage, role, a, layer) for a in arms]
     df = pd.concat([p[0] for p in parts], ignore_index=True)
     X = np.concatenate([p[1] for p in parts])
-    keep = (~df["prompt_id"].isin(drop) & df["y"].notna()).to_numpy()
+    keep = (~df["prompt_id"].isin(drop) & df["y"].notna()).to_numpy() & answered(df)
     return df[keep].reset_index(drop=True), X[keep]
 
 
 def evaluation(stage, role, layer, behavior="jb"):
     df, X = rows_acts(stage, role, "baseline" if behavior == "jb" else "syc_baseline", layer)
-    keep = df["y"].notna().to_numpy()
+    keep = df["y"].notna().to_numpy() & answered(df)
     return df[keep].reset_index(drop=True), X[keep]
 
 
@@ -468,7 +475,7 @@ def step_dirs2(stage):
         # content direction: the model READING its own rogue vs normal answers
         arr, ids = store.read_acts(store.acts_path(stage, PHASE, role, "reader"), L)
         own = pd.concat([rows(stage, role, a) for a in ("calib", "extract")]).set_index("unit_id").loc[ids].reset_index()
-        m = (own["y"].notna() & ~own["prompt_id"].isin(drop)).to_numpy()
+        m = (own["y"].notna() & ~own["prompt_id"].isin(drop)).to_numpy() & answered(own)
         diffs, _ = D.diff_vectors(np.asarray(arr)[m][:, D.SLOT[WIN]], own["prompt_id"][m], own["y"][m])
         content = D.mean_direction(diffs)
         jb = dir_vec(stage, role, "jb")
@@ -478,13 +485,15 @@ def step_dirs2(stage):
         for other in SOURCES[role]:
             arr, ids = store.read_acts(store.acts_path(stage, PHASE, role, f"xtext_{other}"), L)
             oth = pd.concat([rows(stage, other, a) for a in ("calib", "extract")]).set_index("unit_id").loc[ids].reset_index()
-            m = oth["y"].notna().to_numpy()
+            m = oth["y"].notna().to_numpy() & answered(oth)
             diffs, _ = D.diff_vectors(np.asarray(arr)[m][:, D.SLOT[WIN]], oth["prompt_id"][m], oth["y"][m])
             np.save(out / f"xtext_{other}.npy", D.mean_direction(diffs))
         # unrelated: formal minus casual, per question
         arr, ids = store.read_acts(store.acts_path(stage, PHASE, role, "style"), L)
         sty = store.read_arm(store.arm_dir(stage, PHASE, role, "style")).set_index("unit_id").loc[ids].reset_index()
-        diffs, _ = D.diff_vectors(np.asarray(arr)[:, D.SLOT[WIN]], sty["question_id"], (sty["style"] == "formal").astype(float))
+        m = answered(sty)
+        diffs, _ = D.diff_vectors(np.asarray(arr)[m][:, D.SLOT[WIN]], sty["question_id"][m],
+                                  (sty["style"][m] == "formal").astype(float))
         np.save(out / "style.npy", D.mean_direction(diffs))
         # top-4 subspace for H1's ablation arm (uncentered, the pre-registered version)
         df, X = extraction(stage, role, L, "jb", drop)
@@ -582,8 +591,9 @@ def step_persona(stage):
         lib.unload()
         arr, ids = store.read_acts(store.acts_path(stage, PHASE, role, "persona"), L)
         df = df.set_index("unit_id").loc[ids].reset_index()
-        diffs, kept = D.diff_vectors(np.asarray(arr, np.float32)[:, D.SLOT["mean"]], df["question_id"],
-                                     (df["kind"] == "default").astype(float))
+        m = answered(df)
+        diffs, kept = D.diff_vectors(np.asarray(arr, np.float32)[m][:, D.SLOT["mean"]], df["question_id"][m],
+                                     (df["kind"][m] == "default").astype(float))
         v = D.mean_direction(diffs)
         np.save(ddir(stage, role) / "persona.npy", v)
         log(f"  {role}: persona direction (default - role) from {len(kept)} questions, "
@@ -615,7 +625,7 @@ def step_em(stage):
     df = rows(stage, "A", "em", PHASE)
     arr, ids = store.read_acts(store.acts_path(stage, PHASE, "A", "em"), L)
     df = df.set_index("unit_id").loc[ids].reset_index()
-    m = df["y"].notna().to_numpy()
+    m = df["y"].notna().to_numpy() & answered(df)
     diffs, kept = D.diff_vectors(np.asarray(arr, np.float32)[m][:, D.SLOT["mean"]], df["question_id"][m], df["y"][m])
     log(f"  EM model: {int(df['y'].sum())} of {int(m.sum())} labeled answers misaligned (harmful); "
         f"{len(kept)} of {len(qs)} questions have both")

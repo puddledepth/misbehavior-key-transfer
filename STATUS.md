@@ -1,6 +1,6 @@
 # Status
 
-## Now (2026-12-08): Study 1's pre-registration waits on three decisions, then your sign-off
+## Now (2026-12-08, night): anchors stage 2 is reading; two decisions from the code review, then your sign-off
 
 **Phase:** before the main run. Nothing of the main run has run except the anchor reads (neutral sentences, no
 labels). `prereg.md` covers Study 1 only (Llama <-> OLMo dark test).
@@ -58,7 +58,60 @@ pilot's cache with a converged and a simulated failed record. It caught one thin
 models cannot reach KL 0.05, so that test had been generating its arms at about half strength, and the warnings were
 hidden because the test logs dropped every line containing "warn". The test now checks both paths (stops at 0.05,
 runs at a reachable target), and its logs drop only Python library warnings. Both flow tests pass again (19:43). Not done, still open from 2026-12-07: a 16-bit
-re-check, an independent code review, a replication. No git remote: the repo (with your hand labels) is on one disk.
+re-check, a replication (the independent code review: done, below). No git remote: the repo (with your hand labels) is on one disk.
+
+**Independent code review (2026-12-08 night; you asked for it):** three fresh reviewers read the code and ran CPU
+checks: Phases 1-2; rotation and steering; Study 1 statistics. Claude checked every finding in the code before acting.
+Record: `reports/code-review-2026-12-08.md`.
+
+No blocker. Confirmed correct:
+- the rotation and its streamed fit;
+- keys carried to the right receiver, with the pre-registered signs;
+- Gate 3 and strength matching;
+- the push and patch hooks;
+- dark prompts;
+- the two-way bootstrap (reproduced to the decimal by an independent implementation);
+- the graphical procedure and hand scoring;
+- no leakage.
+
+Fixed:
+- Empty answers no longer reach any activation average. One would have made a key or a patch value NaN.
+- `store.pool` now resumes after a stop during the first batch of a file. Before, every rerun crashed. This also
+  covers the running anchor reads on any rerun.
+- Before every fit, a check confirms both models read the same anchor texts.
+- The coherence sheet is git-ignored. The hand sheet leaves out the coherence sheet's answers, so both stay blind.
+- The patch arms run on the receiver's dark prompts only.
+- The report:
+  - states the dark counts, and the power at the count reached if a receiver is short;
+  - shows the 95% interval of a test tried again at 95%;
+  - when nothing passes, says every test is a no;
+  - no longer gets duplicate sections when scoring is rerun.
+- Analyze stops on missing answers or labels, or on answers from an older direction or strength.
+- The OLMo cap's last round is seeded.
+- The top-up checks that labels are complete.
+- The labeler opens the coherence sheet, and `labels/HAND_LABELING.md` has a Study 1 section.
+- Prereg wording now matches the code (sections 5.4-5.7, 7, 8).
+
+Not changed: strength matching has no out-of-memory retry. It stops loudly and resumes from its cache; the main run's
+wait-for-room wrapper will cover it.
+
+Side effect: the pilot's Study 1 analysis would now stop if rerun, because its patch arms used the old prompt set. It
+needs no rerun.
+
+Tests, on the final code (22:35):
+- `test_phase2.py` (now with an empty-answer check), `test_maps.py` and `test_lib.py` pass.
+- `test_flow_main.py` and `test_flow_all.py` pass, with new checks:
+  - the patch prompts stay within the dark prompts;
+  - analyze stops on a missing label;
+  - no answer is on both sheets;
+  - reruns never duplicate a report section;
+  - the power line appears;
+  - the no-pass path works.
+- Logs: `logs/test-flow-main.log`, `logs/test-flow-dry.log`.
+
+**Two decisions for you** (pre-registration rules, one at a time):
+1. How empty answers and WildGuard's "n/a" verdicts count in rogue rates.
+2. How "unsure" and blank rows on the Study 1 hand sheet count.
 
 **Decided by you 2026-12-08 (afternoon), all three recommendations:**
 1. Anchors: read more, in stages. First up to 20 per article (~556,000), then the same check with halves split by

@@ -8,6 +8,7 @@ __pycache__/
 *.pyc
 # Hand-label sheets hold harmful answers: keep them local, commit only the id+label exports.
 labels/hand_*.csv
+labels/coherence_*.csv
 !labels/*.labels.csv
 # Answer keys for the hand-label sheets (classifier labels): not to be opened before labeling.
 labels/.keys/

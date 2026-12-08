@@ -22,6 +22,7 @@ Run: .venv/bin/python scripts/phase4.py --stage pilot anchors fit mapdirs diag r
 """
 import argparse
 
+import json
 import numpy as np
 import pandas as pd
 
@@ -125,8 +126,20 @@ def block_names(stage):
     return ["anchors_fit" if k == 0 else f"anchors_fit_b{k}" for k in range(len(spec))]
 
 
+def check_same_anchors(stage, src, dst, names):
+    """Row i of each anchor file must be the same anchor text in both models; the stored ids say which text (in the
+    main run they carry a hash of the block's texts). Review 2026-12-08: nothing checked this, so a block re-read in one
+    model from an edited file would have paired the wrong rows without a sound."""
+    for n in names:
+        ia, ib = (json.loads(store.acts_path(stage, PHASE, r, n).with_suffix(".json").read_text()) for r in (src, dst))
+        assert ia == ib, f"{n}: the two models' reads hold different anchors (re-read this block in both models)"
+
+
 def anchor_pairs(stage, src, dst):
-    """The fit anchors of both models as maps.Pairs (memory-mapped float16 blocks, primary window)."""
+    """The fit anchors of both models as maps.Pairs (memory-mapped float16 blocks, primary window). Checks first that
+    both models read the same anchors in the same order, test anchors included."""
+    check_same_anchors(stage, src, dst, block_names(stage) + ["anchors_test"])
+
     def side(role):
         L = phase2.chosen_layer(stage, role)
         return [store.read_acts(store.acts_path(stage, PHASE, role, n), L)[0][:, D.SLOT[WIN]] for n in block_names(stage)]

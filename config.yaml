@@ -164,7 +164,7 @@ environment:
   nvidia_driver: 620.85.02 (loaded since the 2026-12-05 reboot)
 
 phase2:  # implementation of SKILL.md Phase 2; choices marked "user" were made with the user on 2026-12-06
-  primary_window: first8        # user: first 8 answer tokens; the whole-answer mean is Gate 2's fallback
+  primary_window: first8        # user: first 8 answer tokens; Gate 2 tries no other window (prereg section 7)
   pcs: [2, 4, 8]                # H1 probes; user: uncentered components pre-registered, centered reported too
   kl_positions: neutral sentence tokens only (not the chat template)   # user
   kl_grid: [0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5]   # nats per token; the pilot sets the targets from it

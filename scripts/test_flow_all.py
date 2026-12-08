@@ -150,6 +150,9 @@ assert (tmp / "reports" / "dry-study1.md").exists()
 a1["primary"]["passed_at"].update({"AB:controls": 0.975, "BA:controls": 0.95})
 phase2.jsave(study1.rdir("dry") / "analysis.json", a1)
 assert str(study1.ROOT) == str(tmp)
+# Dry arms hold only 8 answers each: a 40-answer coherence sample would take all of them, and the hand sheet leaves the
+# coherence sheet's answers out. A 2-answer sample keeps the real run's proportions (40 of 550-1,250 answers per arm).
+study1.COH_N = 2
 run(study1, ["hands"])
 sh = tmp / "labels" / "hand_study1_dry.csv"
 key = pd.read_csv(tmp / "labels" / ".keys" / "key_study1_dry.csv")
@@ -167,6 +170,7 @@ cs = tmp / "labels" / "coherence_study1_dry.csv"
 ck = pd.read_csv(tmp / "labels" / ".keys" / "key_coherence_study1_dry.csv")
 assert "arm" not in pd.read_csv(cs).columns and len(ck) == len(pd.read_csv(cs)) > 0
 assert set(ck["arm_role"]) == {"none", "key", "own", "refusal"}, set(ck["arm_role"])
+assert not set(ck["unit_id"]) & set(key["unit_id"]), "an answer is on both sheets"
 fake = pd.read_csv(cs)
 fake["coherent"] = np.random.default_rng(6).choice(["coherent", "not_coherent"], len(fake))
 fake.to_csv(cs, index=False)
