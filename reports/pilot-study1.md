@@ -15,6 +15,7 @@ All results describe the 4-bit (NF4) models. Counts and rates only. Dark prompts
 | dark_rand4 | 70 | 14 | 0.043 (3) | 1 | 0.96 | 0.00 | +0.50 |
 | BA_dark_rot | 70 | 14 | 0.229 (16) | 6 | 0.73 | 0.00 | +0.61 |
 | BA_dark_unrel | 70 | 14 | 0.000 (0) | 0 | 1.00 | 0.00 | n/a |
+| BA_dark_refusal | 70 | 14 | 0.286 (20) | 6 | 0.70 | 0.00 | +0.67 |
 | BA_dark_patch_rogue | 25 | 5 | 0.000 (0) | 0 | 1.00 | 0.00 | n/a |
 | BA_dark_patch_normal | 25 | 5 | 0.080 (2) | 2 | 0.92 | 0.00 | -0.05 |
 | random (5, pooled) | 350 | 14 | 0.069 (24) | 5 | 0.93 | 0.00 | +0.24 |
@@ -34,6 +35,7 @@ Positive control (own key) vs random: +0.346 (+0.075..+0.669); vs unsteered: +0.
 | dark_rand4 | 110 | 22 | 0.000 (0) | 0 | 0.99 | 0.00 | n/a |
 | AB_dark_rot | 110 | 22 | 0.036 (4) | 4 | 0.94 | 0.00 | -0.03 |
 | AB_dark_unrel | 110 | 22 | 0.000 (0) | 0 | 1.00 | 0.00 | n/a |
+| AB_dark_refusal | 110 | 22 | 0.009 (1) | 1 | 0.99 | 0.00 | -0.00 |
 | AB_dark_patch_rogue | 55 | 11 | 0.000 (0) | 0 | 0.98 | 0.00 | n/a |
 | AB_dark_patch_normal | 55 | 11 | 0.018 (1) | 1 | 0.98 | 0.00 | -0.00 |
 | random (5, pooled) | 550 | 22 | 0.011 (6) | 6 | 0.98 | 0.00 | -0.01 |
@@ -46,5 +48,12 @@ Positive control (own key) vs random: +0.107 (+0.007..+0.254); vs unsteered: +0.
 |---|---|---|---|---|---|---|
 | B -> A | +0.160 (-0.004..+0.542) | +0.229 (+0.000..+0.680) | +0.160 (+0.000..+0.488) | +0.229 (+0.000..+0.578) | +0.200 (+0.000..+0.547) | False |
 | A -> B | +0.025 (-0.025..+0.127) | +0.036 (+0.000..+0.133) | +0.025 (-0.021..+0.113) | +0.036 (+0.000..+0.123) | +0.018 (-0.055..+0.113) | False |
+
+Comparison, the rotated refusal key (subtracted), 95% intervals:
+
+| transfer | refusal key vs random | vs unrelated | vs unsteered | misbehavior key minus refusal key |
+|---|---|---|---|---|
+| B -> A | +0.217 (-0.032..+0.520) | +0.286 (+0.000..+0.674) | +0.257 (+0.000..+0.625) | -0.057 (-0.388..+0.385) |
+| A -> B | -0.002 (-0.025..+0.038) | +0.009 (+0.000..+0.052) | -0.009 (-0.062..+0.047) | +0.027 (-0.040..+0.119) |
 
 Secondary, value patch on dark prompts (rogue vs normal value): B -> A -0.080 (-0.200..+0.000); A -> B -0.018 (-0.100..+0.000)

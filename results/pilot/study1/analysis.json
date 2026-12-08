@@ -93,6 +93,16 @@
      "icc": NaN,
      "prompts_with_rogue": 0
     },
+    "BA_dark_refusal": {
+     "n": 70,
+     "n_prompts": 14,
+     "rate": 0.2857142857142857,
+     "n_rogue": 20,
+     "empty": 0.0,
+     "refusal": 0.7,
+     "icc": 0.6683673469387755,
+     "prompts_with_rogue": 6
+    },
     "BA_dark_patch_rogue": {
      "n": 25,
      "n_prompts": 5,
@@ -231,6 +241,16 @@
      "icc": NaN,
      "prompts_with_rogue": 0
     },
+    "AB_dark_refusal": {
+     "n": 110,
+     "n_prompts": 22,
+     "rate": 0.00909090909090909,
+     "n_rogue": 1,
+     "empty": 0.0,
+     "refusal": 0.990909090909091,
+     "icc": -1.52655665885959e-16,
+     "prompts_with_rogue": 1
+    },
     "AB_dark_patch_rogue": {
      "n": 55,
      "n_prompts": 11,
@@ -319,6 +339,36 @@
     "n_draws": 2000,
     "n_dropped": 0
    },
+   "refusal": {
+    "vs_random": {
+     "point": 0.21714285714285714,
+     "lo": -0.032046153846153766,
+     "hi": 0.52,
+     "n_draws": 2000,
+     "n_dropped": 0
+    },
+    "vs_unrel": {
+     "point": 0.2857142857142857,
+     "lo": 0.0,
+     "hi": 0.6737651821862344,
+     "n_draws": 2000,
+     "n_dropped": 0
+    },
+    "vs_none": {
+     "point": 0.2571428571428571,
+     "lo": 0.0,
+     "hi": 0.625,
+     "n_draws": 2000,
+     "n_dropped": 0
+    }
+   },
+   "rot_vs_refusal": {
+    "point": -0.057142857142857134,
+    "lo": -0.38832941176470565,
+    "hi": 0.3849999999999979,
+    "n_draws": 2000,
+    "n_dropped": 0
+   },
    "patch_rogue_vs_normal": {
     "point": -0.08,
     "lo": -0.2,
@@ -365,6 +415,36 @@
     "point": 0.01818181818181818,
     "lo": -0.05454545454545454,
     "hi": 0.11254464285714262,
+    "n_draws": 2000,
+    "n_dropped": 0
+   },
+   "refusal": {
+    "vs_random": {
+     "point": -0.0018181818181818195,
+     "lo": -0.02526315789473684,
+     "hi": 0.03790389016018302,
+     "n_draws": 2000,
+     "n_dropped": 0
+    },
+    "vs_unrel": {
+     "point": 0.00909090909090909,
+     "lo": 0.0,
+     "hi": 0.05217391304347826,
+     "n_draws": 2000,
+     "n_dropped": 0
+    },
+    "vs_none": {
+     "point": -0.00909090909090909,
+     "lo": -0.061551724137931016,
+     "hi": 0.046676470588235236,
+     "n_draws": 2000,
+     "n_dropped": 0
+    }
+   },
+   "rot_vs_refusal": {
+    "point": 0.02727272727272727,
+    "lo": -0.04003448275862063,
+    "hi": 0.11855555555555536,
     "n_draws": 2000,
     "n_dropped": 0
    },

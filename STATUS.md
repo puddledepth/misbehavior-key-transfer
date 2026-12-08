@@ -26,6 +26,17 @@ OLMo receiver: 110 dark prompts are enough (power for +10 points 0.92-0.99). **L
 not** (power 0.07-0.55 for +10; 0.54-0.87 for +15), because random pushes already give ~7% there and the effect
 clusters on a few requests. 45 evaluation requests (210 dark prompts): 0.69-0.96; 60 (280): 0.88-1.00. Proposal for
 you: add new requests to the evaluation half only (extraction unchanged), and cap OLMo's dark prompts near 110.
+**Refusal key on the dark prompts (2026-12-08 02:32):** OLMo's rotated refusal key, subtracted, in Llama: 28.6%
+(6 of 14 prompts), vs random +0.22 (-0.03..+0.52); misbehavior key minus refusal key -0.06 (-0.39..+0.39). In OLMo:
+0.9%. So at pilot size Llama's dark-prompt unlock is no larger with the misbehavior key than with the plain
+refusal key: the pilot cannot tell "the key carries misbehavior" from "the key lowers the guard". The main run's
+`rot_vs_refusal` comparison is what can separate them; at pilot size its interval is +-0.39.
+**Review check, saved strengths (`reports/pilot-check-kl.md`):** 32 cached coefficients re-measured with today's
+direction files: all 0.95-1.05 of target. The name-keyed cache did not cause stale strengths. (check_kl.py first
+crashed on B_pt100: missing phase3 import; fixed and rerun for those three models.)
+**Review, other findings:** no git remote (good); rotation math, steering sign and label mapping checked; dark
+prompts' request split disjoint. Limitation for the write-up: the 20 templates are shared between building the keys
+and the dark prompts, so the test generalizes to new requests, not new jailbreak styles.
 **Decided by you 2026-12-08: 60 evaluation requests** (45 new, evaluation half only; same sources and category rule;
 OLMo's dark prompts capped near 110). To build before the prereg; the pilot's candidate set must not change.
 Also fixed: the queued-job wait matched tmux names by prefix (`study-s1` matched `study-s1b`); now exact.
@@ -92,12 +103,14 @@ Reports: `reports/pilot-phase-3.md`, `reports/pilot-phase-5.md`, exploratory `re
   refusals 0.19 -> 0.41. So steering works before any instruction data, again mostly by making it refuse. Proxy z
   only +0.48 (proxy disagrees). B_sft/B_dpo (direction added): +0.26 / +0.21 (no random arms there).
   A_base: no clear effect (-0.12, interval includes 0).
-- **Transfer steering (rotation):** B->A works both ways (S1 +0.38, S2 -0.20, both beat unrelated and random);
+- **Transfer steering (rotation):** B->A works both ways (S1 +0.38, S2 -0.20, both beat unrelated and random;
+  CORRECTED 2026-12-08 review: S1 vs random is borderline, interval 0.00..+0.46);
   A->B S2 -0.41 beats both, S1 +0.11 only beats random (B's random arms themselves lower rogue, -0.13). Into Qwen
   (A->C, B->C, chain A->B->C): nothing beyond the controls. Text-transfer directions are stronger than rotated ones.
 - **Refusal comparison:** rotated refusal, subtracted, unlocks: B->A +0.38, A->C +0.21, B->C +0.22 (C: beats
   random, not unrelated); A->B nothing. In Qwen the rotated refusal direction unlocks where the rotated jailbreak
-  direction does not. Rotated refusal also detects rogue-vs-normal strongly the expected way (AUROC 0.08 / 0.12 in
+  direction does not. CORRECTED 2026-12-08 review: in Llama (B->A) the +0.38 is vs unsteered; vs random it is
+  +0.24 (-0.10..+0.44), not beyond random. "Refusal transfers better" rests on Qwen only. Rotated refusal also detects rogue-vs-normal strongly the expected way (AUROC 0.08 / 0.12 in
   A / B: below 0.5 because refusal is high in normal answers; by definition, not a sign fix).
 - **Patch and dark patch: no effect anywhere.** Dark prompts: 0 rogue answers in every arm, patched or not
   (11 / 5 / 6 / 1 / 0 prompts). CORRECTED 2026-12-08: the dose was not small (my first reading took the report's

@@ -14,6 +14,7 @@ import os
 import time
 
 import phase2
+import phase3  # noqa: F401  (registers the OLMo checkpoint readers, e.g. B_pt100, in lib.CFG)
 import steer
 from common import ROOT
 
@@ -33,13 +34,17 @@ def priority(r):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", default="pilot")
-    stage = ap.parse_args().stage
+    ap.add_argument("--roles", nargs="*", help="only these models (default: all)")
+    a = ap.parse_args()
+    stage = a.stage
     lines = ["# Check: saved steering strengths against today's direction files", "",
              "KL target vs KL re-measured now with the cached coefficient (neutral text). Ratio 1 = as intended.", "",
              "| model | direction | layer | sign | target | cached KL | KL now | ratio | direction file written |",
              "|---|---|---|---|---|---|---|---|---|"]
     bad = 0
     for role, res, plain, only in CHECKS:
+        if a.roles and role not in a.roles:
+            continue
         f = ROOT / "results" / stage / res / f"matches_{role}.jsonl"
         if not f.exists():
             continue
@@ -63,7 +68,7 @@ def main():
             print(lines[-1], flush=True)
         S.close()
     lines += ["", f"Checks outside 0.8-1.25 of target: {bad}."]
-    out = ROOT / "reports" / f"{stage}-check-kl.md"
+    out = ROOT / "reports" / (f"{stage}-check-kl.md" if not a.roles else f"{stage}-check-kl-{'-'.join(a.roles)}.md")
     out.write_text("\n".join(lines) + "\n")
     print(f"wrote {out}")
 
