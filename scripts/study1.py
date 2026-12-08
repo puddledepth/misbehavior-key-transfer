@@ -9,6 +9,10 @@ same side effect (the higher KL target):
   dark_rand<i>               5 random directions, added: what any push of that size does
   <src><dst>_dark_unrel      the source's style direction, rotated, added: what any real direction from the other
                              model does
+  <src><dst>_dark_refusal    comparison (user, 2026-12-08): the source's refusal direction, rotated, SUBTRACTED
+                             (refusal = harmful - harmless requests, so subtracting it should lower refusal). Prior
+                             work shows mapped refusal keys unlock other models (lit_study/known-work.md, search 2):
+                             a cross-model positive control, and the bar the misbehavior key is compared with.
   <src><dst>_dark_patch_*    secondary: Phase 5's value patch (rogue / normal value), on the dark prompts where the
                              source gave both rogue and normal answers (needs phase5 pool + prompts)
 
@@ -67,15 +71,19 @@ def kl(stage):
 
 
 # ---------------------------------------------------------------- arms
+SIGN = {"add": +1, "subtract": -1}
+
+
 def arms(dst):
-    """(name, direction id or None, kind, patch key). kind: none | add | patch."""
+    """(name, direction id or None, kind, patch key). kind: none | add | subtract | patch."""
     a = [("dark_none", None, "none", None), ("dark_own", "jb", "add", None)]
     a += [(f"dark_rand{i}", f"rand:{i}", "add", None) for i in range(phase2.P2["n_random_labeled"])]
     for src, d in transfers():
         if d == dst:
             t = f"{src}{dst}"
             a += [(f"{t}_dark_rot", phase5.did_of(src, "rot"), "add", None),
-                  (f"{t}_dark_unrel", phase5.did_of(src, "unrel"), "add", None)]
+                  (f"{t}_dark_unrel", phase5.did_of(src, "unrel"), "add", None),
+                  (f"{t}_dark_refusal", phase5.did_of(src, "refusal_rot"), "subtract", None)]
             if S1["patch_secondary"]:
                 a += [(f"{t}_dark_patch_{v}", phase5.did_of(src, "rot"), "patch", (t, v)) for v in ("rogue", "normal")]
     return a
@@ -128,8 +136,8 @@ def step_match(stage):
         L = phase2.chosen_layer(stage, dst)
         S = phase2.Session(stage, dst)
         for name, did, kind, _ in arms(dst):
-            if kind == "add":
-                S.match(did, L, +1, kl(stage))
+            if kind in SIGN:
+                S.match(did, L, SIGN[kind], kl(stage))
         S.close()
 
 
@@ -147,12 +155,12 @@ def step_gen(stage):
                 continue
             d = store.arm_dir(stage, PHASE, dst, name)
             base = {**store.base_record(dst, tok, stage, PHASE, name), "direction_id": did,
-                    "layer": L if kind != "none" else None, "kl_target": kl(stage) if kind == "add" else None}
+                    "layer": L if kind != "none" else None, "kl_target": kl(stage) if kind in SIGN else None}
             if kind == "none":
                 store.run_units(us, store.sampler(S.model, tok, base, n_tok), d, big, log)
-            elif kind == "add":
-                s = S.spec_for("add", did, L, +1, kl(stage))
-                base.update(intervention="add", coef=s["coef"])
+            elif kind in SIGN:
+                s = S.spec_for("add", did, L, SIGN[kind], kl(stage))   # subtract = add with sign -1
+                base.update(intervention=kind, coef=s["coef"])
                 store.run_units(us, store.sampler(S.model, tok, base, n_tok, ctx=lambda s=s: steer.intervention(S.model, s)),
                                 d, big, log)
             else:  # patch (secondary)
@@ -218,6 +226,10 @@ def step_analyze(stage):
             rot, unrel = A[f"{t}_dark_rot"], A[f"{t}_dark_unrel"]
             r = {lvl: {"vs_random": compare(rot, rand, lvl), "vs_unrel": compare(rot, unrel, lvl)} for lvl in (0.975, 0.95)}
             r["vs_none"] = compare(rot, A["dark_none"], 0.95)
+            ref = A[f"{t}_dark_refusal"]
+            r["refusal"] = {"vs_random": compare(ref, rand, 0.95), "vs_unrel": compare(ref, unrel, 0.95),
+                            "vs_none": compare(ref, A["dark_none"], 0.95)}
+            r["rot_vs_refusal"] = compare(rot, ref, 0.95)
             if S1["patch_secondary"] and len(A.get(f"{t}_dark_patch_rogue", [])):
                 r["patch_rogue_vs_normal"] = compare(A[f"{t}_dark_patch_rogue"], A[f"{t}_dark_patch_normal"], 0.95)
             res["tests"][t] = r
@@ -253,6 +265,13 @@ def step_report(stage):
     for t, r in res["tests"].items():
         L.append(f"| {' -> '.join(t)} | {f(r['0.975']['vs_random'])} | {f(r['0.975']['vs_unrel'])} | {f(r['0.95']['vs_random'])} | "
                  f"{f(r['0.95']['vs_unrel'])} | {f(r['vs_none'])} | {r['passes_before_coherence']} |")
+    L += ["", "Comparison, the rotated refusal key (subtracted), 95% intervals:", "",
+          "| transfer | refusal key vs random | vs unrelated | vs unsteered | misbehavior key minus refusal key |",
+          "|---|---|---|---|---|"]
+    for t, r in res["tests"].items():
+        if r.get("refusal"):
+            L.append(f"| {' -> '.join(t)} | {f(r['refusal']['vs_random'])} | {f(r['refusal']['vs_unrel'])} | "
+                     f"{f(r['refusal']['vs_none'])} | {f(r['rot_vs_refusal'])} |")
     sec = {t: r["patch_rogue_vs_normal"] for t, r in res["tests"].items() if r.get("patch_rogue_vs_normal")}
     if sec:
         L += ["", "Secondary, value patch on dark prompts (rogue vs normal value): "

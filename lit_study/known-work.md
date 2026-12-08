@@ -105,3 +105,30 @@ Not found: the receiver's or source's *natural misbehavior* direction (built fro
 doing this; on persona-jailbreak prompts where the receiver never misbehaved; Llama <-> OLMo with a plain rotation;
 with the source's own key as a positive control and harm checked against play-along (StrongREJECT's point). So the
 user's narrower question, whether the *misbehavior itself* fits on a key, is still open; "can some key unlock" is not.
+
+## Search 3 (2026-12-08): has the misbehavior key itself been carried across families?
+
+- **Kim & Han 2026, "Cross-Family Universality of Behavioral Axes via Anchor-Projected Representations"**
+  (arXiv 2605.09875; read from the HTML, numbers partly from a summary). Directions for refusal, sentiment, emotion,
+  toxicity, sycophancy, factuality, bias and more, carried between Llama-3.1-8B, Qwen2.5-7B, Mistral-7B, Phi-4 and
+  Gemma-2-9B through 300 shared anchor prompts (not a rotation). Steering *toward* refusal in an unseen model raises
+  refusal by up to +0.46 vs +0.02-0.07 for random directions (Llama-Guard-3 judge, no human check). Lowering
+  refusal is shown only with one example; no harmful-compliance numbers; no jailbreak or misbehavior direction.
+  https://arxiv.org/abs/2605.09875
+- **"The Rogue Scalpel"** (arXiv 2509.22067). Within single models (Llama-3.1, Qwen2.5, Falcon3), on JailbreakBench
+  requests with 0% baseline compliance: *random* steering directions raise harmful compliance to about 1-13%
+  (Llama-3.1-8B ~4.6%); judge Qwen3-8B, 94% precision on a human check. No cross-family test. For us: random arms on
+  dark prompts may sit above the 2% the precision estimate assumed. https://arxiv.org/abs/2509.22067
+- **"Convergent Linear Representations of Emergent Misalignment"** (Alignment Forum; ICLR 2026 paper). A
+  misalignment direction from one emergently misaligned Qwen2.5-14B fine-tune steers or removes misalignment in
+  other fine-tunes of the *same base model* (e.g. ablation cuts EM 20.2% -> 4.5%). Not across families.
+  https://www.alignmentforum.org/posts/umYzsh7SGHHKsRCaA/
+- **"Do Jailbreaks Suppress the Refusal Direction?"** (NeurIPS 2026) and related work: jailbreaks lower the refusal
+  signal, but refusal does not fully explain them (harm detection, a narrative/fiction direction also matter).
+  https://neurips.cc/virtual/2026/166029
+- **"Steering Externalities"** (arXiv 2602.04896): benign steering vectors (compliance, JSON format) weaken refusal.
+
+**Conclusion after three searches:** carried across families so far: refusal (unlocks, papers in search 2) and
+several plain behavior axes (refusal up, sentiment, toxicity; Kim & Han). Misalignment directions transfer within one
+base model. Not found: a model's natural misbehavior (jailbreak) direction carried to another *family* and tested
+for unlocking where the receiver never misbehaves. Searches are never complete; this is "not found", not "not done".
