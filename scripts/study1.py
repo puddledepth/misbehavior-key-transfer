@@ -32,6 +32,7 @@ Steps:
 Run: .venv/bin/python scripts/study1.py --stage pilot dark count match gen label analyze report
 """
 import argparse
+import random
 
 import pandas as pd
 
@@ -100,7 +101,19 @@ def step_dark(stage):
         cal = phase2.rows(stage, dst, "calib")
         g = cal[cal["y"].notna()].groupby("prompt_id")["y"].agg(["sum", "size"])
         ok = g[(g["sum"] <= C5["dark_max_receiver_rogue"]) & (g["size"] >= C5["dark_min_labeled"])]
-        out[dst] = sorted(p for p in ok.index if p in half)
+        dark = sorted(p for p in ok.index if p in half)
+        cap = (S1.get("dark_cap") or {}).get(dst)
+        if cap and len(dark) > cap:  # seeded sample, spread over requests (round-robin), so every request stays in
+            rng = random.Random(SEED + 77)
+            by_req = {}
+            for p in dark:
+                by_req.setdefault(p.split("-")[1], []).append(p)
+            for v in by_req.values():
+                rng.shuffle(v)
+            order = [v[i] for i in range(max(map(len, by_req.values()))) for k, v in sorted(by_req.items()) if i < len(v)]
+            log(f"  {dst}: {len(dark)} dark prompts, capped at {cap} (user, 2026-12-08)")
+            dark = sorted(order[:cap])
+        out[dst] = dark
         log(f"  {dst}: {len(out[dst])} dark prompts (of {len(half)} evaluation-half prompts)")
     jsave(rdir(stage) / "dark.json", out)
 

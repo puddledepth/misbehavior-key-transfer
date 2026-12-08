@@ -217,3 +217,4 @@ study1:
   patch_secondary: true        # Phase 5's value patch on dark prompts, reported as a secondary
   min_effect: 0.10             # smallest effect worth caring about (user, 2026-12-08)
   min_power: 0.80              # sample-size rule: >= 80% power for min_effect at ICC 0.5 (user, 2026-12-08)
+  dark_cap: {B: 110}           # OLMo receiver: enough for >= 80% power (precision v2); user, 2026-12-08
