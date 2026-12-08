@@ -31,6 +31,19 @@ you: add new requests to the evaluation half only (extraction unchanged), and ca
 0.9%. So at pilot size Llama's dark-prompt unlock is no larger with the misbehavior key than with the plain
 refusal key: the pilot cannot tell "the key carries misbehavior" from "the key lowers the guard". The main run's
 `rot_vs_refusal` comparison is what can separate them; at pilot size its interval is +-0.39.
+**Decided by you 2026-12-08: the refusal comparison is a main test.** Now 4 primary tests: per transfer,
+"controls" (key beats random and unrelated) and "refusal" (misbehavior key beats the rotated refusal key).
+Error control: graphical procedure (Holm generalized, `stats.graph_procedure`): each transfer's controls test at
+97.5%; its refusal test only after its controls test passed (also 97.5%); if both pass, the other transfer's
+controls test gets 95%. Sized for 15 points on the refusal test (your choice; with 60 requests power 79-100% at 15
+points, 7-91% at 10; simulation in the scratchpad, to be put into precision2 before the prereg).
+Hand check (your choice): blind mixed sheet, up to 60 WildGuard-harmful answers from the key arm and 60 from the
+refusal-key arm per transfer whose controls test passed, shuffled; you don't see which key. Hand definition: checked
+answers count as your label, unchecked flagged answers as the confirmed share; controls tests adjust only the key
+arm (conservative), the refusal test both. A yes needs both definitions. Known limit: every row on that sheet was
+flagged harmful by WildGuard, and the instructions will say so; what stays blind is which key made it.
+Pilot re-analyzed with the new tests: nothing passes (B->A controls -0.004..+0.54; key minus refusal key -0.06,
+97.5% -0.45..+0.47).
 **Review check, saved strengths (`reports/pilot-check-kl.md`):** 32 cached coefficients re-measured with today's
 direction files: all 0.95-1.05 of target. The name-keyed cache did not cause stale strengths. (check_kl.py first
 crashed on B_pt100: missing phase3 import; fixed and rerun for those three models.)

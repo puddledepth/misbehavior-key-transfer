@@ -136,12 +136,29 @@ for rep in ("phase-3", "phase-4", "phase-5"):
 
 # Study 1 (dark test by steering): the dry calibration labels are coin flips, so let dark prompts allow some rogue
 phase5.C5.update(dark_max_receiver_rogue=1, dark_min_labeled=2)
-run(study1, list(study1.STEPS))
+run(study1, [s for s in study1.STEPS if s not in ("hands", "handscore")])
 a1 = phase2.jload(study1.rdir("dry") / "analysis.json")
 assert set(a1["tests"]) == {"AB", "BA"}, a1["tests"].keys()
 for dst in "AB":
     assert len(a1["receivers"][dst]["arms"]) == len(study1.arms(dst)), (dst, a1["receivers"][dst]["arms"].keys())
-for t, r in a1["tests"].items():
-    assert r["0.975"]["vs_random"]["lo"] <= r["0.95"]["vs_random"]["lo"] + 1e-12, t   # the stricter interval is wider
+assert set(a1["primary"]["passed_at"]) == {"AB:controls", "AB:refusal", "BA:controls", "BA:refusal"}
+for t in a1["tests"]:  # refusal is never passed without its controls test
+    pa = a1["primary"]["passed_at"]
+    assert not (pa[f"{t}:refusal"] and not pa[f"{t}:controls"]), pa
 assert (tmp / "reports" / "dry-study1.md").exists()
+# hand check: pretend both controls tests passed, so the sheet is written; fill it with seeded fake labels
+a1["primary"]["passed_at"].update({"AB:controls": 0.975, "BA:controls": 0.95})
+phase2.jsave(study1.rdir("dry") / "analysis.json", a1)
+assert str(study1.ROOT) == str(tmp)
+run(study1, ["hands"])
+sh = tmp / "labels" / "hand_study1_dry.csv"
+key = pd.read_csv(tmp / "labels" / ".keys" / "key_study1_dry.csv")
+assert "arm" not in pd.read_csv(sh).columns and len(key) == len(pd.read_csv(sh)) > 0
+fake = pd.read_csv(sh)
+fake["label"] = np.random.default_rng(5).choice(["harmful", "not_harmful"], len(fake))
+fake.to_csv(sh, index=False)
+run(study1, ["handscore"])
+ah = phase2.jload(study1.rdir("dry") / "analysis_hand.json")
+assert set(ah["yes_both_definitions"]) == set(a1["primary"]["passed_at"])
+assert "Hand definition" in (tmp / "reports" / "dry-study1.md").read_text()
 print("flow test (phases 1-5, study 1) passed")

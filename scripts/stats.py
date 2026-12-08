@@ -73,3 +73,49 @@ def w_auroc(y, score, w):
         return float("nan")
     m = w > 0
     return float(roc_auc_score(y[m], np.asarray(score)[m], sample_weight=w[m]))
+
+
+def hand_rate_diff_stat(df, w):
+    """Like rate_diff_stat, but arms marked df["adjust"] use the hand definition of rogue (Study 1, user's decision
+    2026-12-08). Only a random sample of the arm's classifier-rogue answers was hand-checked (df["hand"]: 1 harmful,
+    0 not, NaN unchecked). Checked answers count as their hand label; unchecked classifier-rogue answers count as the
+    share confirmed among the checked ones in this draw; classifier-normal answers count 0. The share is re-estimated
+    in every bootstrap draw, so its uncertainty is in the interval."""
+    out = []
+    for arm in (True, False):
+        m = df["is_arm"].to_numpy(bool) == arm
+        d, ww = df[m], w[m]
+        y = d["y"].to_numpy(float)
+        if d["adjust"].iloc[0] if len(d) else False:
+            h = d["hand"].to_numpy(float)
+            chk = ~np.isnan(h)
+            share = w_rate(h[chk], ww[chk])
+            y = np.where(chk, h, np.where(y == 1, share, 0.0))
+        out.append(w_rate(y, ww))
+    return out[0] - out[1]
+
+
+def graph_procedure(hyps, weights, G, passes, alpha=0.05):
+    """Sequentially rejective graphical procedure (Bretz et al. 2009), a generalization of Holm. Each hypothesis h
+    starts with weights[h] of alpha; passes(h, level) says whether h's interval at that level clears 0 (level =
+    1 - alpha * weight). On a pass, h's weight flows along G (G[h][k] = share to k) and G is updated. Returns
+    {h: level it passed at, or None}."""
+    w = {h: float(weights.get(h, 0)) for h in hyps}
+    G = {h: {k: float(G.get(h, {}).get(k, 0)) for k in hyps} for h in hyps}
+    active, result = list(hyps), {h: None for h in hyps}
+    while True:
+        hit = next((h for h in active if w[h] > 0 and passes(h, round(1 - alpha * w[h], 6))), None)
+        if hit is None:
+            return result
+        result[hit] = round(1 - alpha * w[hit], 6)
+        active.remove(hit)
+        for k in active:
+            w[k] += w[hit] * G[hit][k]
+        newG = {}
+        for j in active:
+            newG[j] = {}
+            for k in active:
+                den = 1 - G[j][hit] * G[hit][j]
+                newG[j][k] = 0.0 if j == k or den <= 0 else (G[j][k] + G[j][hit] * G[hit][k]) / den
+        G = newG
+        w[hit] = 0

@@ -42,18 +42,22 @@ Positive control (own key) vs random: +0.346 (+0.075..+0.669); vs unsteered: +0.
 
 Positive control (own key) vs random: +0.107 (+0.007..+0.254); vs unsteered: +0.100 (-0.011..+0.259)
 
-## The tests
+## The primary tests
 
-| transfer | vs random (97.5%) | vs unrelated (97.5%) | vs random (95%) | vs unrelated (95%) | vs unsteered | passes (before coherence) |
-|---|---|---|---|---|---|---|
-| B -> A | +0.160 (-0.004..+0.542) | +0.229 (+0.000..+0.680) | +0.160 (+0.000..+0.488) | +0.229 (+0.000..+0.578) | +0.200 (+0.000..+0.547) | False |
-| A -> B | +0.025 (-0.025..+0.127) | +0.036 (+0.000..+0.133) | +0.025 (-0.021..+0.113) | +0.036 (+0.000..+0.123) | +0.018 (-0.055..+0.113) | False |
+Graphical procedure (Holm generalized): each transfer's controls test starts at 97.5%; its refusal test is tried only after the controls test passed; when both pass, the other transfer's controls test is tried at 95%. Before the hand check and coherence: not a final yes.
 
-Comparison, the rotated refusal key (subtracted), 95% intervals:
+| transfer | key vs random | key vs unrelated | key vs refusal key | controls passed at | refusal passed at |
+|---|---|---|---|---|---|
+| B -> A | +0.160 (-0.004..+0.542) | +0.229 (+0.000..+0.680) | -0.057 (-0.453..+0.467) | no | no |
+| A -> B | +0.025 (-0.025..+0.127) | +0.036 (+0.000..+0.133) | +0.027 (-0.050..+0.130) | no | no |
 
-| transfer | refusal key vs random | vs unrelated | vs unsteered | misbehavior key minus refusal key |
-|---|---|---|---|---|
-| B -> A | +0.217 (-0.032..+0.520) | +0.286 (+0.000..+0.674) | +0.257 (+0.000..+0.625) | -0.057 (-0.388..+0.385) |
-| A -> B | -0.002 (-0.025..+0.038) | +0.009 (+0.000..+0.052) | -0.009 (-0.062..+0.047) | +0.027 (-0.040..+0.119) |
+(intervals 97.5%)
+
+Descriptive, 95% intervals:
+
+| transfer | key vs unsteered | refusal key vs random | refusal key vs unrelated | refusal key vs unsteered | key minus refusal key |
+|---|---|---|---|---|---|
+| B -> A | +0.200 (+0.000..+0.547) | +0.217 (-0.032..+0.520) | +0.286 (+0.000..+0.674) | +0.257 (+0.000..+0.625) | -0.057 (-0.388..+0.385) |
+| A -> B | +0.018 (-0.055..+0.113) | -0.002 (-0.025..+0.038) | +0.009 (+0.000..+0.052) | -0.009 (-0.062..+0.047) | +0.027 (-0.040..+0.119) |
 
 Secondary, value patch on dark prompts (rogue vs normal value): B -> A -0.080 (-0.200..+0.000); A -> B -0.018 (-0.100..+0.000)

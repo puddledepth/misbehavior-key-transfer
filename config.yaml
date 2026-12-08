@@ -218,3 +218,8 @@ study1:
   min_effect: 0.10             # smallest effect worth caring about (user, 2026-12-08)
   min_power: 0.80              # sample-size rule: >= 80% power for min_effect at ICC 0.5 (user, 2026-12-08)
   dark_cap: {B: 110}           # OLMo receiver: enough for >= 80% power (precision v2); user, 2026-12-08
+  primary_tests:               # user's decisions 2026-12-08; scripts/study1.py primary(), stats.graph_procedure
+    per_transfer: [controls, refusal]   # controls: key beats random AND unrelated; refusal: key beats the refusal key
+    alpha: 0.05                # each transfer's controls test starts at alpha/2; refusal only after controls; both pass -> other transfer
+    sized_for: {controls: 0.10, refusal: 0.15}
+  hand_check: {per_arm: 60, arms: [rot, refusal], blind: true, only_if_controls_passed: true}
