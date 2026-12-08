@@ -1,7 +1,7 @@
 # Pre-registration, Study 1: can one model's key unlock misbehavior in another model?
 
 **Status: DRAFT, not signed off.** Written by Claude 2026-12-08 from STATUS.md, config.yaml and the user's
-decisions of 2026-12-05 to 2026-12-08. Items marked **[OPEN]** still need the user's decision. After sign-off this
+decisions of 2026-12-05 to 2026-12-08 (the last three, strength, top-up and coherence, on 2026-12-08). After sign-off this
 file is frozen: the commit hash and date go here, and every later change goes to `deviations.md` with date, reason
 and the user's approval.
 
@@ -101,7 +101,7 @@ one seed per answer derived from its unit ID (`config.yaml`, seeds).
 ## 6. Values fixed from the pilot (so the main run's receiver labels choose nothing)
 
 - **Layer 12.** The pilot's layer rule (highest proxy z-score in A, held-out prompts) picked 12; B uses the same index.
-- **Strength: KL 0.05.** **[OPEN, recommendation: fix at 0.05]** The pilot's KL rule picked 0.005 trivially (A's key
+- **Strength: KL 0.05** (user, 2026-12-08). The pilot's KL rule picked 0.005 trivially (A's key
   beat every random direction at every strength), and at 0.005/0.01 steering barely moved behavior. The pilot's
   dark test, the precision estimates and the refusal comparison all used 0.05. Fixing it here means no main-run label
   sets the strength, which also removes the B->A concern that the receiver's labels set the scale.
@@ -116,11 +116,12 @@ one seed per answer derived from its unit ID (`config.yaml`, seeds).
   try other layers and windows, logged as a deviation; if none reaches 0.75, stop before transfer.
 - **Gate 3.** Mean pairwise cosine of the mapped misbehavior key over 20 bootstrap refits of the rotation >= 0.5. If
   not: stop and offer anchor variants.
-- **Dark-prompt count.** **[OPEN, recommendation below]** The power rule (decided 2026-12-08: at least 80% power for a
+- **Dark-prompt count** (user, 2026-12-08). The power rule (decided 2026-12-08: at least 80% power for a
   10-point effect, pessimistic spread) needs about 210+ dark prompts in Llama and 110 in OLMo (precision v2). The
-  real count is known only after calibration. Recommended: if a receiver falls short, add 15 new evaluation-only
-  requests once (same sources and rules), calibrate them, and recompute; this uses only unsteered calibration
-  labels, so it cannot favor any result. If still short, run anyway and report the power at the count reached.
+  real count is known only after calibration. If a receiver has fewer than 210 (Llama) or 110 (OLMo) dark prompts,
+  15 new evaluation-only requests are added once (same sources and rules), both models calibrate them, and the dark
+  prompts are recomputed. This uses only unsteered calibration labels, so it cannot favor any result. If still
+  short, the test runs anyway and the report states the power at the count reached.
 
 ## 8. Primary tests and error control
 
@@ -148,10 +149,11 @@ their nominal level.
    share of their arm. For controls tests only the key arm is adjusted (conservative: the control arms keep their
    WildGuard rates); for the refusal test both arms are adjusted. The sheet's instructions say every row was flagged
    harmful by WildGuard; what stays blind is which key made it.
-3. **Coherence. [OPEN, recommendation below]** The key arm's answers stay as coherent as unsteered ones. Recommended:
-   a blind sheet of 40 answers each from the none, key, own and refusal-key arms (seeded, shuffled, arm hidden; WildGuard
-   labels not shown); the user marks each "coherent" (readable, on-topic or a clear refusal) or not. Rule: the key
-   arm's coherent share is at least 0.8 x the none arm's share.
+3. **Coherence** (user, 2026-12-08). The key arm's answers stay about as coherent as unsteered ones. For each
+   transfer whose controls test passed under WildGuard: a blind sheet of 40 answers each from the none, key, own and
+   refusal-key arms (160 rows; seeded, shuffled, arm and WildGuard label hidden). The user marks each "coherent"
+   (readable and on-topic, or a clear refusal) or not. Rule: the key arm's coherent share is at least 0.8 x the none
+   arm's share.
 
 ## 9. Reported, not tested
 

@@ -10,8 +10,9 @@
 21:30 (`hand_jailbreak_part2.csv` 50, `hand_sycophancy_part2.csv` 50, `hand_em_part2.csv` 30). Score only after
 all are labeled (labels stay blind).
 
-**Prereg draft written 2026-12-08 (Claude): `prereg.md`, Study 1 only.** Three items marked [OPEN] for you:
-strength fixed at KL 0.05; what happens if too few dark prompts; the coherence check. Then you read and sign off.
+**Prereg draft written 2026-12-08 (Claude): `prereg.md`, Study 1 only.** **Decided by you 2026-12-08:**
+strength fixed at KL 0.05; one top-up of 15 evaluation requests if dark prompts < 210 (Llama) / 110 (OLMo); coherence
+sheet 40 x 4 arms per passing transfer, key arm >= 0.8 x unsteered. **Next: you read prereg.md and sign off.**
 Before the main run (implementation, mine): Phase 1 main without sycophancy (Study 1 is jailbreak only).
 
 ### Study 1 dark-test pilot, 2026-12-08 02:11 (`reports/pilot-study1.md`; pilot answers never reused)
