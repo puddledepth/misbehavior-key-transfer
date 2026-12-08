@@ -62,11 +62,15 @@ def rdir(stage):
     return d
 
 
-def transfers():
-    return [tuple(p) for p in C5["transfers"]]
+def transfers(stage=None):
+    """Transfer pairs. Main run: Study 1's (Llama <-> OLMo only; user 2026-12-08). Pilot and dry: Phase 5's."""
+    return [tuple(p) for p in (lib.CFG["study1"]["transfers"] if stage == "main" else C5["transfers"])]
 
 
-def chain():
+def chain(stage=None):
+    """The chain A->B->C; none in the main run (Qwen and the chain are a later study; user 2026-12-08)."""
+    if stage == "main":
+        return None
     a, b, c = C5["chain"]
     return a, b, c
 
@@ -134,11 +138,14 @@ def eval_half_prompts(stage):
 
 def step_pool(stage):
     keep = set(eval_half_prompts(stage))
-    for src in sorted({s for s, _ in transfers()}):
+    for src in sorted({s for s, _ in transfers(stage)}):
         model, tok = lib.load(src)
         df = store.read_arm(store.arm_dir(stage, "p1", src, "calib"))
         df = df[df["prompt_id"].isin(keep)].sort_values("unit_id").reset_index(drop=True)
-        store.pool(model, tok, df, store.acts_path(stage, PHASE, src, "calib_evalhalf"), P2["tf_batch"][src], log=log)
+        # main run: only the fixed layer (12,000 answers x 33 layers would be ~10 GB per model; src_first8 reads one)
+        layers = [phase2.chosen_layer(stage, src)] if stage == "main" else None
+        store.pool(model, tok, df, store.acts_path(stage, PHASE, src, "calib_evalhalf"), P2["tf_batch"][src], log=log,
+                   layers=layers)
         del model
         lib.unload()
 
@@ -174,7 +181,8 @@ def step_prompts(stage):
     (maps.map_value) onto the receiver's mapped direction."""
     sel = phase1.load_selection(stage)
     n_max = phase1.SCALE[stage]["n_eval"]
-    keys = [(f"{s}{d}", s, d) for s, d in transfers()] + [("".join(chain()), chain()[0], chain()[2])]
+    ch = chain(stage)
+    keys = [(f"{s}{d}", s, d) for s, d in transfers(stage)] + ([("".join(ch), ch[0], ch[2])] if ch else [])
     out = {}
     for key, src, dst in keys:
         df, X = src_first8(stage, src)

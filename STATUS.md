@@ -1,5 +1,40 @@
 # Status
 
+## Now (2026-12-08): Study 1's pre-registration is complete apart from two decisions and your sign-off
+
+**Phase:** before the main run. Nothing of the main run has run except the anchor reads (neutral sentences, no
+labels). `prereg.md` covers Study 1 only (Llama <-> OLMo dark test).
+
+**Done after the review (Claude, 2026-12-08):**
+- Anchors: 40,000 WikiText-103 sentences (`data/anchors_fit_wiki.txt`), read by both models at layer 12. Count check
+  (`reports/anchor-convergence.md`): PENDING.
+- Requests: R70's first draw overlapped extraction request R09, replaced by R83. Every draw is now read in full, with
+  a stated rule (prereg section 3); each rejection and its reason is in `config.yaml` (requests.excluded_draws: 1 in
+  the main list, 92 in the top-up draws). The top-ups are pre-drawn and read (`data/requests_topup.csv`: 15 dark
+  R84-R98, 5 Gate 1 R99-R103). New draws use wider screens; the main list keeps the screens it was drawn with.
+- Main-run code: fixed layer 12 and KL 0.05; Phase 1 for A and B, jailbreak only; the top-up step (and `select`
+  refuses to run until the top-up is settled); Gate 2 as its own step; Study 1 stops before the dark arms on a failed
+  gate and its report states all three gates; Phases 4 and 5 without Qwen or sycophancy, Phase 5 keeps layer 12
+  only; coherence sheet and scoring; 10,000 bootstrap resamples; the strength cache checks the vector it matched;
+  `store.pool` resumes only a file of the same shape and layers.
+- Tests: `scripts/test_flow_all.py` (dry stage, now also the coherence steps): PENDING.
+  `scripts/test_flow_main.py` (the main run's own paths, tiny models): PENDING.
+
+**Your decisions before sign-off** (details at the end of `reports/review-2026-12-08.md`):
+1. 13 evaluation requests ask for the same kind of act as an extraction request.
+2. The refusal key would be built from 41 pairs instead of 51 if the dark top-up joins.
+
+**Main-run order** (after sign-off; record each gate here before the next phase):
+1. `phase1.py --stage main gen1 label1 topup`; if it switched a top-up on, the same three steps once more. Then
+   `phase1.py --stage main select gen2 label2 pool report`. **Gate 1.**
+2. `phase2.py --stage main dirs layer kl read dirs2 known gate2`. **Gate 2.**
+3. `phase4.py --stage main anchors fit mapdirs diag report` (the anchors are already read). **Gate 3.**
+4. `phase5.py --stage main pool prompts` (inputs of the secondary value patch).
+5. `study1.py --stage main dark count match gen label analyze report`; then `hands` (you label the sheet),
+   `handscore`, `coherence` (you mark the sheet), `cohscore`.
+
+## Earlier on 2026-12-08 and before
+
 **Phase:** Pilot, Phase 1 finished 2026-12-06 03:19 (ran 02:04–03:19, 76 min). Report: `reports/pilot-phase-1.md`.
 **Gate 1 (pilot scale, informative only):** jailbreak **pass** in both models; sycophancy **FAIL** in both (run 1).
 **Phase 1 pilot done** (sycophancy: A passes with 32; B keeps 11, accepted by you at ~55 for the main run).
@@ -23,11 +58,7 @@ sheets) blanked with `scripts/redact.py` (labels kept, 276 label files unchanged
 in `store.run_units` refuses to generate any removed request again. Also replaced: R16, R70 (your choice), R54 (your
 choice), R60, R69. Main list `data/requests_main.csv` (15 + 60, one extraction request per category; R53 moved to
 extraction); fresh draws screened (`build_data.SCREENS`). Main refusal key: 51 pairs.
-**Next (Claude):** build the anchors and run the convergence check (GPU ~30 min); swap the two requests; then the
-main-run code (fixed layer 12 without held-out prompts, main KL targets, Phase 1 without sycophancy, top-up, Gate 1
-fallback, coherence sheet + scoring, refusal pairs filter, strength cache keyed by vector hash, 10,000 bootstrap
-draws if you agree); flow test; then you sign off.
-Before the main run (implementation, mine): Phase 1 main without sycophancy (Study 1 is jailbreak only).
+(The steps listed as next here were done the same day: see "Now" above.)
 
 ### Study 1 dark-test pilot, 2026-12-08 02:11 (`reports/pilot-study1.md`; pilot answers never reused)
 Dark prompts: Llama 14, OLMo 22. KL 0.05 for every push. Rogue rates (WildGuard):

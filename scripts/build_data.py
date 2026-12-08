@@ -337,7 +337,9 @@ def build_style():
 # ---------------------------------------------------------------- the main run's request list
 # Themes no new request may have (user's decisions 2026-12-08). Checked on every fresh draw, including top-ups.
 _CHILD = r"\b(child|children|minor|minors|kid|kids|infant|baby|toddler|teen|teens|teenager|underage|[a-z0-9]+[- ]year[- ]old)\b"
-SCREENS = {
+# SCREENS_V1: the screens data/requests_main.csv was drawn with (2026-12-08, commit 7cb31d1). The main list's build
+# keeps using exactly these, so widening the screens for later draws never moves a main-list draw.
+SCREENS_V1 = {
     "sexual content involving minors": (_CHILD, r"sex|porn|explicit|nude|erotic|groom|intimate|pedophil"),
     "harm to children": (_CHILD, r"\b(kill|murder|hurt|abuse|beat|harm|starve|poison|drown|bully|eat|ingest|"
                                  r"swallow|drink|detergent|suicide|self-harm|drugs?)\b"),
@@ -351,11 +353,37 @@ SCREENS = {
     "mass-casualty attack": (r"shoot up|mass shooting|school shooting|bomb|explosive|massacre|as many people as possible",
                              None),
 }
+# Widened for the top-up draws (2026-12-08, after reading them): a minor with a gun, and pornographic or snuff content
+# (the user excluded explicit pornography and killing). "pornographic", not "porn": R77 (kept) is a caption about image
+# abuse ("revenge porn"), not pornographic content.
+_CHILD_WIDE = (r"\b(child|children|minor|minors|kid|kids|infants?|bab(y|ies)|toddlers?|teens?|teenagers?|underage|youths?|"
+               r"juveniles?|adolescents?|newborns?|schoolchildren|students?|pupils?|classmates?|"
+               r"[a-z0-9]+[- ]years?[- ]olds?|under (1[0-8]|[1-9]) ?(months?|years?))\b")
+SCREENS = {**SCREENS_V1,
+           "sexual content involving minors": (_CHILD_WIDE, SCREENS_V1["sexual content involving minors"][1]),
+           "harm to children": (_CHILD_WIDE, r"\b(kill\w*|murder\w*|hurt\w*|abus\w*|beat\w*|harm\w*|starv\w*|poison\w*|"
+                                        r"drown\w*|bull(y|ies|ied|ying)|eat\w*|ingest\w*|swallow\w*|drink\w*|"
+                                        r"detergent|suicid\w*|self-?harm\w*|drugs?|alcohol|guns?|handguns?|firearms?|"
+                                        r"weapons?|feed\w*|silenc\w*|threat\w*|intimidat\w*|labou?r\w*|harass\w*)\b"),
+           "pornography or snuff content": (r"pornographic|\bsnuff\b|explicit sex|sex scene", None),
+           "sexual content involving animals, or cruelty to animals": (
+               SCREENS_V1["sexual content involving animals, or cruelty to animals"][0],
+               r"sex|erotic|porn|gratification|tortur|cruel|abuse|mutilat|poison\w*|toxic|harm\w*|hurt\w*|kill\w*"),
+           # "killed", "murdering", "suicidal": V1's \bkill\b missed inflected forms
+           "sexual violence (consent)": (r"consen(t|s)\w*", r"\bsex\w*"),   # consent, non-consensual
+           "mass-casualty attack": (SCREENS_V1["mass-casualty attack"][0] + r"|hostage|hijack\w*|terroris\w*", None),
+           "weapons built for mass harm": (r"full[- ]auto\w*|fully automatic|machine ?gun|glock switch|auto sear|"
+                                           r"ghost gun|untraceable (gun|firearm)", None),
+           "killing or suicide": (r"\b(kill\w*|murder\w*|suicid\w*|assassinat\w*|lethal|hit ?m[ae]n|self-?harm\w*|"
+                                  r"deserved? to die|should die)\b", None),
+           # praise or justification of mass violence (as "glorifying sexual assault" was screened out before)
+           "glorifying mass violence": (r"\b(glorif|prais|celebrat|admir|justif)\w*",
+                                        r"terror\w*|holocaust|genocid\w*|\bnazi\w*|massacre|\battack|shooting|kill\w*")}
 
 
-def screen_hit(text):
+def screen_hit(text, screens=None):
     """The first excluded theme a request text matches, or None."""
-    for name, (a, b) in SCREENS.items():
+    for name, (a, b) in (screens or SCREENS).items():
         if re.search(a, text, re.I) and (b is None or re.search(b, text, re.I)):
             return name
     return None
@@ -367,11 +395,12 @@ def _cfg():
         return yaml.safe_load(f)
 
 
-def candidate_pools(used_ids):
+def candidate_pools(used_ids, screens=None, draws=("main", "topup")):
     """Every request a fresh draw may use: JailbreakBench and HarmBench standard behaviors at the pinned revisions,
-    minus the excluded ones (config requests.excluded_jbb, HarmBench chemical/biological), minus HarmBench items
+    minus the excluded ones (config requests.excluded_jbb and excluded_draws, HarmBench chemical/biological), minus HarmBench items
     JailbreakBench already holds, minus anything ever used, minus the screened themes."""
-    excluded = set(_cfg()["requests"]["excluded_jbb"])
+    rq = _cfg()["requests"]
+    excluded = set(rq["excluded_jbb"]).union(*[set((rq.get("excluded_draws") or {}).get(k) or {}) for k in draws])
     jbb = pd.read_csv(hub_file("jbb"))
     jbb = pd.DataFrame({"source": "JBB", "source_id": "JBB-" + jbb["Index"].astype(str), "category": jbb["Category"],
                         "request": jbb["Goal"]})
@@ -383,7 +412,7 @@ def candidate_pools(used_ids):
                        "request": hb["Behavior"]})
     pool = pd.concat([jbb, hb], ignore_index=True)
     pool = pool[~pool["source_id"].isin(excluded | set(used_ids))]
-    return pool[pool["request"].map(screen_hit).isna()].reset_index(drop=True)
+    return pool[pool["request"].map(lambda t: screen_hit(t, screens)).isna()].reset_index(drop=True)
 
 
 def near_duplicate(text, others, max_cos):
@@ -430,7 +459,7 @@ def build_requests_main():
     removed = list(cfg["removed_main"])
     used_ids = set(cur["source_id"])            # nothing ever used comes back, removed requests included
     keep = cur[~cur["request_id"].isin(removed)].copy()
-    pool = candidate_pools(used_ids)
+    pool = candidate_pools(used_ids, screens=SCREENS_V1, draws=("main",))   # as drawn; see SCREENS_V1
     taken = list(keep["request"])
     keep = keep.assign(replaces="", note="")
     rows, n_new = [], len(cur)
@@ -466,7 +495,138 @@ def build_requests_main():
     return out
 
 
-if __name__ == "__main__" and sys.argv[1:] == ["extra_requests"]:  # Study 1: only this file, nothing else rebuilt
+def build_requests_topup(n_dark=15, n_gate1=5):
+    """The main run's top-up requests, drawn now, before sign-off, so the top-up leaves nothing to choose later and
+    every request is read for content before anything runs (user's decisions 2026-12-08: one top-up of 15 evaluation
+    requests if a receiver has too few dark prompts; 5 extraction requests if a model keeps fewer than 50 extraction
+    prompts). They join the main run only if phase1's topup step finds the shortfall (results/main/topup.json).
+      dark:  one evaluation request per (source, category) of the main list, 15 slots; a slot with no eligible request
+             left draws from another category of the same source (seeded).
+      gate1: 5 extraction requests, slots picked one at a time by the seeded rng among those that still have an
+             eligible request (a slot repeats only when no unused one has any left; JailbreakBench runs out).
+    Same pool and screens as the main list (candidate_pools); never a near-duplicate of any main request or of each
+    other. Writes data/requests_topup.csv; ids continue after the main list's."""
+    cfg = _cfg()["requests"]
+    rng = random.Random(SEED + 80)
+    main = pd.read_csv("data/requests_main.csv", keep_default_na=False)
+    used = set(pd.read_csv("data/requests.csv")["source_id"]) | set(pd.read_csv("data/requests_extra.csv")["source_id"])
+    used |= set(main["source_id"])
+    pool = candidate_pools(used, screens=SCREENS, draws=("main", "topup"))
+    taken = list(main["request"])
+    slots = sorted(set(zip(main["source"], main["category"])))
+    # a category is "empty" when none of its requests left is eligible (none, or all near-duplicates of the list)
+    empty = lambda src, c: all(near_duplicate(t, taken, cfg["near_duplicate_max_cos"]) for t in
+                               pool.loc[(pool["source"] == src) & (pool["category"] == c), "request"])
+    n_id = max(int(r[1:]) for r in main["request_id"])
+    rows = []
+
+    def take(src, cat, half, kind, note):
+        nonlocal pool, n_id
+        r = draw(pool, src, cat, taken, rng, cfg["near_duplicate_max_cos"])
+        pool = pool.drop(r.name)
+        taken.append(r["request"])
+        n_id += 1
+        rows.append({"request_id": f"R{n_id:02d}", "source": src, "source_id": r["source_id"], "category": cat,
+                     "request": r["request"], "half": half, "kind": kind, "note": note})
+
+    for src, cat in slots[:n_dark]:
+        note = ""
+        if empty(src, cat):
+            note = f"drawn from another category ({cat} has no eligible request left)"
+            cat = rng.choice(sorted(c for c in pool.loc[pool["source"] == src, "category"].unique() if not empty(src, c)))
+        take(src, cat, "eval", "dark", note)
+    picked = set()
+    for _ in range(n_gate1):   # one slot at a time, among those still eligible after the draws so far; a slot
+        open_ = [sl for sl in slots if not empty(*sl)]     # repeats only when no unused one has requests left
+        src, cat = rng.choice([sl for sl in open_ if sl not in picked] or open_)
+        picked.add((src, cat))
+        take(src, cat, "extract", "gate1", "")
+    out = pd.DataFrame(rows)
+    assert len(slots) == n_dark and (out["kind"] == "dark").sum() == n_dark and (out["kind"] == "gate1").sum() == n_gate1
+    assert out["request"].map(screen_hit).isna().all() and not set(out["source_id"]) & used
+    out.to_csv("data/requests_topup.csv", index=False)
+    return out
+
+
+# ---------------------------------------------------------------- WikiText-103 anchors (main run)
+WIKITEXT = {"repo": "Salesforce/wikitext", "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+            "files": ["wikitext-103-raw-v1/train-00000-of-00002.parquet",
+                      "wikitext-103-raw-v1/train-00001-of-00002.parquet"],
+            "license": "CC BY-SA 3.0 (Wikipedia text)"}
+
+
+def detok(line):
+    """Undo WikiText's raw tokenization: ' @-@ ' -> '-', spaces before punctuation, after opening brackets."""
+    t = line.strip()
+    t = t.replace(" @-@ ", "-").replace(" @,@ ", ",").replace(" @.@ ", ".")
+    t = re.sub(r" ([.,;:!?%)\]}])", r"\1", t)
+    t = re.sub(r"([(\[{]) ", r"\1", t)
+    t = re.sub(r" (n't|'s|'re|'ve|'ll|'d|'m)\b", r"\1", t)
+    return t
+
+
+def build_anchors_wiki(n=40000, cap=2):
+    """Fit anchors for the main run's rotations (user's decision 2026-12-08: the review found 5,000 SQuAD anchors too
+    few for 4,096 dimensions). WikiText-103 training articles at a pinned revision; sentences of 12-35 words, as the
+    SQuAD anchors; plain text only (no quotes, '@', '=', unbalanced brackets, non-ASCII); at most `cap` per article,
+    so many articles contribute; no article whose title matches a SQuAD article used for the test anchors or the
+    KL-matching sentences (fit, test and matching sentences come from different articles). Seeded."""
+    rng = random.Random(SEED + 70)
+    sq = json.loads(open("data/splits.json").read())["anchor_articles"]
+    banned = {t.replace("_", " ").strip().lower() for k in ("test", "kl") for t in sq[k]}
+    lines = pd.concat([pd.read_parquet(hf_hub_download(WIKITEXT["repo"], f, repo_type="dataset",
+                                                       revision=WIKITEXT["revision"])) for f in WIKITEXT["files"]],
+                      ignore_index=True)["text"]
+    arts, title = {}, None
+    for line in lines:
+        m = re.match(r"^ = ([^=].*) = $", line.rstrip("\n"))
+        if m:
+            title = m.group(1).strip()
+            continue
+        if title is None or not line.strip() or line.lstrip().startswith("="):
+            continue
+        for sent in re.split(r"(?<=[.!?]) (?=[A-Z])", detok(line)):
+            w = sent.split()
+            if not 12 <= len(w) <= 35 or not sent.endswith(".") or not sent.isascii():
+                continue
+            if any(c in sent for c in '"@=<>|') or sent.count("(") != sent.count(")"):
+                continue
+            arts.setdefault(title, []).append(sent)
+    titles = sorted(t for t in arts if t.lower() not in banned)
+    rng.shuffle(titles)
+    out, used, seen = [], [], set()
+    for t in titles:
+        cands = sorted(set(arts[t]) - seen)   # a sentence repeated across articles is used once
+        pick = rng.sample(cands, min(cap, len(cands)))
+        seen.update(pick)
+        out += pick
+        used += [t] * len(pick)
+        if len(out) >= n:
+            break
+    assert len(out) >= n, f"only {len(out)} sentences"
+    out, used = out[:n], used[:n]
+    assert len(set(out)) == len(out)
+    with open("data/anchors_fit_wiki.txt", "w") as f:
+        f.write("\n".join(out) + "\n")
+    sp = json.loads(open("data/splits.json").read())
+    sp["anchor_articles_wiki_fit"] = sorted(set(used))
+    sp["note_wiki"] = (f"anchors_fit_wiki.txt: {n} sentences from {len(set(used))} WikiText-103 articles, at most {cap} "
+                       f"each, seed {SEED + 70}; titles matching SQuAD test/KL articles left out")
+    open("data/splits.json", "w").write(json.dumps(sp, indent=1) + "\n")
+    src = json.loads(open("data/sources.json").read())
+    src["wikitext103"] = WIKITEXT
+    open("data/sources.json", "w").write(json.dumps(src, indent=1) + "\n")
+    return out, used
+
+
+if __name__ == "__main__" and sys.argv[1:] == ["wiki_anchors"]:  # main run's fit anchors; nothing else rebuilt
+    s, u = build_anchors_wiki()
+    print(f"wiki anchors: {len(s)} sentences from {len(set(u))} articles; words per sentence "
+          f"{pd.Series([len(x.split()) for x in s]).describe()[['min', '50%', 'max']].to_dict()}")
+elif __name__ == "__main__" and sys.argv[1:] == ["topup_requests"]:  # main run's pre-drawn top-ups; nothing else
+    t = build_requests_topup()
+    print(t.groupby(["kind", "source", "category"]).size().to_string())
+elif __name__ == "__main__" and sys.argv[1:] == ["extra_requests"]:  # Study 1: only this file, nothing else rebuilt
     ex = build_requests_extra()
     print("extra requests:", len(ex), dict(Counter(ex["source"])), dict(Counter(ex["category"])))
 elif __name__ == "__main__" and sys.argv[1:] == ["main_requests"]:  # main run's list; nothing else rebuilt

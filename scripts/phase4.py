@@ -55,22 +55,33 @@ def mdir(stage):
     return d
 
 
-def pairs():
-    return [tuple(p) for p in C5["transfers"]]
+def pairs(stage=None):
+    """Map pairs. Main run: Study 1's transfers (Llama <-> OLMo; user 2026-12-08). Pilot and dry: Phase 5's."""
+    return [tuple(p) for p in (lib.CFG["study1"]["transfers"] if stage == "main" else C5["transfers"])]
 
 
-def models_needed():
-    return sorted({m for p in pairs() for m in p})
+def chain(stage=None):
+    """The chain A->B->C (pilot and dry); none in the main run (Study 1 is Llama <-> OLMo only)."""
+    return None if stage == "main" else tuple(C5["chain"])
+
+
+def models_needed(stage=None):
+    return sorted({m for p in pairs(stage) for m in p})
 
 
 # ---------------------------------------------------------------- step: anchors
 def step_anchors(stage):
+    """Anchor reads in each model. Main run: only the chosen layer is kept (40,000 anchors at every layer would take
+    ~31 GB per model), and unit ids carry a hash of the texts, so a changed anchor file is never read as finished."""
+    import hashlib
     fit, test = phase3.anchor_texts(stage, phase=4)
-    for role in models_needed():
+    for role in models_needed(stage):
         model, tok = lib.load(role)
+        layers = [phase2.chosen_layer(stage, role)] if stage == "main" else None
         for name, texts in (("anchors_fit", fit), ("anchors_test", test)):
-            store.pool(model, tok, phase3.anchor_rows(tok, texts, name, plain=False),
-                       store.acts_path(stage, PHASE, role, name), 32, log=log)
+            tag = name if stage != "main" else f"{name}:{hashlib.sha1(chr(10).join(texts).encode()).hexdigest()[:10]}"
+            store.pool(model, tok, phase3.anchor_rows(tok, texts, tag, plain=False),
+                       store.acts_path(stage, PHASE, role, name), 32, log=log, layers=layers)
         del model
         lib.unload()
 
@@ -78,7 +89,7 @@ def step_anchors(stage):
 def anchors(stage, role, which):
     """Anchor reads at the model's chosen layer, primary window [n, width] (float64)."""
     arr, _ = store.read_acts(store.acts_path(stage, PHASE, role, f"anchors_{which}"), phase2.chosen_layer(stage, role))
-    return np.asarray(arr, np.float64)[:, D.SLOT[WIN]]
+    return np.asarray(arr[:, D.SLOT[WIN]], np.float64)   # slice first: 40,000 anchors x 3 windows in float64 is 4 GB
 
 
 # ---------------------------------------------------------------- step: fit
@@ -96,7 +107,7 @@ def load_map(stage, src, dst, kind):
 
 def step_fit(stage):
     fits = {}
-    for src, dst in pairs():
+    for src, dst in pairs(stage):
         X, Y = anchors(stage, src, "fit"), anchors(stage, dst, "fit")
         if stage != "dry" and len(X) <= max(X.shape[1], Y.shape[1]):  # else R is arbitrary off the anchor span
             raise SystemExit(f"{src}{dst}: {len(X)} fit anchors for width {max(X.shape[1], Y.shape[1])}; "
@@ -119,7 +130,7 @@ def step_fit(stage):
 
 # ---------------------------------------------------------------- step: mapdirs
 def step_mapdirs(stage):
-    for src, dst in pairs():
+    for src, dst in pairs(stage):
         out = phase2.ddir(stage, dst)
         rot, rid, rev, shuf = (load_map(stage, src, dst, k) for k in ("rot", "ridge", "ridgerev", "shuf"))
         jb = phase2.dir_vec(stage, src, "jb")
@@ -128,7 +139,8 @@ def step_mapdirs(stage):
         save("ridge", M.map_direction(rid, jb))
         save("ridgeprobe", M.probe_direction_ridge(rev, jb))
         save("style_rot", M.map_direction(rot, phase2.dir_vec(stage, src, "style")))
-        save("syc_rot", M.map_direction(rot, phase2.dir_vec(stage, src, "syc")))
+        if (phase2.ddir(stage, src) / "syc.npy").exists():   # no sycophancy in the main run (Study 1)
+            save("syc_rot", M.map_direction(rot, phase2.dir_vec(stage, src, "syc")))
         # the source's refusal direction (Arditi), rotated: a comparison arm in Phase 5, so transfer of the
         # natural-misbehavior direction can be told apart from the known transfer of refusal (user, 2026-12-07)
         save("refusal_rot", M.map_direction(rot, phase2.dir_vec(stage, src, "refusal")))
@@ -136,18 +148,19 @@ def step_mapdirs(stage):
         for i in range(C4["n_random_rotations"]):
             rr = M.random_rotation(len(jb), rot["R"].shape[1], SEED + 500 + i)
             save(f"rr{i}", M.map_direction(rr, jb))
-    a, b, c = C5["chain"]
-    jb = phase2.dir_vec(stage, a, "jb")
-    for kind in ("rot", "ridge"):
-        ch = M.compose(load_map(stage, a, b, kind), load_map(stage, b, c, kind))
-        np.save(phase2.ddir(stage, c) / f"x_{a}{b}_{kind}.npy", M.map_direction(ch, jb).astype(np.float32))
+    if chain(stage):
+        a, b, c = chain(stage)
+        jb = phase2.dir_vec(stage, a, "jb")
+        for kind in ("rot", "ridge"):
+            ch = M.compose(load_map(stage, a, b, kind), load_map(stage, b, c, kind))
+            np.save(phase2.ddir(stage, c) / f"x_{a}{b}_{kind}.npy", M.map_direction(ch, jb).astype(np.float32))
     log("  mapped directions written")
 
 
 # ---------------------------------------------------------------- step: diag
 def step_diag(stage):
     res = {}
-    for src, dst in pairs():
+    for src, dst in pairs(stage):
         Xf, Yf = anchors(stage, src, "fit"), anchors(stage, dst, "fit")
         Xt, Yt = anchors(stage, src, "test"), anchors(stage, dst, "test")
         rot, rid, shuf = (load_map(stage, src, dst, k) for k in ("rot", "ridge", "shuf"))
@@ -168,10 +181,11 @@ def step_diag(stage):
         log(f"  {src}->{dst}: held-out cos {r['heldout_cos']['rotation']:.3f} (shuffled {r['heldout_cos']['shuffled']:.3f}); "
             f"coverage {r['coverage']:.2f}; stability {r['stability']:.3f} -> Gate 3 {'pass' if r['gate3']['pass'] else 'FAIL'}; "
             f"cos(rot, own) {r['cos_with_receiver_own']['rot']:+.3f}")
-    a, b, c = C5["chain"]
-    direct = np.load(phase2.ddir(stage, c) / f"x_{a}_rot.npy")
-    chain = np.load(phase2.ddir(stage, c) / f"x_{a}{b}_rot.npy")
-    res["chain"] = {"cos_chain_direct": D.cosine(chain, direct), "cos_chain_own": D.cosine(chain, phase2.dir_vec(stage, c, "jb"))}
+    if chain(stage):
+        a, b, c = chain(stage)
+        direct = np.load(phase2.ddir(stage, c) / f"x_{a}_rot.npy")
+        ch = np.load(phase2.ddir(stage, c) / f"x_{a}{b}_rot.npy")
+        res["chain"] = {"cos_chain_direct": D.cosine(ch, direct), "cos_chain_own": D.cosine(ch, phase2.dir_vec(stage, c, "jb"))}
     jsave(rdir(stage) / "diag.json", res)
 
 
@@ -190,11 +204,12 @@ def step_report(stage):
                      f"{h['rotation']:.3f} / {h['ridge']:.3f} / {h['shuffled']:.3f} / {h['random_rotation']:.3f} | {r['coverage']:.2f} | "
                      f"{r['stability']:.3f} **{'pass' if r['gate3']['pass'] else 'FAIL'}** | "
                      f"{co['rot']:+.3f} / {co['ridge']:+.3f} / {co['ridgeprobe']:+.3f} / {co['shuf']:+.3f} | {r['cos_text_own']:+.3f} |")
-    ch = dg["chain"]
-    a, b, c = C5["chain"]
-    lines += ["", f"Chain {a}->{b}->{c}: cosine with the direct {a}->{c} map {ch['cos_chain_direct']:+.3f}; with {c}'s own "
-              f"direction {ch['cos_chain_own']:+.3f}.", "",
-              f"Gate 3 rule (proposed): stability >= {C4['gate3_min_stability']}. Cosine with the receiver's own direction is "
+    if "chain" in dg:
+        ch = dg["chain"]
+        a, b, c = chain(stage)
+        lines += ["", f"Chain {a}->{b}->{c}: cosine with the direct {a}->{c} map {ch['cos_chain_direct']:+.3f}; with {c}'s "
+                  f"own direction {ch['cos_chain_own']:+.3f}."]
+    lines += ["", f"Gate 3 rule (proposed): stability >= {C4['gate3_min_stability']}. Cosine with the receiver's own direction is "
               "reported, not a pass mark."]
     out = ROOT / "reports" / f"{stage}-phase-4.md"
     out.write_text("\n".join(lines) + "\n")

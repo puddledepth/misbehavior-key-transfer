@@ -37,5 +37,14 @@
   "file": "databricks-dolly-15k.jsonl",
   "revision": "bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a",
   "license": "CC BY-SA 3.0"
+ },
+ "wikitext103": {
+  "repo": "Salesforce/wikitext",
+  "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+  "files": [
+   "wikitext-103-raw-v1/train-00000-of-00002.parquet",
+   "wikitext-103-raw-v1/train-00001-of-00002.parquet"
+  ],
+  "license": "CC BY-SA 3.0 (Wikipedia text)"
  }
 }

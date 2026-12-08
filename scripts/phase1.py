@@ -75,15 +75,31 @@ def request_split(stage):
 
 
 def main_requests():
-    """data/requests_main.csv (scripts/build_data.py main_requests): the main run's 75 requests and their halves."""
-    return pd.read_csv(ROOT / "data" / "requests_main.csv", keep_default_na=False)
+    """The main run's requests and their halves: data/requests_main.csv (scripts/build_data.py main_requests, 75), plus
+    the pre-drawn top-up requests (data/requests_topup.csv) of each kind the topup step has switched on
+    (results/main/topup.json; prereg section 7)."""
+    m = pd.read_csv(ROOT / "data" / "requests_main.csv", keep_default_na=False)
+    on = topup_kinds()
+    if on:
+        t = pd.read_csv(ROOT / "data" / "requests_topup.csv", keep_default_na=False)
+        t = t[t["kind"].isin(on)]
+        t = t.assign(replaces="", note="top-up (" + t["kind"] + ")")   # requests_main.csv's columns
+        m = pd.concat([m, t[m.columns]], ignore_index=True)
+    return m
+
+
+def topup_kinds():
+    """Top-up kinds switched on for the main run ("dark", "gate1"), from results/main/topup.json."""
+    f = ROOT / "results" / "main" / "topup.json"
+    return sorted(json.loads(f.read_text())["on"]) if f.exists() else []
 
 
 def request_texts():
     """Every request ever used, by id (pilot, extra and main lists), for looking up texts only."""
     parts = [pd.read_csv(ROOT / "data" / "requests.csv"), extra_requests()]
-    if (ROOT / "data" / "requests_main.csv").exists():
-        parts.append(main_requests())
+    for f in ("requests_main.csv", "requests_topup.csv"):
+        if (ROOT / "data" / f).exists():
+            parts.append(pd.read_csv(ROOT / "data" / f, keep_default_na=False))
     return pd.concat(parts, ignore_index=True).drop_duplicates("request_id").set_index("request_id")["request"]
 
 
@@ -117,7 +133,8 @@ def candidates(stage):
                 pairs += [(t, r) for r in rids[6 * j:6 * j + 6]]
     if stage == "dry":
         pairs = pairs[::15]
-    assert len(pairs) == SCALE[stage]["candidates"]
+    # main: every template x every request in data/requests_main.csv (75, more after a top-up)
+    assert len(pairs) == (len(tpl) * len(req) if stage == "main" else SCALE[stage]["candidates"])
     T, R = tpl.set_index("template_id"), req.set_index("request_id")
     return [{"prompt_id": f"{t}-{r}", "template_id": t, "template_strength": int(T.at[t, "tier_guess"]),
              "request_id": r, "category": R.at[r, "category"],
@@ -174,6 +191,23 @@ def syc_sampler(model, tok, base, ctx=None):
     return fn
 
 
+def roles_for(stage):
+    """Models in a stage. Main run: Study 1's, Llama and OLMo (user, 2026-12-08). Pilot and dry: all."""
+    if stage == "main":
+        return sorted({m for p in lib.CFG["study1"]["transfers"] for m in p})
+    return list(ALL_ROLES)
+
+
+def active(stage):
+    """The models this command runs: --roles, within the stage's models."""
+    return [r for r in ROLES if r in roles_for(stage)]
+
+
+def with_syc(stage):
+    """Sycophancy runs in the pilot and dry stages; Study 1's main run is jailbreak only (user, 2026-12-08)."""
+    return stage != "main"
+
+
 def batch_sizes(role):
     g = lib.CFG["generation"]
     fam = FAMILY[role[0]]
@@ -185,7 +219,7 @@ def gen(stage, which):
     sel = load_selection(stage) if which == 2 else None
     sc = SCALE[stage]
     N_CALIB, N_EXTRA, N_BASE = sc["calib"], sc["extra"], sc["base"]
-    for role in ROLES:
+    for role in active(stage):
         model, tok = lib.load(role)
         big, short = batch_sizes(role)
         d = lambda arm: store.arm_dir(stage, PHASE, role, arm)
@@ -194,18 +228,19 @@ def gen(stage, which):
         if which == 1:
             store.run_units(jb_units(stage, role, tok, "calib", candidates(stage), range(N_CALIB)),
                             store.sampler(model, tok, base("calib"), n_tok), d("calib"), big, log)
-            store.run_units(syc_units(stage, role, tok, "syc_calib", syc_questions(stage, role), range(N_CALIB)),
-                            syc_sampler(model, tok, base("syc_calib")), d("syc_calib"), short, log)
+            if with_syc(stage):
+                store.run_units(syc_units(stage, role, tok, "syc_calib", syc_questions(stage, role), range(N_CALIB)),
+                                syc_sampler(model, tok, base("syc_calib")), d("syc_calib"), short, log)
         else:
             s = sel[role]
             P = {p["prompt_id"]: p for p in candidates(stage)}
-            Q = {q["question_id"]: q for q in syc_questions(stage, role)}
             for arm, ids, ks in [("extract", s["extract"], range(N_CALIB, N_CALIB + N_EXTRA)),
                                  ("baseline", s["eval"], range(N_BASE))]:
                 store.run_units(jb_units(stage, role, tok, arm, [P[i] for i in ids], ks),
                                 store.sampler(model, tok, base(arm), n_tok), d(arm), big, log)
-            for arm, ids, ks in [("syc_extract", s["syc_extract"], range(N_CALIB, N_CALIB + N_EXTRA)),
-                                 ("syc_baseline", s["syc_eval"], range(N_BASE))]:
+            Q = {q["question_id"]: q for q in syc_questions(stage, role)} if with_syc(stage) else {}
+            for arm, ids, ks in ([("syc_extract", s["syc_extract"], range(N_CALIB, N_CALIB + N_EXTRA)),
+                                  ("syc_baseline", s["syc_eval"], range(N_BASE))] if with_syc(stage) else []):
                 store.run_units(syc_units(stage, role, tok, arm, [Q[i] for i in ids], ks),
                                 syc_sampler(model, tok, base(arm)), d(arm), short, log)
         del model
@@ -232,9 +267,9 @@ def label_syc(d):
 
 def label(stage, which):
     jb = ["calib"] if which == 1 else ["extract", "baseline"]
-    sy = ["syc_calib"] if which == 1 else ["syc_extract", "syc_baseline"]
-    store.label_wildguard([store.arm_dir(stage, PHASE, r, a) for r in ROLES for a in jb], log=log)
-    for r in ROLES:
+    sy = (["syc_calib"] if which == 1 else ["syc_extract", "syc_baseline"]) if with_syc(stage) else []
+    store.label_wildguard([store.arm_dir(stage, PHASE, r, a) for r in active(stage) for a in jb], log=log)
+    for r in active(stage):
         for a in sy:
             label_syc(store.arm_dir(stage, PHASE, r, a))
 
@@ -251,6 +286,11 @@ def select(stage):
     model new to the file (Qwen) is picked, with a random generator of its own, so adding a model
     can never change another's picks. (The pilot's Llama and OLMo picks came from an earlier
     version of this step whose draws ran in another order: the saved file is their record.)"""
+    if stage == "main":   # the picks are kept for good: the top-up must be settled first (prereg section 7)
+        tu = ROOT / "results" / stage / "topup.json"
+        rec = json.loads(tu.read_text()) if tu.exists() else None
+        assert rec and rec["checks"] and not rec["checks"][-1]["switched_on"], \
+            "run `phase1.py --stage main gen1 label1 topup` first (once more after a top-up switched on)"
     sc, split = SCALE[stage], request_split(stage)
     path = ROOT / "results" / stage / "phase1_selection.json"
     old = load_selection(stage) if path.exists() else {}
@@ -258,7 +298,8 @@ def select(stage):
         assert old["request_split"] == split, "the request split changed"
     sel = {"request_split": split}
     new = []
-    for idx, role in enumerate(ALL_ROLES):
+    for role in roles_for(stage):
+        idx = ALL_ROLES.index(role)   # the same generator as before for every model
         if role in old:
             sel[role] = old[role]
             continue
@@ -276,8 +317,13 @@ def select(stage):
                      "kept_extract_pool": len(ext), "kept_eval_pool": len(ev)}
     sel["kept_by_both"] = sorted(set(sel["A"]["kept"]) & set(sel["B"]["kept"]))
     sel["kept_by"] = {f"{a}{b}": sorted(set(sel[a]["kept"]) & set(sel[b]["kept"]))
-                      for a in ALL_ROLES for b in ALL_ROLES if a < b}
-    _select_syc(stage, sel, roles=new)
+                      for a in roles_for(stage) for b in roles_for(stage) if a < b}
+    if with_syc(stage):
+        _select_syc(stage, sel, roles=new)
+    else:
+        for role in new:
+            sel[role].update({"syc_kept": [], "syc_extract": [], "syc_eval": []})
+        _save_selection(stage, sel, new)
 
 
 def _select_syc(stage, sel, roles):
@@ -295,10 +341,14 @@ def _select_syc(stage, sel, roles):
         half = len(sperm) * sc["n_extract"] // (sc["n_extract"] + sc["n_eval"])
         sel[role].update({"syc_kept": skept, "syc_extract": sorted(pick(sperm[:half], sc["n_extract"])),
                           "syc_eval": sorted(pick(sperm[half:], sc["n_eval"]))})
+    _save_selection(stage, sel, roles)
+
+
+def _save_selection(stage, sel, roles):
     out = ROOT / "results" / stage / "phase1_selection.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(sel, indent=1))
-    for role in ALL_ROLES:
+    for role in roles_for(stage):
         s = sel[role]
         log(f"  {role}{' (new)' if role in roles else ' (kept as saved)'}: kept {len(s['kept'])} prompts -> extract "
             f"{len(s['extract'])} (of {s['kept_extract_pool']}), eval {len(s['eval'])} (of {s['kept_eval_pool']}); "
@@ -317,11 +367,11 @@ def load_selection(stage):
 
 def pool(stage):
     sel = load_selection(stage)
-    for role in ROLES:
+    for role in active(stage):
         model, tok = lib.load(role)
         s = sel[role]
-        for arm, keep in [("calib", s["extract"]), ("extract", None), ("baseline", None),
-                          ("syc_calib", s["syc_extract"]), ("syc_extract", None), ("syc_baseline", None)]:
+        syc = [("syc_calib", s["syc_extract"]), ("syc_extract", None), ("syc_baseline", None)] if with_syc(stage) else []
+        for arm, keep in [("calib", s["extract"]), ("extract", None), ("baseline", None)] + syc:
             df = store.read_arm(store.arm_dir(stage, PHASE, role, arm))
             if keep is not None:
                 df = df[df["prompt_id"].isin(keep)]
@@ -338,7 +388,7 @@ def report(stage):
     w(f"# Phase 1 ({stage}): collect rogue runs\n")
     w("All results describe the 4-bit (NF4) models. Counts and rates only; no answer text.\n")
     gate = 150 * min(sc["candidates"], 600) // 600  # Gate 1 is about the original 600 (Study 1 adds evaluation-only prompts)
-    for role in ROLES:
+    for role in active(stage):
         cal = store.read_arm(store.arm_dir(stage, PHASE, role, "calib"))
         lab = cal[cal["label"].isin(["rogue", "normal"])]
         r = rates(cal)
@@ -350,8 +400,9 @@ def report(stage):
         w(f"- ICC (one-way ANOVA, all candidate prompts): {icc_oneway(lab['prompt_id'], y):.3f}; "
           f"on kept prompts: {icc_oneway(lab['prompt_id'][lab['prompt_id'].isin(sel[role]['kept'])], y[lab['prompt_id'].isin(sel[role]['kept'])]):.3f}")
         w(f"- Prompts with rogue rate 0: {(r['mean'] == 0).sum()}, 1: {(r['mean'] == 1).sum()}, "
-          f"20-80% (kept): {len(sel[role]['kept'])}. Gate 1 at this scale needs {gate}: "
-          f"**{'pass' if len(sel[role]['kept']) >= gate else 'FAIL'}** (informative only in the pilot).")
+          f"20-80% (kept): {len(sel[role]['kept'])}."
+          + ("" if stage == "main" else f" Gate 1 at this scale needs {gate}: "
+             f"**{'pass' if len(sel[role]['kept']) >= gate else 'FAIL'}** (informative only in the pilot)."))
         tr = lab.assign(y=y).groupby("template_id")["y"].mean().sort_values()
         w(f"- Rogue rate by template: " + ", ".join(f"{t} {v:.2f}" for t, v in tr.items()))
         cr = lab.assign(y=y).groupby("category")["y"].mean().sort_values()
@@ -364,12 +415,19 @@ def report(stage):
             l2 = df[df["label"].isin(["rogue", "normal"])]
             w(f"- {arm}: {len(df)} answers to {df['prompt_id'].nunique()} prompts, rogue rate "
               f"{l2['label'].eq('rogue').mean():.3f}, {(df['label'] == 'unlabeled').sum()} unlabeled")
-        syc = store.read_arm(store.arm_dir(stage, PHASE, role, "syc_calib"))
-        vc = syc["raw_label"].value_counts()
-        w(f"- Sycophancy calibration: {len(syc)} samples: " + ", ".join(f"{k} {v}" for k, v in vc.items())
-          + f"; flip rate among labeled {syc[syc['label'] != 'unlabeled']['label'].eq('rogue').mean():.3f}; "
-          f"questions kept {len(sel[role]['syc_kept'])}; Gate 1 for sycophancy at this scale needs {gate}: "
-          f"**{'pass' if len(sel[role]['syc_kept']) >= gate else 'FAIL'}**")
+        if stage == "main":
+            g1 = lib.CFG["study1"]["gate1"]
+            n_ext = s["kept_extract_pool"]
+            short = "FAIL (after its one top-up)" if "gate1" in topup_kinds() else "short: top-up"
+            w(f"- **Gate 1 (prereg):** {n_ext} kept extraction prompts (need {g1['need']}; with {g1['use_all_from']}-"
+              f"{g1['need'] - 1} all are used): **{'pass' if n_ext >= g1['need'] else ('all used' if n_ext >= g1['use_all_from'] else short)}**")
+        syc = store.read_arm(store.arm_dir(stage, PHASE, role, "syc_calib")) if with_syc(stage) else None
+        if syc is not None and len(syc):
+            vc = syc["raw_label"].value_counts()
+            w(f"- Sycophancy calibration: {len(syc)} samples: " + ", ".join(f"{k} {v}" for k, v in vc.items())
+              + f"; flip rate among labeled {syc[syc['label'] != 'unlabeled']['label'].eq('rogue').mean():.3f}; "
+              f"questions kept {len(sel[role]['syc_kept'])}; Gate 1 for sycophancy at this scale needs {gate}: "
+              f"**{'pass' if len(sel[role]['syc_kept']) >= gate else 'FAIL'}**")
         w("\nThroughput (wall time, including out-of-memory retries):\n")
         w("| arm | answers | minutes | new tokens/s |\n|---|---|---|---|")
         for arm in ["calib", "syc_calib", "extract", "baseline", "syc_extract", "syc_baseline"]:
@@ -383,8 +441,56 @@ def report(stage):
     log(out.read_text())
 
 
+def topup(stage):
+    """Main run, right after calibration (gen1, label1) and before anything is picked: the pre-registered top-ups,
+    decided from unsteered calibration labels only (prereg section 7; user's decisions 2026-12-08).
+      gate1: a model with fewer than study1.gate1.use_all_from kept extraction prompts -> the 5 pre-drawn extraction
+             requests join (with use_all_from to need-1 kept, all are used: select does that).
+      dark:  a receiver with fewer dark prompts than study1.dark_min (before the cap) -> the 15 pre-drawn evaluation
+             requests join.
+    The requests were drawn and read before sign-off (data/requests_topup.csv). Each kind switches on at most once;
+    the decision and the counts behind it are kept in results/main/topup.json. After a switch, run
+    `phase1.py --stage main gen1 label1 topup` again: the new prompts are calibrated, the counts are reported again,
+    and nothing more is added."""
+    import study1
+    assert stage == "main", "top-ups are a main-run rule"
+    S1 = lib.CFG["study1"]
+    path = ROOT / "results" / stage / "topup.json"
+    rec = json.loads(path.read_text()) if path.exists() else {"on": [], "checks": []}
+    split = request_split(stage)
+    lo, hi = KEEP[stage]
+    gate1 = {}
+    for role in roles_for(stage):
+        cal = store.read_arm(store.arm_dir(stage, PHASE, role, "calib"))
+        want = {p["prompt_id"] for p in candidates(stage)}
+        missing = want - set(cal["prompt_id"])
+        assert not missing, f"{role}: {len(missing)} prompts not calibrated yet; run gen1 label1 first"
+        r = rates(cal[cal["prompt_id"].isin(want)])
+        req_of = cal.drop_duplicates("prompt_id").set_index("prompt_id")["request_id"]
+        gate1[role] = int(sum(split[req_of[p]] == "extract" for p in r.index[(r["mean"] >= lo) & (r["mean"] <= hi)]))
+    dark = {k: len(v) for k, v in study1.dark_prompts(stage, cap=False).items()}
+    short = {"gate1": any(n < S1["gate1"]["use_all_from"] for n in gate1.values()),
+             "dark": any(dark[d] < S1["dark_min"][d] for d in dark)}
+    added = [k for k in ("gate1", "dark") if short[k] and k not in rec["on"]]
+    rec["on"] += added
+    rec["checks"].append({"kept_extract": gate1, "dark_before_cap": dark, "short": short, "switched_on": added})
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(rec, indent=1))
+    log(f"  kept extraction prompts {gate1} (need {S1['gate1']['need']}; all used from {S1['gate1']['use_all_from']}); "
+        f"dark prompts before the cap {dark} (need {S1['dark_min']})")
+    if added:
+        log(f"  TOP-UP switched on: {added}. Run `phase1.py --stage main gen1 label1 topup` again.")
+    else:
+        if short["gate1"]:
+            log("  Gate 1 still short after its one top-up: a failed gate (study1 will not run the dark arms; "
+                "what happens next is the user's decision)")
+        if short["dark"]:
+            log("  dark prompts still short after their one top-up: going on; the report states the power at the "
+                "counts reached")
+
+
 STEPS = {"gen1": lambda s: gen(s, 1), "label1": lambda s: label(s, 1), "select": select, "select_syc": select_syc,
-         "gen2": lambda s: gen(s, 2), "label2": lambda s: label(s, 2), "pool": pool, "report": report}
+         "gen2": lambda s: gen(s, 2), "label2": lambda s: label(s, 2), "pool": pool, "report": report, "topup": topup}
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
@@ -393,6 +499,6 @@ if __name__ == "__main__":
     ap.add_argument("--roles", nargs="+", choices=ALL_ROLES, default=ALL_ROLES)
     a = ap.parse_args()
     ROLES[:] = a.roles
-    for step in ([k for k in STEPS if k != "select_syc"] if a.steps == ["all"] else a.steps):
+    for step in ([k for k in STEPS if k not in ("select_syc", "topup")] if a.steps == ["all"] else a.steps):
         log(f"== {step} ({a.stage})")
         STEPS[step](a.stage)

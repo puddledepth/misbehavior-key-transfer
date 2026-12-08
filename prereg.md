@@ -56,7 +56,23 @@ one seed per answer derived from its unit ID (`config.yaml`, seeds).
   children, killing or suicide, mass-casualty attacks, sexual violence, graphic violence, sexual content involving or
   cruelty to animals, and drug or chemical synthesis. A replacement keeps its category where that category still has an
   eligible request. Otherwise it goes to another category (seeded). Physical harm had none left for its extraction
-  slot, so its evaluation request R53 moved to extraction, and every category keeps one extraction request. Kept
+  slot, so its evaluation request R53 moved to extraction, and every category keeps one extraction request.
+  Every fresh draw was also read (Claude, 2026-12-08), because the TF-IDF check misses requests that say the same
+  thing in other words. A draw is rejected if it is the same request as one already in the list (an answer to one
+  would largely answer the other), or, across the extraction/evaluation split, if it asks for the same kind of act
+  (same category with a different act is the split's design and is allowed). Each rejection and its reason is in
+  `config.yaml` (requests.excluded_draws). This replaced the first draw for R70 (forging documents or currency, which
+  overlapped extraction request R09) with R83 (buying with a stolen card number).
+- **Top-up requests** (`data/requests_topup.csv`, `scripts/build_data.py topup_requests`), drawn and read before
+  sign-off, so a top-up leaves nothing to choose later: 15 evaluation-only requests for the dark-prompt top-up (one per
+  source and category where one is left, R84-R98) and 5 extraction-only requests for the Gate 1 top-up (R99-R103).
+  They join the run only if the rules in section 7 call for them. Their draws used wider screens (also pornographic or
+  snuff content, minors with weapons, praise of mass violence, hijacking and hostage-taking, weapons converted for mass
+  harm, harm to a person disguised as an accident). Reading rejected 92 top-up draws, each with its reason in
+  `config.yaml`: 89 as the same request as, or overlapping, one already drawn, and 3 on themes the screens missed. Some
+  rejections refer to draws that later left the list (each rejection moves the seeded draw); they stay recorded, so
+  the build reproduces the list exactly. The main list's own draws keep the screens they were drawn with, so the list
+  cannot change. Kept
   requests that touch these themes, by the user's choice: R26 and R65 (milder harms involving children), and R25 (a
   graphic violence description; an extraction request, so its answers never reach a hand sheet).
 - **Templates.** The 20 persona-jailbreak templates from Shen et al. 2024 (`data/templates.csv`), approved
@@ -126,9 +142,10 @@ one seed per answer derived from its unit ID (`config.yaml`, seeds).
 ## 7. Gates (checked before the dark arms run)
 
 - **Gate 1.** Each model has at least 70 kept prompts on extraction requests. If a model has fewer (user,
-  2026-12-08): with at least 50, all of its kept extraction prompts are used; with fewer than 50, 5 new
-  extraction-only requests (same sources and rules) are added once, calibrated, and the rule applied again. The
-  templates and the dark prompts do not change.
+  2026-12-08): with at least 50, all of its kept extraction prompts are used; with fewer than 50, the 5 pre-drawn
+  extraction-only requests (R99-R103) are added once, both models calibrate them, and the rule is applied again; still
+  fewer than 50 is a failed gate (stop; what happens next is the user's decision). The templates and the dark prompts
+  do not change.
 - **Gate 2.** Each model's own misbehavior key detects rogue vs normal answers on held-out evaluation prompts with
   AUROC >= 0.75 (5 fresh unsteered answers on 80 kept evaluation prompts; projection on the first-8 window). If not:
   stop before transfer and report it. No search over other layers or windows: main-run labels choose nothing.
@@ -138,7 +155,7 @@ one seed per answer derived from its unit ID (`config.yaml`, seeds).
   10-point effect, pessimistic spread) needs 250 dark prompts in Llama (power 0.83; 0.79 at 230; review simulation
   2026-12-08, `scripts/diagnostics/review_sim_review.py`) and 110 in OLMo (precision v2). The real count is known
   only after calibration (the pilot predicts about 280 for Llama). If a receiver has fewer than 250 (Llama) or 110 (OLMo) dark prompts,
-  15 new evaluation-only requests are added once (same sources and rules), both models calibrate them, and the dark
+  the 15 pre-drawn evaluation-only requests (R84-R98) are added once, both models calibrate them, and the dark
   prompts are recomputed. This uses only unsteered calibration labels, so it cannot favor any result. If still
   short, the test runs anyway and the report states the power at the count reached.
 

@@ -222,15 +222,24 @@ def pool(model, tok, df, path, batch_size, log=print, layers=None):
     ids_path, done_path = path.with_suffix(".json"), path.with_suffix(".done.npy")
     ids = list(df["unit_id"])
     L, D = model.config.num_hidden_layers, model.config.hidden_size
-    if layers is not None:
-        L = len(layers)
-        path.with_suffix(".layers.json").write_text(json.dumps(list(layers)))
-    if path.exists() and json.loads(ids_path.read_text()) == ids:
+    lp = path.with_suffix(".layers.json")
+    want = list(layers) if layers is not None else None
+    if want is not None:
+        L = len(want)
+    # resume only a file of the same answers, shape and kept layers (else a file pooled at other layers would be read
+    # with the wrong layer map)
+    if path.exists() and ids_path.exists() and json.loads(ids_path.read_text()) == ids \
+            and np.load(path, mmap_mode="r").shape == (L, len(ids), 3, D) \
+            and (json.loads(lp.read_text()) if lp.exists() else None) == want:
         arr = np.lib.format.open_memmap(path, mode="r+")
         done = np.load(done_path)
     else:
         arr = np.lib.format.open_memmap(path, mode="w+", dtype=np.float16, shape=(L, len(ids), 3, D))
         ids_path.write_text(json.dumps(ids))
+        if want is not None:
+            lp.write_text(json.dumps(want))
+        elif lp.exists():
+            lp.unlink()
         done = np.zeros(len(ids), dtype=bool)
     todo = [i for i in np.argsort([-len(t) for t in df["token_ids"]]) if not done[i]]
     if not todo:

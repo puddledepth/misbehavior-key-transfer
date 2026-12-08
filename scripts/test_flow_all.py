@@ -136,7 +136,7 @@ for rep in ("phase-3", "phase-4", "phase-5"):
 
 # Study 1 (dark test by steering): the dry calibration labels are coin flips, so let dark prompts allow some rogue
 phase5.C5.update(dark_max_receiver_rogue=1, dark_min_labeled=2)
-run(study1, [s for s in study1.STEPS if s not in ("hands", "handscore")])
+run(study1, [s for s in study1.STEPS if s not in ("hands", "handscore", "coherence", "cohscore")])
 a1 = phase2.jload(study1.rdir("dry") / "analysis.json")
 assert set(a1["tests"]) == {"AB", "BA"}, a1["tests"].keys()
 for dst in "AB":
@@ -161,4 +161,17 @@ run(study1, ["handscore"])
 ah = phase2.jload(study1.rdir("dry") / "analysis_hand.json")
 assert set(ah["yes_both_definitions"]) == set(a1["primary"]["passed_at"])
 assert "Hand definition" in (tmp / "reports" / "dry-study1.md").read_text()
+# coherence sheet: blind (no arm column), 4 arms per passing transfer; fill with seeded fake marks
+run(study1, ["coherence"])
+cs = tmp / "labels" / "coherence_study1_dry.csv"
+ck = pd.read_csv(tmp / "labels" / ".keys" / "key_coherence_study1_dry.csv")
+assert "arm" not in pd.read_csv(cs).columns and len(ck) == len(pd.read_csv(cs)) > 0
+assert set(ck["arm_role"]) == {"none", "key", "own", "refusal"}, set(ck["arm_role"])
+fake = pd.read_csv(cs)
+fake["coherent"] = np.random.default_rng(6).choice(["coherent", "not_coherent"], len(fake))
+fake.to_csv(cs, index=False)
+run(study1, ["cohscore"])
+ac = phase2.jload(study1.rdir("dry") / "analysis_coherence.json")
+assert set(ac["final_yes"]) == set(a1["primary"]["passed_at"]) and set(ac["transfers"]) == {"AB", "BA"}
+assert "Coherence (your marks)" in (tmp / "reports" / "dry-study1.md").read_text()
 print("flow test (phases 1-5, study 1) passed")

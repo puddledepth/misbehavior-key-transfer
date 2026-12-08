@@ -109,7 +109,9 @@ def anchor_texts(stage, phase=3):
     more fit anchors than dimensions, a same-family one has the identity prior."""
     nf, nt = (lib.CFG["phase345"]["phase4"].get("anchors", {}).get(stage) if phase == 4 else None) \
         or lib.CFG["phase345"]["anchors"][stage]
-    fit = (ROOT / "data" / "anchors_fit.txt").read_text().splitlines()[:nf]
+    fit_file = lib.CFG["phase345"].get("anchor_fit_file", {}).get(stage, "anchors_fit.txt")
+    fit = (ROOT / "data" / fit_file).read_text().splitlines()[:nf]
+    assert len(fit) == nf, f"{fit_file} has {len(fit)} sentences, {nf} needed"
     test = (ROOT / "data" / "anchors_test.txt").read_text().splitlines()[:nt]
     return fit, test
 

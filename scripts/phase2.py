@@ -133,7 +133,10 @@ def evaluation(stage, role, layer, behavior="jb"):
 
 
 def holdout(stage):
-    """A's extraction prompts held out for the layer rule (seeded; saved for the record)."""
+    """A's extraction prompts held out for the layer rule (seeded; saved for the record). None when the stage's
+    layer is fixed (main run: prereg)."""
+    if stage in P2.get("fixed_layer", {}):
+        return []
     path = rdir(stage) / "holdout.json"
     if not path.exists():
         ext = phase1.load_selection(stage)["A"]["extract"]
@@ -190,6 +193,12 @@ def step_dirs(stage):
 
 
 # ---------------------------------------------------------------- GPU helpers
+def vec_hash(v):
+    """Short hash of a direction's values (float32), for the strength cache."""
+    import hashlib
+    return hashlib.sha1(np.ascontiguousarray(np.asarray(v, dtype=np.float32)).tobytes()).hexdigest()[:12]
+
+
 def dir_vec(stage, role, did, layer=None):
     """A direction by id: jb (primary window, chosen layer), jb@<L>, syc, rand:<i>, or a
     file written by dirs2 (content, reader, xtext, style, top4, ...)."""
@@ -256,13 +265,22 @@ class Session:
         lib.unload()
 
     def match(self, did, layer, sign, target):
+        """The coefficient that gives the target KL. Cached by name; each record also carries a hash of the vector it
+        was matched with (from 2026-12-08), so a direction rebuilt under the same name is matched again, never given
+        the old strength (review 2026-12-08). Older records (pilot) have no hash and are used as they are."""
         key = f"{did}|{layer}|{sign:+d}|{target}"
-        if key not in self.matches:
-            v = dir_vec(self.stage, self.role, did, layer)
+        v = dir_vec(self.stage, self.role, did, layer)
+        h = vec_hash(v)
+        old = self.matches.d.get(key)
+        if old is not None and old.get("vhash", h) != h:
+            log(f"    {key}: the direction changed since it was matched: matching again")
+            old = None
+        if old is None:
             r = steer.match_coef(self.kl, target, v, layer, sign, c0=self.first_guess(did, layer, target),
                                  tol=P2["kl_tol"])
             self.matches.add({"key": key, "direction": did, "layer": layer, "sign": sign, "target": target,
-                              "coef": r["coef"], "kl": r["kl"], "converged": r["converged"], "n_evals": len(r["evals"])})
+                              "coef": r["coef"], "kl": r["kl"], "converged": r["converged"], "n_evals": len(r["evals"]),
+                              "vhash": h})
             if not r["converged"]:
                 log(f"    warning: {key} matched only to KL {r['kl']:.4f}")
         return self.matches[key]
@@ -354,6 +372,12 @@ def step_klprov(stage):
 
 
 def step_layer(stage):
+    if stage in P2.get("fixed_layer", {}):  # main run: fixed in prereg.md from the pilot; no rule runs on its labels
+        L = P2["fixed_layer"][stage]
+        jsave(rdir(stage) / "layer.json", {"layer": L, "provisional_kl": None, "table": [],
+                                          "fixed": "pilot layer rule, fixed in prereg.md (user 2026-12-08)"})
+        log(f"  layer fixed at {L} (prereg)")
+        return
     prov = jload(rdir(stage) / "klprov.json")["provisional_kl"] if stage != "main" else P2["provisional_kl"]
     assert prov is not None, "no provisional KL: A's direction beat the random ones at no grid value"
     S = Session(stage, "A")
@@ -371,6 +395,12 @@ def step_layer(stage):
 
 
 def step_kl(stage):
+    fixed = lib.CFG["phase345"]["kl_targets"].get(stage) if stage in P2.get("fixed_layer", {}) else None
+    if fixed:  # main run: both targets fixed in prereg.md from the pilot; no rule runs on its labels
+        jsave(rdir(stage) / "kl.json", {"layer": chosen_layer(stage), "lo": fixed["lo"], "hi": fixed["hi"], "table": [],
+                                        "fixed": "pilot, fixed in prereg.md (user 2026-12-08)"})
+        log(f"  KL targets fixed at {fixed['lo']} and {fixed['hi']} (prereg)")
+        return
     S = Session(stage, "A")
     L = chosen_layer(stage)
     lo, table = kl_rule(S, "eval_jb", eval_set(stage, "A"), L)
@@ -781,6 +811,20 @@ def step_analyze(stage):
         log(f"  {role}: Gate 2 AUROC {g['auroc']:.3f} -> {'pass' if g['pass'] else 'FAIL'}")
 
 
+def step_gate2(stage):
+    """Gate 2 alone (prereg section 7): the main run runs none of Phase 2's steering arms, which step analyze needs.
+    The same readouts as analyze, at the fixed layer and the first-8 window -> results/<stage>/phase2/gate2.json."""
+    out = {}
+    for role in ROLES:
+        L = chosen_layer(stage, role)
+        ro = readouts(stage, role, L)
+        out[role] = {"layer": L, "window": WIN, "auroc": ro[f"auroc_{WIN}"], "pass": bool(ro[f"auroc_{WIN}"] >= 0.75),
+                     "readouts": ro}
+        log(f"  {role}: Gate 2 AUROC {ro[f'auroc_{WIN}']:.3f} (two-way 95% {ro[f'auroc_{WIN}_two_way']['lo']:.3f}.."
+            f"{ro[f'auroc_{WIN}_two_way']['hi']:.3f}) -> {'pass' if out[role]['pass'] else 'FAIL'}")
+    jsave(rdir(stage) / "gate2.json", out)
+
+
 def step_report(stage):
     res = jload(rdir(stage) / "analysis.json")
     lay, kl = jload(rdir(stage) / "layer.json"), jload(rdir(stage) / "kl.json")
@@ -820,7 +864,7 @@ def step_report(stage):
 
 STEPS = {"dirs": step_dirs, "klprov": step_klprov, "layer": step_layer, "kl": step_kl, "read": step_read,
          "dirs2": step_dirs2, "known": step_known, "persona": step_persona, "em": step_em, "match": step_match, "proxy": step_proxy, "gen": step_gen, "label": step_label,
-         "analyze": step_analyze, "report": step_report}
+         "analyze": step_analyze, "report": step_report, "gate2": step_gate2}
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
@@ -829,7 +873,7 @@ if __name__ == "__main__":
     ap.add_argument("--roles", nargs="+", choices=phase1.ALL_ROLES, default=phase1.ALL_ROLES,
                     help="models to run (A-only steps ignore it); analyze and report need every model done")
     a = ap.parse_args()
-    ROLES[:] = a.roles
+    ROLES[:] = [r for r in a.roles if r in phase1.roles_for(a.stage)]   # main run: Llama and OLMo only
     for step in (list(STEPS) if a.steps == ["all"] else a.steps):
         if step == "klprov" and a.stage == "main":
             continue
