@@ -44,7 +44,8 @@ them; minimum number of dark prompts from the precision estimate (next step).
 ~70 (Llama) / ~110 (OLMo) dark prompts and 5 answers each, a key that adds 10 points of rogue answers on dark prompts
 is found with 81-99% chance, 20 points ~100%, 5 points only 24-68%. If the key does nothing, the interval rules out
 10 points ~99-100% of the time, 5 points 70-93%. 10 answers per prompt instead of 5 barely helps (prompts differ too
-much); more prompts would. Open for you: the smallest effect worth caring about (proposed 10 points).
+much); more prompts would. **Decided by you 2026-12-08: smallest effect worth caring about = 10 points; sample-size
+rule = at least 80% power for 10 points under the pessimistic assumption (ICC 0.5)** (decided before any dark-steering data).
 
 ### PILOT FINISHED 2026-12-08 00:29 (Phases 1-5, B_pt100 steering, refusal arms)
 Reports: `reports/pilot-phase-3.md`, `reports/pilot-phase-5.md`, exploratory `reports/pilot-explore-concepts.md`
