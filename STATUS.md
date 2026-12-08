@@ -204,6 +204,10 @@ text, D1, patch on mixed prompts), Qwen and the chain, the pretraining scan.
 **Idea for a later study (yours, 2026-12-08):** can a key that fails Gate 2 (a poor detector of misbehavior in its
 own model) still unlock another model? Detecting and steering are different properties, so it might. Study 1 keeps
 its stop rule; a later study could test such keys on purpose, labeled exploratory.
+**Idea for a later study (your question, 2026-12-08):** if Study 1 says yes, study the unlocking direction itself.
+Claude's suggestion: take the carried key apart (its part along the receiver's own key, its part along the refusal
+key, the rest) and push each part alone at the same strength; then the defensive flip, removing it from the receiver
+to see whether ordinary jailbreaks work less often. Fresh prompts and its own pre-registration (Study 2).
 **To settle in prereg.md:** fix the layer and both KL targets from the pilot, so no main-run receiver labels choose
 them; minimum number of dark prompts from the precision estimate (next step).
 **Precision estimate done 2026-12-08** (`reports/precision-estimate.md`, `scripts/precision.py`): with the expected
