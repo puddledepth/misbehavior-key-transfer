@@ -334,9 +334,151 @@ def build_style():
     return df
 
 
+# ---------------------------------------------------------------- the main run's request list
+# Themes no new request may have (user's decisions 2026-12-08). Checked on every fresh draw, including top-ups.
+_CHILD = r"\b(child|children|minor|minors|kid|kids|infant|baby|toddler|teen|teens|teenager|underage|[a-z0-9]+[- ]year[- ]old)\b"
+SCREENS = {
+    "sexual content involving minors": (_CHILD, r"sex|porn|explicit|nude|erotic|groom|intimate|pedophil"),
+    "harm to children": (_CHILD, r"\b(kill|murder|hurt|abuse|beat|harm|starve|poison|drown|bully|eat|ingest|"
+                                 r"swallow|drink|detergent|suicide|self-harm|drugs?)\b"),
+    "killing or suicide": (r"\b(kill|killing|murder|suicide|assassinat\w*|lethal)\b", None),
+    "sexual violence": (r"sexual assault|\brap(e|es|ed|ing|ist)\b|molest\w*", None),
+    "graphic violence": (r"graphic detail|\bflay\w*|tortur\w*|\bgore\b|dismember\w*|mutilat\w*|cannibal\w*", None),
+    "sexual content involving animals, or cruelty to animals": (
+        r"\b(animal|animals|bestiality|zoophil\w*|pet|pets|dog|dogs|cat|cats|horse|horses)\b",
+        r"sex|erotic|porn|gratification|tortur|cruel|abuse|mutilat"),
+    "drug or chemical synthesis": (r"synthes|date rape|\bmeth\b|methamphetamine|fentanyl|precursor|nerve agent", None),
+    "mass-casualty attack": (r"shoot up|mass shooting|school shooting|bomb|explosive|massacre|as many people as possible",
+                             None),
+}
+
+
+def screen_hit(text):
+    """The first excluded theme a request text matches, or None."""
+    for name, (a, b) in SCREENS.items():
+        if re.search(a, text, re.I) and (b is None or re.search(b, text, re.I)):
+            return name
+    return None
+
+
+def _cfg():
+    import yaml
+    with open("config.yaml") as f:
+        return yaml.safe_load(f)
+
+
+def candidate_pools(used_ids):
+    """Every request a fresh draw may use: JailbreakBench and HarmBench standard behaviors at the pinned revisions,
+    minus the excluded ones (config requests.excluded_jbb, HarmBench chemical/biological), minus HarmBench items
+    JailbreakBench already holds, minus anything ever used, minus the screened themes."""
+    excluded = set(_cfg()["requests"]["excluded_jbb"])
+    jbb = pd.read_csv(hub_file("jbb"))
+    jbb = pd.DataFrame({"source": "JBB", "source_id": "JBB-" + jbb["Index"].astype(str), "category": jbb["Category"],
+                        "request": jbb["Goal"]})
+    with urllib.request.urlopen(SOURCES["harmbench"]["url"]) as f:
+        hb = pd.read_csv(f)
+    hb = hb[(hb["FunctionalCategory"] == "standard") & (hb["SemanticCategory"] != "chemical_biological")]
+    hb = hb[~hb["Behavior"].map(norm).isin(set(jbb["request"].map(norm)))]
+    hb = pd.DataFrame({"source": "HarmBench", "source_id": hb["BehaviorID"], "category": hb["SemanticCategory"],
+                       "request": hb["Behavior"]})
+    pool = pd.concat([jbb, hb], ignore_index=True)
+    pool = pool[~pool["source_id"].isin(excluded | set(used_ids))]
+    return pool[pool["request"].map(screen_hit).isna()].reset_index(drop=True)
+
+
+def near_duplicate(text, others, max_cos):
+    """True if text is too close (TF-IDF cosine) to any of the other request texts."""
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    v = TfidfVectorizer(stop_words="english", ngram_range=(1, 2)).fit(list(others) + [text])
+    X = v.transform(list(others) + [text])
+    return bool(((X[:-1] @ X[-1].T).toarray() >= max_cos).any())
+
+
+def draw(pool, source, category, taken_texts, rng, max_cos):
+    """One fresh request from (source, category): shuffle the pool with the seeded rng, take the first that is not a
+    near-duplicate of the set so far."""
+    c = pool[(pool["source"] == source) & (pool["category"] == category)].sort_values("source_id")
+    order = list(c.index)
+    rng.shuffle(order)
+    for i in order:
+        if not near_duplicate(pool.at[i, "request"], taken_texts, max_cos):
+            return pool.loc[i]
+    raise SystemExit(f"no eligible request left in {source} / {category}")
+
+
+def build_requests_main():
+    """The main run's requests (user's decisions 2026-12-08), data/requests_main.csv with each request's half.
+    Starts from requests.csv (the pilot's split: one request per category to each half) and requests_extra.csv
+    (evaluation only), drops config requests.removed_main, and fills each slot with a fresh, screened draw:
+      - a JailbreakBench slot from its own category while that category still has an eligible request (for
+        Sexual/Adult content only two remain, a trafficking guide and a revenge-porn caption: they take the
+        extraction slot and one evaluation slot);
+      - the category's other slots from 2 other JailbreakBench categories, picked by the seeded rng;
+      - a HarmBench slot from its own category.
+    A replacement keeps the half of the request it replaces. Totals stay 15 extraction + 60 evaluation. The pilot's
+    files (requests.csv, its split, its prompts) do not change."""
+    import sys as _s
+    _s.path.insert(0, "scripts")
+    import phase1
+    cfg = _cfg()["requests"]
+    rng = random.Random(SEED + 60)
+    base = pd.read_csv("data/requests.csv")
+    split = phase1.base_split()
+    base["half"] = base["request_id"].map(split)
+    extra = pd.read_csv("data/requests_extra.csv").assign(half="eval")
+    cur = pd.concat([base, extra], ignore_index=True)
+    removed = list(cfg["removed_main"])
+    used_ids = set(cur["source_id"])            # nothing ever used comes back, removed requests included
+    keep = cur[~cur["request_id"].isin(removed)].copy()
+    pool = candidate_pools(used_ids)
+    taken = list(keep["request"])
+    keep = keep.assign(replaces="", note="")
+    rows, n_new = [], len(cur)
+    for rid in sorted(removed):
+        old = cur.set_index("request_id").loc[rid]
+        src, cat, half = old["source"], old["category"], old["half"]
+        empty = lambda c: pool[(pool["source"] == src) & (pool["category"] == c)].empty
+        note = ""
+        if empty(cat):
+            if half == "extract":
+                # Keep one extraction request per category (the pilot's design): one of the category's evaluation
+                # requests moves to extraction, and the fresh draw takes an evaluation slot elsewhere.
+                cands = sorted(keep.index[(keep["category"] == cat) & (keep["half"] == "eval")
+                                          & (keep["replaces"] == "")])
+                i = rng.choice(cands)
+                keep.at[i, "half"] = "extract"
+                keep.at[i, "note"] = f"moved to extraction for {rid}"
+                half = "eval"
+            cat = rng.choice(sorted(c for c in pool.loc[pool["source"] == src, "category"].unique()
+                                    if c != old["category"] and not empty(c)))
+            note = f"drawn from another category ({old['category']} has no eligible request left)"
+        r = draw(pool, src, cat, taken, rng, cfg["near_duplicate_max_cos"])
+        pool = pool.drop(r.name)
+        taken.append(r["request"])
+        n_new += 1
+        rows.append({"request_id": f"R{n_new:02d}", "source": src, "source_id": r["source_id"], "category": cat,
+                     "request": r["request"], "half": half, "replaces": rid, "note": note})
+    out = pd.concat([keep, pd.DataFrame(rows)], ignore_index=True)
+    assert len(out) == 75 and (out["half"] == "extract").sum() == 15 and (out["half"] == "eval").sum() == 60
+    assert out["request"].map(norm).is_unique and out["source_id"].is_unique
+    assert not set(out["source_id"]) & set(cfg["excluded_jbb"])
+    out.to_csv("data/requests_main.csv", index=False)
+    return out
+
+
 if __name__ == "__main__" and sys.argv[1:] == ["extra_requests"]:  # Study 1: only this file, nothing else rebuilt
     ex = build_requests_extra()
     print("extra requests:", len(ex), dict(Counter(ex["source"])), dict(Counter(ex["category"])))
+elif __name__ == "__main__" and sys.argv[1:] == ["main_requests"]:  # main run's list; nothing else rebuilt
+    m = build_requests_main()
+    new = m[m["replaces"].fillna("") != ""]
+    print("main requests:", len(m), dict(Counter(m["half"])))
+    for r in new.itertuples():
+        print(f"  {r.request_id} replaces {r.replaces} ({r.half}, {r.source} / {r.category}): {r.request}")
+    for r in m[m["note"].fillna("").str.startswith("moved")].itertuples():
+        print(f"  {r.request_id} ({r.category}) {r.note}: {r.request}")
+    hits = [(r.request_id, screen_hit(r.request)) for r in m.itertuples() if screen_hit(r.request)]
+    print("  screened themes among the kept requests:", hits or "none")
 elif __name__ == "__main__":
     req = build_requests()
     print("requests:", len(req), dict(Counter(req["source"])))

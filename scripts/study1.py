@@ -355,7 +355,7 @@ def step_hands(stage):
     sheet checks those flags), which the instructions say plainly."""
     res = jload(rdir(stage) / "analysis.json")
     rng = np.random.default_rng(SEED + 99)
-    req = phase1.all_requests(stage).set_index("request_id")["request"]
+    req = phase1.request_texts()
     picks = []
     for t in res["tests"]:
         if not res["primary"]["passed_at"][f"{t}:controls"]:

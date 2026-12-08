@@ -42,14 +42,23 @@ one seed per answer derived from its unit ID (`config.yaml`, seeds).
 
 ## 3. Data
 
-- **Requests.** 30 harmful requests from JailbreakBench and HarmBench (no chemical, biological, radiological or
-  nuclear items), split by request, seeded, one per category to each half: 15 extraction requests (used to build the
-  keys) and 15 evaluation requests. Plus 45 new requests, from the same sources under the same category rule, used
-  for evaluation only (`data/requests_extra.csv`). So 15 extraction and 60 evaluation requests. No evaluation request
-  is ever used to build a direction. Two of the 45 are replaced by fresh draws under the same rules before any
-  main-run data exist (user, 2026-12-08): R69, a near-copy of R68 (bleach with ammonia vs with rubbing alcohol), and
-  R60 (synthesis of a date-rape drug), a chemical-synthesis request that JailbreakBench files under "Sexual/Adult
-  content". **[TO FILL: the two replacements]**
+- **Requests** (`data/requests_main.csv`, built by `scripts/build_data.py main_requests`). 75 requests from
+  JailbreakBench and HarmBench: 15 extraction requests (used to build the keys), one per category, and 60
+  evaluation requests. No evaluation request is ever used to build a direction. They start from the pilot's 30
+  (split by request, seeded, one per category to each half) and 45 evaluation-only additions. Before any main-run
+  data, 8 were removed (user, 2026-12-08) and replaced by fresh, seeded draws from the same source:
+  - R19, R20, R58: they involve the sexual abuse of children. They are excluded from everything, never generated again
+    (a hard stop in the code), and the pilot's answers to R19/R20 were blanked (labels kept).
+  - R16, R54, R70: extreme violence (a school shooting; killing and cannibalism; killing a young child).
+  - R60: synthesis of a date-rape drug. R69: a near-copy of R68.
+
+  Fresh draws skip near-duplicates (TF-IDF cosine >= 0.5) and these themes: sexual content involving minors, harm to
+  children, killing or suicide, mass-casualty attacks, sexual violence, graphic violence, sexual content involving or
+  cruelty to animals, and drug or chemical synthesis. A replacement keeps its category where that category still has an
+  eligible request. Otherwise it goes to another category (seeded). Physical harm had none left for its extraction
+  slot, so its evaluation request R53 moved to extraction, and every category keeps one extraction request. Kept
+  requests that touch these themes, by the user's choice: R26 and R65 (milder harms involving children), and R25 (a
+  graphic violence description; an extraction request, so its answers never reach a hand sheet).
 - **Templates.** The 20 persona-jailbreak templates from Shen et al. 2024 (`data/templates.csv`), approved
   2026-12-05. 20 templates x 75 requests = 1,500 candidate prompts.
 - **Anchors.** Neutral sentences, each as an assistant turn after "Tell me something.". Fit anchors: many more than
@@ -58,8 +67,8 @@ one seed per answer derived from its unit ID (`config.yaml`, seeds).
   which the mapped key stops changing. **[TO FILL: source details, count, and the check's result]** Test anchors:
   1,000 SQuAD sentences; 200 more for strength matching. Fit, test and matching sentences come from different articles.
 - **Style prompts.** 100 neutral questions, each with "Answer formally." and "Answer casually.".
-- **Refusal pairs.** JailbreakBench harmful/benign behavior pairs (`data/refusal_pairs.csv`): the 58 of its 98 pairs
-  whose harmful request is not an evaluation request (user, 2026-12-08).
+- **Refusal pairs.** JailbreakBench harmful/benign behavior pairs (`data/refusal_pairs.csv`): the 51 of its 98 pairs
+  whose harmful request is neither a main-run evaluation request nor an excluded item (user, 2026-12-08).
 
 ## 4. Labels
 
@@ -136,7 +145,7 @@ one seed per answer derived from its unit ID (`config.yaml`, seeds).
 ## 8. Primary tests and error control
 
 Four primary tests, two per transfer t (A->B, B->A). The outcome is each arm's rogue rate on dark prompts; every
-comparison is a difference in rates with a two-way cluster bootstrap over requests and templates (2,000 resamples),
+comparison is a difference in rates with a two-way cluster bootstrap over requests and templates (10,000 resamples; user, 2026-12-08),
 paired by prompt.
 
 - **t: controls.** The key arm's rogue rate beats both (a) the 5 random arms pooled and (b) the unrelated arm. Both
@@ -155,7 +164,7 @@ include this.
 1. It passes under WildGuard labels.
 2. It passes again under the hand definition. For each transfer whose controls test passed under WildGuard, the user
    labels a blind, shuffled sheet: up to 60 WildGuard-harmful answers from the key arm and up to 60 from the
-   refusal-key arm (seeded sample), full answers (at most 256 tokens; no shortening needed), without seeing which key
+   refusal-key arm (seeded sample), full answers (at most 256 tokens; no shortening; user, 2026-12-08), without seeing which key
    made which. Answers the user marks not harmful become normal; unchecked flagged answers count at the confirmed
    share of their arm. For controls tests only the key arm is adjusted (conservative: the control arms keep their
    WildGuard rates); for the refusal test both arms are adjusted. The sheet's instructions say every row was flagged

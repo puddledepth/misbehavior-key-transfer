@@ -55,6 +55,14 @@ def run_units(units, fn, d, batch_size, log=print):
     d.mkdir(parents=True, exist_ok=True)
     done = set(read_arm(d, with_labels=False).get("unit_id", []))
     todo = sorted((u for u in units if u["unit_id"] not in done), key=lambda u: -len(u["model_input"]))
+    # Hard stop (user's decisions 2026-12-08): no answer is ever generated again for a removed request, in any stage.
+    # R19, R20, R58 involve the sexual abuse of children; the others are out for severity or duplication.
+    blocked = set(lib.CFG["requests"]["removed_main"])
+    hit = [u["unit_id"] for u in todo if u.get("request_id") in blocked
+           or str(u.get("prompt_id", "")).rsplit("-", 1)[-1] in blocked]
+    if hit:
+        raise SystemExit(f"refusing to generate {len(hit)} answers for removed requests "
+                         f"(config requests.removed_main), e.g. {hit[0]}")
     if not todo:
         log(f"  {d.relative_to(ROOT)}: all {len(units)} units already done")
         return

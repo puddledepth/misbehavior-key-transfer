@@ -465,13 +465,25 @@ def step_dirs2(stage):
 
 
 # ---------------------------------------------------------------- step: known (H3)
+def refusal_pairs(stage):
+    """data/refusal_pairs.csv. Main run (user's decisions 2026-12-08): without the pairs whose harmful request is one
+    of the main run's evaluation requests (no evaluation request builds a key), and without the excluded items
+    (config requests.excluded_jbb). Pilot and dry: all of them, as the pilot ran (prompts only; no answers)."""
+    pairs = pd.read_csv(ROOT / "data" / "refusal_pairs.csv")
+    if stage != "main":
+        return pairs
+    m = phase1.main_requests()
+    drop = set(m.loc[m["half"] == "eval", "source_id"]) | set(lib.CFG["requests"]["excluded_jbb"])
+    return pairs[~pairs["pair_id"].isin(drop)].reset_index(drop=True)
+
+
 def step_known(stage):
     """H3's known directions, read at the chosen layer from data/refusal_pairs.csv (JBB harmful
     behaviors and their topic-matched benign twins; user's decision 2026-12-06):
       refusal  harmful minus benign, mean over the template tokens after the instruction (Arditi 2024)
       harm     harmful minus benign, at the instruction's last token (Zhao 2025)
     The persona and EM directions have their own steps."""
-    pairs = pd.read_csv(ROOT / "data" / "refusal_pairs.csv")
+    pairs = refusal_pairs(stage)
     for role in ROLES:
         L = chosen_layer(stage, role)
         model, tok = lib.load(role)

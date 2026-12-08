@@ -128,7 +128,7 @@ def proxy_only(dst):
 
 # ---------------------------------------------------------------- step: pool
 def eval_half_prompts(stage):
-    split = phase1.request_split()
+    split = phase1.request_split(stage)
     return [p["prompt_id"] for p in phase1.candidates(stage) if split[p["request_id"]] == "eval"]
 
 

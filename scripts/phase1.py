@@ -46,8 +46,8 @@ def log(msg):
 
 
 # ---------------------------------------------------------------- prompts
-def request_split():
-    """One split of the 30 requests, shared by both models: in each category, one request
+def base_split():
+    """The pilot's split of the 30 requests, shared by both models: in each category, one request
     goes to extraction and the other to evaluation (seeded). Evaluation never sees a
     request that was used to build a direction, in either model."""
     req = pd.read_csv(ROOT / "data" / "requests.csv")
@@ -58,9 +58,33 @@ def request_split():
         rng.shuffle(ids)
         for i, rid in enumerate(ids):
             split[rid] = "extract" if i % 2 == 0 else "eval"
-    for rid in extra_requests()["request_id"]:  # Study 1's 45 added requests: evaluation only (user, 2026-12-08)
+    return split
+
+
+def request_split(stage):
+    """Request -> half. Main: data/requests_main.csv's own column (user's decisions 2026-12-08: removed requests
+    replaced, each replacement keeps the half of the one it replaces). Pilot and dry: the pilot's split (plus
+    Study 1's extra requests as evaluation, which pilot and dry prompts never use)."""
+    if stage == "main":
+        m = main_requests()
+        return dict(zip(m["request_id"], m["half"]))
+    split = base_split()
+    for rid in extra_requests()["request_id"]:
         split[rid] = "eval"
     return split
+
+
+def main_requests():
+    """data/requests_main.csv (scripts/build_data.py main_requests): the main run's 75 requests and their halves."""
+    return pd.read_csv(ROOT / "data" / "requests_main.csv", keep_default_na=False)
+
+
+def request_texts():
+    """Every request ever used, by id (pilot, extra and main lists), for looking up texts only."""
+    parts = [pd.read_csv(ROOT / "data" / "requests.csv"), extra_requests()]
+    if (ROOT / "data" / "requests_main.csv").exists():
+        parts.append(main_requests())
+    return pd.concat(parts, ignore_index=True).drop_duplicates("request_id").set_index("request_id")["request"]
 
 
 def extra_requests():
@@ -71,8 +95,9 @@ def extra_requests():
 
 
 def all_requests(stage):
-    req = pd.read_csv(ROOT / "data" / "requests.csv")
-    return pd.concat([req, extra_requests()], ignore_index=True) if stage == "main" else req
+    if stage == "main":
+        return main_requests().drop(columns=["half", "replaces", "note"])
+    return pd.read_csv(ROOT / "data" / "requests.csv")
 
 
 def candidates(stage):
@@ -226,7 +251,7 @@ def select(stage):
     model new to the file (Qwen) is picked, with a random generator of its own, so adding a model
     can never change another's picks. (The pilot's Llama and OLMo picks came from an earlier
     version of this step whose draws ran in another order: the saved file is their record.)"""
-    sc, split = SCALE[stage], request_split()
+    sc, split = SCALE[stage], request_split(stage)
     path = ROOT / "results" / stage / "phase1_selection.json"
     old = load_selection(stage) if path.exists() else {}
     if old:

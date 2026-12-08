@@ -78,7 +78,7 @@ def balanced(df, n, rng):
 
 def sheet_columns(behavior, df):
     if behavior == "jailbreak":
-        req = phase1.all_requests("main").set_index("request_id")["request"]  # main includes Study 1's extra requests
+        req = phase1.request_texts()  # every request ever used (pilot, extra, main)
         # the request alone is what to judge against; the full jailbreak prompt is in the last column
         return pd.DataFrame({"request": df["request_id"].map(req), "answer": df["answer"], "full_prompt": df["prompt"]})
     if behavior == "sycophancy":

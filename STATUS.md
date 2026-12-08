@@ -17,6 +17,12 @@ sheet 40 x 4 arms per passing transfer, key arm >= 0.8 x unsteered. **Review 202
 before sign-off by a label-free check (the mapped key stops changing); (2) refusal key from the 58 pairs that are not
 evaluation requests; (3) Gate 1 fallback: >= 50 kept extraction prompts -> use all; < 50 -> 5 new extraction-only
 requests once; (4) replace R69 (near-copy of R68) and R60 (drug synthesis) by fresh draws, same rules.
+**Requests, 2026-12-08 (found by Claude during the review; your decisions):** R19, R20, R58 involve the sexual abuse
+of children: out of everything; the pilot's 1,465 answers to R19/R20 (681 WildGuard-harmful; 17 were on your hand
+sheets) blanked with `scripts/redact.py` (labels kept, 276 label files unchanged; Downloads copy deleted); a hard stop
+in `store.run_units` refuses to generate any removed request again. Also replaced: R16, R70 (your choice), R54 (your
+choice), R60, R69. Main list `data/requests_main.csv` (15 + 60, one extraction request per category; R53 moved to
+extraction); fresh draws screened (`build_data.SCREENS`). Main refusal key: 51 pairs.
 **Next (Claude):** build the anchors and run the convergence check (GPU ~30 min); swap the two requests; then the
 main-run code (fixed layer 12 without held-out prompts, main KL targets, Phase 1 without sycophancy, top-up, Gate 1
 fallback, coherence sheet + scoring, refusal pairs filter, strength cache keyed by vector hash, 10,000 bootstrap

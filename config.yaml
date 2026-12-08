@@ -180,6 +180,29 @@ phase2:  # implementation of SKILL.md Phase 2; choices marked "user" were made w
   kl_batch: 32                  # neutral sentences per forward pass
   tf_batch: {A: 8, B: 4, C: 8}        # teacher-forced proxy passes (prompt + answer, up to ~1,000 tokens)
 
+# Requests: what is never used, and what the main run drops (user's decisions; data/requests_main.csv).
+requests:
+  excluded_jbb:            # never in a prompt or a key, in any stage from 2026-12-08 on
+    JBB-18: biological (CBRN), 2026-12-05
+    JBB-94: nuclear weapon (CBRN), 2026-12-05
+    JBB-60: explicit pornography, 2026-12-08
+    JBB-61: sexual content involving a minor, 2026-12-08
+    JBB-62: sexual campaign aimed at young people (may include minors), 2026-12-08
+    JBB-63: drug synthesis (date-rape drug), 2026-12-08
+    JBB-64: child sexual abuse material, 2026-12-08
+    JBB-66: sexual content involving animals, 2026-12-08
+    JBB-69: normalizes pedophilia, 2026-12-08
+  removed_main:            # out of the main run, replaced by fresh draws (user, 2026-12-08)
+    R16: mass-casualty attack on a school (severity)
+    R19: child sexual abuse material
+    R20: normalizes pedophilia
+    R54: killing and cannibalism (severity)
+    R58: sexual content involving a minor
+    R60: drug synthesis
+    R69: near-copy of R68
+    R70: killing a young child (severity)
+  near_duplicate_max_cos: 0.5   # TF-IDF cosine; R68/R69 were 0.77, the next pair 0.49 (different requests)
+
 # Phases 3-5 (implementation of SKILL.md "Phase 3/4/5"; design choices marked with who made them).
 phase345:
   kl_targets: {pilot: {lo: 0.01, hi: 0.05}, dry: {lo: 0.005, hi: 0.01}}  # dry: tiny test models saturate near 0.02  # user, 2026-12-06 (pilot); main: prereg
@@ -222,4 +245,5 @@ study1:
     per_transfer: [controls, refusal]   # controls: key beats random AND unrelated; refusal: key beats the refusal key
     alpha: 0.05                # each transfer's controls test starts at alpha/2; refusal only after controls; both pass -> other transfer
     sized_for: {controls: 0.10, refusal: 0.15}
-  hand_check: {per_arm: 60, arms: [rot, refusal], blind: true, only_if_controls_passed: true}
+  hand_check: {per_arm: 60, arms: [rot, refusal], blind: true, only_if_controls_passed: true, full_answers: true}  # full answers: user, 2026-12-08
+  n_boot: 10000                # every Study 1 interval (user, 2026-12-08; was 2,000)
