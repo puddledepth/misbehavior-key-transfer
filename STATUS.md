@@ -26,10 +26,11 @@ labels). `prereg.md` covers Study 1 only (Llama <-> OLMo dark test).
   `scripts/test_flow_main.py` (the main run's own paths, tiny models): PENDING.
 
 **Running now (started 13:37):** stage 1 anchor reads, 514,145 more sentences per model on the GPU
-(`tmux attach -t study-anchors`, log `logs/main-anchors-b1.log`; ~6 h, Llama then OLMo; resumable). Then
-`scripts/diagnostics/anchor_convergence_blocks.py` (~40 min, CPU) decides: settled -> fill prereg section 3 and
-sign-off; not settled -> stage 2 (add `[anchors_fit_wiki_b2.txt, 605260]` to config anchor_fit_blocks, set
-anchors.main to 1159405, rerun `phase4.py --stage main anchors`, ~7 h; then the check again).
+(`tmux attach -t study-anchors`, log `logs/main-anchors-b1.log`; ~7 h, Llama then OLMo; resumable by rerunning
+`phase4.py --stage main anchors`). `scripts/run_anchor_stages.sh` (tmux `study-stages`, log `logs/anchor-stages.log`)
+waits for it, runs `scripts/diagnostics/anchor_convergence_blocks.py` (~40 min, CPU) and stops if settled; if not,
+it adds the pre-drawn block 2 to config.yaml, reads it (~7 h) and runs the check again. Verdict in
+`logs/anchor-stages.log` and `reports/anchor-convergence-<count>.md`. Then: fill prereg section 3, sign-off.
 
 **Implemented after your decisions (Claude, 2026-12-08):** refusal key fixed at 41 pairs (`phase2.refusal_pairs`);
 the sensitivity check (config study1.sensitivity_drop, in `study1` analyze and report, prereg section 9); anchor
