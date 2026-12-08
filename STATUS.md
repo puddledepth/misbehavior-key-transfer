@@ -22,8 +22,9 @@ labels). `prereg.md` covers Study 1 only (Llama <-> OLMo dark test).
   gate and its report states all three gates; Phases 4 and 5 without Qwen or sycophancy, Phase 5 keeps layer 12
   only; coherence sheet and scoring; 10,000 bootstrap resamples; the strength cache checks the vector it matched;
   `store.pool` resumes only a file of the same shape and layers.
-- Tests: `scripts/test_flow_all.py` (dry stage, now also the coherence steps): PENDING.
-  `scripts/test_flow_main.py` (the main run's own paths, tiny models): PENDING.
+- Tests (2026-12-08, on the final code): `scripts/test_flow_all.py` (dry stage, now also the coherence steps) passed;
+  `scripts/test_flow_main.py` (the main run's own paths, tiny models: top-up, gates, two anchor blocks with the
+  streamed Phase 4, the sensitivity check, coherence) passed. Logs: `logs/test-flow-dry.log`, `logs/test-flow-main.log`.
 
 **Running now (started 13:37):** stage 1 anchor reads, 514,145 more sentences per model on the GPU
 (`tmux attach -t study-anchors`, log `logs/main-anchors-b1.log`; ~7 h, Llama then OLMo; resumable by rerunning
