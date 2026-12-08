@@ -26,6 +26,8 @@ OLMo receiver: 110 dark prompts are enough (power for +10 points 0.92-0.99). **L
 not** (power 0.07-0.55 for +10; 0.54-0.87 for +15), because random pushes already give ~7% there and the effect
 clusters on a few requests. 45 evaluation requests (210 dark prompts): 0.69-0.96; 60 (280): 0.88-1.00. Proposal for
 you: add new requests to the evaluation half only (extraction unchanged), and cap OLMo's dark prompts near 110.
+**Decided by you 2026-12-08: 60 evaluation requests** (45 new, evaluation half only; same sources and category rule;
+OLMo's dark prompts capped near 110). To build before the prereg; the pilot's candidate set must not change.
 Also fixed: the queued-job wait matched tmux names by prefix (`study-s1` matched `study-s1b`); now exact.
 
 ### Jailbreak hand-label check scored 2026-12-08 01:26 (`reports/pilot-hand-labels.md`)
