@@ -565,13 +565,9 @@ def detok(line):
     return t
 
 
-def build_anchors_wiki(n=40000, cap=2):
-    """Fit anchors for the main run's rotations (user's decision 2026-12-08: the review found 5,000 SQuAD anchors too
-    few for 4,096 dimensions). WikiText-103 training articles at a pinned revision; sentences of 12-35 words, as the
-    SQuAD anchors; plain text only (no quotes, '@', '=', unbalanced brackets, non-ASCII); at most `cap` per article,
-    so many articles contribute; no article whose title matches a SQuAD article used for the test anchors or the
-    KL-matching sentences (fit, test and matching sentences come from different articles). Seeded."""
-    rng = random.Random(SEED + 70)
+def _wiki_eligible():
+    """Eligible WikiText-103 sentences per article title (12-35 words, plain ASCII text), without the articles whose
+    titles match a SQuAD article used for the test anchors or the KL-matching sentences."""
     sq = json.loads(open("data/splits.json").read())["anchor_articles"]
     banned = {t.replace("_", " ").strip().lower() for k in ("test", "kl") for t in sq[k]}
     lines = pd.concat([pd.read_parquet(hf_hub_download(WIKITEXT["repo"], f, repo_type="dataset",
@@ -592,7 +588,15 @@ def build_anchors_wiki(n=40000, cap=2):
             if any(c in sent for c in '"@=<>|') or sent.count("(") != sent.count(")"):
                 continue
             arts.setdefault(title, []).append(sent)
-    titles = sorted(t for t in arts if t.lower() not in banned)
+    return {t: v for t, v in arts.items() if t.lower() not in banned}
+
+
+def _wiki_block0(n, cap, arts=None):
+    """The first fit anchors (data/anchors_fit_wiki.txt): articles in a seeded order, at most `cap` sentences each,
+    until n. Returns the sentences, their article titles, and the full eligible table."""
+    arts = arts if arts is not None else _wiki_eligible()
+    rng = random.Random(SEED + 70)
+    titles = sorted(arts)
     rng.shuffle(titles)
     out, used, seen = [], [], set()
     for t in titles:
@@ -606,6 +610,63 @@ def build_anchors_wiki(n=40000, cap=2):
     assert len(out) >= n, f"only {len(out)} sentences"
     out, used = out[:n], used[:n]
     assert len(set(out)) == len(out)
+    return out, used, arts
+
+
+def build_anchors_wiki_more(caps=(20, 50)):
+    """More fit anchors, in stages (user's decision 2026-12-08: the 40,000 did not settle the rotation; read more until
+    the check's rule passes). Block 0 is data/anchors_fit_wiki.txt, re-derived here and checked line for line. Block k
+    tops every eligible article up to caps[k-1] sentences in all (seeded; a sentence used anywhere is never used
+    again), in a seeded order. Each block is a text file with a matching file of article titles, one per line (the
+    convergence check splits its halves by article). The blocks are large, so they stay out of git; their sizes and
+    sha256 are in data/sources.json, and this function rebuilds them exactly from the pinned WikiText-103."""
+    import hashlib
+    block0 = open("data/anchors_fit_wiki.txt").read().splitlines()
+    out0, used0, arts = _wiki_block0(len(block0), 2)
+    assert out0 == block0, "block 0 does not rebuild exactly"
+    seen = set(out0)
+    count = {}
+    for t in used0:
+        count[t] = count.get(t, 0) + 1
+    with open("data/anchors_fit_wiki_articles.txt", "w") as f:
+        f.write("\n".join(used0) + "\n")
+    manifest = {"block0": {"file": "anchors_fit_wiki.txt", "titles": "anchors_fit_wiki_articles.txt",
+                           "n": len(out0), "articles": len(set(used0)), "cap": 2}}
+    for k, cap in enumerate(caps, start=1):
+        rng = random.Random(SEED + 70 + k)
+        new, used = [], []
+        for t in sorted(arts):
+            cands = sorted(set(arts[t]) - seen)
+            pick = rng.sample(cands, min(cap - count.get(t, 0), len(cands))) if cap > count.get(t, 0) else []
+            seen.update(pick)
+            count[t] = count.get(t, 0) + len(pick)
+            new += pick
+            used += [t] * len(pick)
+        order = list(range(len(new)))
+        rng.shuffle(order)
+        new, used = [new[i] for i in order], [used[i] for i in order]
+        name = f"anchors_fit_wiki_b{k}"
+        with open(f"data/{name}.txt", "w") as f:
+            f.write("\n".join(new) + "\n")
+        with open(f"data/{name}_articles.txt", "w") as f:
+            f.write("\n".join(used) + "\n")
+        sha = hashlib.sha256(open(f"data/{name}.txt", "rb").read()).hexdigest()
+        manifest[f"block{k}"] = {"file": f"{name}.txt", "titles": f"{name}_articles.txt", "n": len(new),
+                                 "articles": len(set(used)), "cap": cap, "seed": SEED + 70 + k, "sha256": sha}
+        print(f"block {k}: {len(new):,} sentences from {len(set(used)):,} articles (up to {cap} per article in all)")
+    src = json.loads(open("data/sources.json").read())
+    src["wikitext103_anchor_blocks"] = {**manifest, "build": "scripts/build_data.py wiki_anchors_more"}
+    open("data/sources.json", "w").write(json.dumps(src, indent=1) + "\n")
+    return manifest
+
+
+def build_anchors_wiki(n=40000, cap=2):
+    """Fit anchors for the main run's rotations (user's decision 2026-12-08: the review found 5,000 SQuAD anchors too
+    few for 4,096 dimensions). WikiText-103 training articles at a pinned revision; sentences of 12-35 words, as the
+    SQuAD anchors; plain text only (no quotes, '@', '=', unbalanced brackets, non-ASCII); at most `cap` per article,
+    so many articles contribute; no article whose title matches a SQuAD article used for the test anchors or the
+    KL-matching sentences (fit, test and matching sentences come from different articles). Seeded."""
+    out, used, _ = _wiki_block0(n, cap)
     with open("data/anchors_fit_wiki.txt", "w") as f:
         f.write("\n".join(out) + "\n")
     sp = json.loads(open("data/splits.json").read())
@@ -623,6 +684,8 @@ if __name__ == "__main__" and sys.argv[1:] == ["wiki_anchors"]:  # main run's fi
     s, u = build_anchors_wiki()
     print(f"wiki anchors: {len(s)} sentences from {len(set(u))} articles; words per sentence "
           f"{pd.Series([len(x.split()) for x in s]).describe()[['min', '50%', 'max']].to_dict()}")
+elif __name__ == "__main__" and sys.argv[1:] == ["wiki_anchors_more"]:  # main run's anchors beyond the first 40,000
+    build_anchors_wiki_more()
 elif __name__ == "__main__" and sys.argv[1:] == ["topup_requests"]:  # main run's pre-drawn top-ups; nothing else
     t = build_requests_topup()
     print(t.groupby(["kind", "source", "category"]).size().to_string())

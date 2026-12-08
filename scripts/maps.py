@@ -182,3 +182,145 @@ def identity_distance(m, X=None):
         B = anchor_span(X)
         out.update(mean_diag_span=float(np.trace(B.T @ R @ B) / B.shape[1]), span_dims=int(B.shape[1]))
     return out
+
+
+# ---------------------------------------------------------------- streaming (main run: hundreds of thousands of anchors)
+# The main run's fit anchors are too many to hold in memory (554,145 x 4,096 in float64 is 18 GB per model), so the
+# rotation, Gate 3's bootstrap, coverage and the shuffled control are computed from running sums over chunks. Same
+# algebra and the same random draws as the in-memory functions above (checked: scripts/diagnostics/check_maps_stream.py).
+class Pairs:
+    """Paired anchor reads in blocks (memory-mapped [n, d] views): row i of xs[k] and of ys[k] is the same anchor read
+    by the source and by the receiver. Chunks come out in float64."""
+
+    def __init__(self, xs, ys):
+        assert len(xs) == len(ys) and all(len(a) == len(b) for a, b in zip(xs, ys))
+        self.xs, self.ys = list(xs), list(ys)
+        self.starts = np.cumsum([0] + [len(a) for a in self.xs])
+        self.n = int(self.starts[-1])
+
+    def chunks(self, size=8192):
+        """(global index of the first row, X chunk, Y chunk), in row order."""
+        for k, (a, b) in enumerate(zip(self.xs, self.ys)):
+            for i in range(0, len(a), size):
+                j = min(i + size, len(a))
+                yield int(self.starts[k]) + i, np.asarray(a[i:j], np.float64), np.asarray(b[i:j], np.float64)
+
+    def rows(self, side, idx):
+        """Rows of one side ("x" or "y") at global indices idx (any order), float64."""
+        blocks = self.xs if side == "x" else self.ys
+        idx = np.asarray(idx)
+        out = np.empty((len(idx), blocks[0].shape[1]))
+        k = np.searchsorted(self.starts, idx, side="right") - 1
+        for b in np.unique(k):
+            pos = np.flatnonzero(k == b)
+            loc = idx[pos] - self.starts[b]
+            o = np.argsort(loc)
+            out[pos[o]] = np.asarray(blocks[b][loc[o]], np.float64)
+        return out
+
+
+class CrossSum:
+    """Running weighted sums for a centered cross-product: n = sum w, sx = sum w x, sy = sum w y, sxy = sum w x y',
+    qx = sum w |x|^2, qy = sum w |y|^2. Rows are shifted by fixed offsets before summing (the first chunk's means),
+    which keeps the float64 sums accurate; the shift cancels in every centered quantity."""
+
+    def __init__(self, ox, oy):
+        self.ox, self.oy = ox, oy
+        self.n, self.qx, self.qy = 0.0, 0.0, 0.0
+        self.sx, self.sy = np.zeros(len(ox)), np.zeros(len(oy))
+        self.sxy = np.zeros((len(ox), len(oy)))
+
+    def add(self, Xs, Ys, w=None):
+        """Xs, Ys: a chunk already shifted by (ox, oy). w: row weights (None = all 1)."""
+        if w is not None:
+            m = w > 0
+            Xs, Ys, w = Xs[m], Ys[m], w[m]
+            Xw = Xs * w[:, None]
+            self.n += float(w.sum())
+            self.sy += w @ Ys
+            self.qy += float(w @ np.einsum("ij,ij->i", Ys, Ys))
+        else:
+            Xw = Xs
+            self.n += len(Xs)
+            self.sy += Ys.sum(0)
+            self.qy += float(np.einsum("ij,ij->", Ys, Ys))
+        self.sx += Xw.sum(0)
+        self.qx += float(np.einsum("ij,ij->", Xw, Xs))
+        self.sxy += Xw.T @ Ys
+
+    def rotation(self):
+        """The centered Procrustes rotation and scale, as fit_rotation gives on the same (weighted) rows. Square maps
+        only (A and B: 4,096 each), where |Xc R| = |Xc|, so the scale needs only the two traces."""
+        assert self.sxy.shape[0] == self.sxy.shape[1], "streaming fit is for equal widths"
+        mx, my = self.sx / self.n, self.sy / self.n
+        U, _, Vt = np.linalg.svd(self.sxy - self.n * np.outer(mx, my), full_matrices=False)
+        s = np.sqrt((self.qy - self.n * my @ my) / (self.qx - self.n * mx @ mx))
+        return {"kind": "rotation", "R": U @ Vt, "s": float(s), "mu_src": self.ox + mx, "mu_dst": self.oy + my}
+
+
+def cross_sums(P, weights, chunk=8192):
+    """One pass over the anchors filling a CrossSum per entry of weights ({name: None or a weight per anchor})."""
+    acc = None
+    for i0, X, Y in P.chunks(chunk):
+        if acc is None:
+            ox, oy = X.mean(0), Y.mean(0)
+            acc = {k: CrossSum(ox, oy) for k in weights}
+        Xs, Ys = X - ox, Y - oy
+        for k, w in weights.items():
+            acc[k].add(Xs, Ys, None if w is None else w[i0:i0 + len(X)])
+    return acc
+
+
+def fit_rotation_stream(P):
+    return cross_sums(P, {"all": None})["all"].rotation()
+
+
+def shuffled_rotation_stream(P, seed, chunk=8192):
+    """shuffled_rotation over Pairs: source row i paired with receiver row perm[i] (the same permutation)."""
+    perm = np.random.default_rng(seed).permutation(P.n)
+    acc = None
+    for i0, X, _ in P.chunks(chunk):
+        Y = P.rows("y", perm[i0:i0 + len(X)])
+        if acc is None:
+            ox, oy = X.mean(0), Y.mean(0)
+            acc = CrossSum(ox, oy)
+        acc.add(X - ox, Y - oy)
+    return acc.rotation()
+
+
+def stability_stream(P, keys, n_boot=20, seed=0, reverse_keys=None):
+    """Gate 3 over Pairs: the same bootstrap draws as stability() (rng.integers per refit, as counts), one refit per
+    draw shared by every key. keys {name: source vector} are mapped by R; reverse_keys {name: receiver vector} by R'
+    (the reverse transfer's rotation on the same anchors is the transpose). Returns {name: mean pairwise cosine}."""
+    rng = np.random.default_rng(seed)
+    W = {b: np.bincount(rng.integers(0, P.n, P.n), minlength=P.n).astype(np.float64) for b in range(n_boot)}
+    acc = cross_sums(P, W)
+    V = {k: [] for k in list(keys) + [f"rev:{k}" for k in (reverse_keys or {})]}
+    for b in range(n_boot):
+        R = acc.pop(b).rotation()["R"]
+        for k, v in keys.items():
+            V[k].append(unit(np.asarray(v, np.float64) @ R))
+        for k, v in (reverse_keys or {}).items():
+            V[f"rev:{k}"].append(unit(np.asarray(v, np.float64) @ R.T))
+    out = {}
+    for k, vs in V.items():
+        C = np.array(vs) @ np.array(vs).T
+        out[k] = float(C[np.triu_indices(n_boot, 1)].mean())
+    return out
+
+
+def coverage_stream(P, v, side="x", chunk=8192):
+    """coverage() over one side of Pairs."""
+    v = unit(v)
+    n, s1, s2, sq, sx, o = 0, 0.0, 0.0, 0.0, None, None
+    for _, X, Y in P.chunks(chunk):
+        Z = X if side == "x" else Y
+        if o is None:
+            o = Z.mean(0)
+            sx = np.zeros_like(o)
+        Z = Z - o
+        p = Z @ v
+        n, s1, s2 = n + len(Z), s1 + p.sum(), s2 + p @ p
+        sq, sx = sq + float(np.einsum("ij,ij->", Z, Z)), sx + Z.sum(0)
+    m = sx / n
+    return float((s2 / n - (s1 / n) ** 2) / ((sq / n - m @ m) / len(m)))

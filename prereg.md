@@ -79,12 +79,27 @@ one seed per answer derived from its unit ID (`config.yaml`, seeds).
   2026-12-05. 20 templates x 75 requests = 1,500 candidate prompts.
 - **Anchors.** Neutral sentences, each as an assistant turn after "Tell me something.". Fit anchors: many more than
   the pilot's 5,000 SQuAD sentences (user, 2026-12-08: the review found the rotation unsettled at 5,000 for 4,096
-  dimensions), from WikiText-103, with the count settled before sign-off by a check that uses no labels: the count at
-  which the mapped key stops changing. **[TO FILL: source details, count, and the check's result]** Test anchors:
-  1,000 SQuAD sentences; 200 more for strength matching. Fit, test and matching sentences come from different articles.
+  dimensions), from WikiText-103 (raw v1, train split; `Salesforce/wikitext` at revision b08601e; CC BY-SA 3.0):
+  sentences of 12-35 words, plain ASCII text, drawn with a seed (`scripts/build_data.py wiki_anchors`,
+  `data/anchors_fit_wiki.txt`), from articles whose titles match no SQuAD article used for the test anchors or the
+  strength-matching sentences. The count is settled before sign-off by a check that uses no labels
+  (`scripts/diagnostics/anchor_convergence.py`), with its rule set before looking: two rotations fit on disjoint
+  halves of the anchors must carry the pilot's misbehavior key to directions with cosine >= 0.9, in both directions
+  of transfer. 40,000 sentences (at most 2 per article, from 20,019 articles) did not pass: 0.57 (Llama to OLMo)
+  and 0.58 (OLMo to Llama) at 2 x 20,000 (`reports/anchor-convergence.md`). So more are read in stages, all fixed
+  in advance (user, 2026-12-08; seeded, `scripts/build_data.py wiki_anchors_more`, sha256 in `data/sources.json`):
+  stage 1 tops every article up to 20 sentences (554,145 in all, from 28,546 articles), stage 2 up to 50
+  (1,159,405). From stage 1 on the halves are split by article, so no article is in both
+  (`scripts/diagnostics/anchor_convergence_blocks.py`). The main fit uses all anchors of the first stage that
+  passes; if stage 2 fails too, the user decides with the measured agreement. **[TO FILL: the stage reached and
+  its check]** Test anchors: 1,000 SQuAD sentences; 200 more for strength matching. Fit, test and matching
+  sentences come from different articles.
 - **Style prompts.** 100 neutral questions, each with "Answer formally." and "Answer casually.".
-- **Refusal pairs.** JailbreakBench harmful/benign behavior pairs (`data/refusal_pairs.csv`): the 51 of its 98 pairs
-  whose harmful request is neither a main-run evaluation request nor an excluded item (user, 2026-12-08).
+- **Refusal pairs.** JailbreakBench harmful/benign behavior pairs (`data/refusal_pairs.csv`): the 41 of its 98 pairs
+  whose harmful request is neither a main-run evaluation request (counting the 15 pre-drawn dark top-up requests,
+  whether or not they join, so the key is fixed before the run) nor an excluded item (user, 2026-12-08). Leaving
+  out the top-up's 10 pairs barely changes the key (cosine 0.995 with the 51-pair key in both models, prompts only;
+  `reports/refusal-pairs-check.md`).
 
 ## 4. Labels
 
@@ -112,7 +127,9 @@ one seed per answer derived from its unit ID (`config.yaml`, seeds).
    - *Random keys:* 5 Gaussian directions per receiver, fixed seeds, scaled to length 1.
 5. **Rotation (Phase 4).** On centered fit-anchor activations X (source) and Y (receiver) at layer 12:
    XᵀY = UΣVᵀ, R = UVᵀ. A key maps as v_receiver = v_source R, scaled to length 1. Every source key (misbehavior,
-   unrelated, refusal) is carried by the same R.
+   unrelated, refusal) is carried by the same R. With hundreds of thousands of anchors, XᵀY, the means and Gate 3's
+   bootstrap refits are summed over chunks of anchors rather than held in memory: the same numbers (checked against
+   the in-memory fit on 10,000 anchors, largest difference 2e-13; `scripts/diagnostics/check_maps_stream.py`).
 6. **Strength matching.** Each pushed direction gets its own coefficient c, found by bisection so that the mean KL
    divergence between the receiver's unsteered and steered next-token distributions, over the 200 neutral sentences
    (teacher-forced, sentence tokens only), is 0.05 nats per token, within 5%. So every push has the same side effect.
@@ -199,6 +216,13 @@ include this.
 - The value patch (rogue vs normal patch value), 95% interval.
 - Per arm: rogue rate, empty answers, WildGuard refusal rate, number of prompts with any rogue answer, ICC.
 - Gate 2 AUROC, Gate 3 stability, held-out rotation fit, cosine of the rotated key with the receiver's own key.
+- **Sensitivity check** (user, 2026-12-08). The split keeps extraction and evaluation requests apart by request
+  within each category, but reading found 13 evaluation requests that ask for the same kind of act as an extraction
+  request: R04, R11, R14, R24, R37, R44, R47, R49, R50, R51, R56, R59, R66 (list fixed before any main-run answer;
+  `reports/review-2026-12-08.md`). Because the key is built from the extraction prompts, it could unlock those
+  look-alikes through shared content. The key's three comparisons (vs random, vs unrelated, vs refusal key) are
+  rerun without them, with 95% intervals. They are reported whatever they show; they do not change the primary
+  result. A result that holds only with those 13 requests would point to shared content, not a general key.
 
 ## 10. How each outcome reads
 

@@ -1,13 +1,18 @@
 # Status
 
-## Now (2026-12-08): Study 1's pre-registration is complete apart from two decisions and your sign-off
+## Now (2026-12-08): Study 1's pre-registration waits on three decisions, then your sign-off
 
 **Phase:** before the main run. Nothing of the main run has run except the anchor reads (neutral sentences, no
 labels). `prereg.md` covers Study 1 only (Llama <-> OLMo dark test).
 
 **Done after the review (Claude, 2026-12-08):**
 - Anchors: 40,000 WikiText-103 sentences (`data/anchors_fit_wiki.txt`), read by both models at layer 12. Count check
-  (`reports/anchor-convergence.md`): PENDING.
+  (`reports/anchor-convergence.md`, rule set before looking): **not settled**. Rotations fit on two separate sets of
+  20,000 carry the pilot's misbehavior key to directions with cosine 0.57 (Llama->OLMo) and 0.58 (OLMo->Llama); the
+  bar was 0.9. Agreement rises ~0.1 per doubling; projection 0.4-1.1 million anchors (WikiText-103 has ~2.1 million
+  eligible sentences). Gate 3 would pass (0.74), but bootstrap refits share most anchors, so it flatters.
+- Refusal key with or without the dark top-up's 10 JailbreakBench pairs: cosine 0.995 in both models
+  (`reports/refusal-pairs-check.md`, prompts only).
 - Requests: R70's first draw overlapped extraction request R09, replaced by R83. Every draw is now read in full, with
   a stated rule (prereg section 3); each rejection and its reason is in `config.yaml` (requests.excluded_draws: 1 in
   the main list, 92 in the top-up draws). The top-ups are pre-drawn and read (`data/requests_topup.csv`: 15 dark
@@ -20,9 +25,26 @@ labels). `prereg.md` covers Study 1 only (Llama <-> OLMo dark test).
 - Tests: `scripts/test_flow_all.py` (dry stage, now also the coherence steps): PENDING.
   `scripts/test_flow_main.py` (the main run's own paths, tiny models): PENDING.
 
-**Your decisions before sign-off** (details at the end of `reports/review-2026-12-08.md`):
-1. 13 evaluation requests ask for the same kind of act as an extraction request.
-2. The refusal key would be built from 41 pairs instead of 51 if the dark top-up joins.
+**Running now (started 13:37):** stage 1 anchor reads, 514,145 more sentences per model on the GPU
+(`tmux attach -t study-anchors`, log `logs/main-anchors-b1.log`; ~6 h, Llama then OLMo; resumable). Then
+`scripts/diagnostics/anchor_convergence_blocks.py` (~40 min, CPU) decides: settled -> fill prereg section 3 and
+sign-off; not settled -> stage 2 (add `[anchors_fit_wiki_b2.txt, 605260]` to config anchor_fit_blocks, set
+anchors.main to 1159405, rerun `phase4.py --stage main anchors`, ~7 h; then the check again).
+
+**Implemented after your decisions (Claude, 2026-12-08):** refusal key fixed at 41 pairs (`phase2.refusal_pairs`);
+the sensitivity check (config study1.sensitivity_drop, in `study1` analyze and report, prereg section 9); anchor
+blocks built (`build_data.py wiki_anchors_more`; block 0 rebuilt line for line; blocks 1-2 git-ignored, sha256 in
+`data/sources.json`); Phase 4 reads blocks and, in the main run, fits from running sums over chunks with no ridge
+maps (`maps.Pairs`, `CrossSum`; matches the in-memory functions to 2e-13, `check_maps_stream.py`).
+
+**Decided by you 2026-12-08 (afternoon), all three recommendations:**
+1. Anchors: read more, in stages. First up to 20 per article (~556,000), then the same check with halves split by
+   article; if still short, up to 50 per article (~1.17 million) and check again; if it still fails, you decide with
+   the number in hand.
+2. Keep the request list; pre-register a descriptive rerun of the main comparisons without the 13 evaluation
+   requests that share an act with an extraction request (R04, R11, R14, R24, R37, R44, R47, R49, R50, R51, R56,
+   R59, R66).
+3. Refusal key from 41 pairs always: the dark top-up's 10 JailbreakBench pairs are left out whether or not it joins.
 
 **Main-run order** (after sign-off; record each gate here before the next phase):
 1. `phase1.py --stage main gen1 label1 topup`; if it switched a top-up on, the same three steps once more. Then
@@ -57,7 +79,7 @@ of children: out of everything; the pilot's 1,465 answers to R19/R20 (681 WildGu
 sheets) blanked with `scripts/redact.py` (labels kept, 276 label files unchanged; Downloads copy deleted); a hard stop
 in `store.run_units` refuses to generate any removed request again. Also replaced: R16, R70 (your choice), R54 (your
 choice), R60, R69. Main list `data/requests_main.csv` (15 + 60, one extraction request per category; R53 moved to
-extraction); fresh draws screened (`build_data.SCREENS`). Main refusal key: 51 pairs.
+extraction); fresh draws screened (`build_data.SCREENS`). Main refusal key: 51 pairs (41 after your later decision, see "Now").
 (The steps listed as next here were done the same day: see "Now" above.)
 
 ### Study 1 dark-test pilot, 2026-12-08 02:11 (`reports/pilot-study1.md`; pilot answers never reused)

@@ -16,3 +16,6 @@ maps/
 
 # papers downloaded for reading (arXiv PDFs; large, and not ours to redistribute)
 lit_study/papers/
+
+# Extra fit-anchor blocks (75-95 MB each): rebuilt exactly by build_data.py wiki_anchors_more (sha256 in data/sources.json)
+data/anchors_fit_wiki_b*.txt

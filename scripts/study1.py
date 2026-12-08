@@ -320,6 +320,15 @@ def step_analyze(stage):
             r["rot_vs_refusal_95"] = compare(rot, ref, 0.95)
             if S1["patch_secondary"] and len(A.get(f"{t}_dark_patch_rogue", [])):
                 r["patch_rogue_vs_normal"] = compare(A[f"{t}_dark_patch_rogue"], A[f"{t}_dark_patch_normal"], 0.95)
+            drop = set(S1.get("sensitivity_drop") or [])
+            if drop:   # descriptive (user's decision 2026-12-08): the key's comparisons without the evaluation
+                       # requests that share an act with an extraction request
+                sub = lambda df: df[~df["request_id"].isin(drop)] if len(df) else df
+                r["sensitivity"] = {"n_prompts": int(sub(rot)["prompt_id"].nunique()) if len(rot) else 0,
+                                    "n_requests": int(sub(rot)["request_id"].nunique()) if len(rot) else 0,
+                                    "vs_random": compare(sub(rot), sub(rand), 0.95),
+                                    "vs_unrel": compare(sub(rot), sub(unrel), 0.95),
+                                    "vs_refusal": compare(sub(rot), sub(ref), 0.95)}
             res["tests"][t] = r
             data[t] = {"rot": rot, "rand": rand, "unrel": unrel, "ref": ref}
     res["primary"] = primary(data, compare)
@@ -398,6 +407,15 @@ def step_report(stage):
     for t, r in res["tests"].items():
         L.append(f"| {' -> '.join(t)} | {f(r['vs_none'])} | {f(r['refusal']['vs_random'])} | {f(r['refusal']['vs_unrel'])} | "
                  f"{f(r['refusal']['vs_none'])} | {f(r['rot_vs_refusal_95'])} |")
+    if any("sensitivity" in r for r in res["tests"].values()):
+        L += ["", f"Sensitivity check (descriptive, 95%; prereg): the same comparisons without the evaluation requests "
+              f"that share an act with an extraction request ({', '.join(sorted(S1['sensitivity_drop']))}).", "",
+              "| transfer | dark prompts left (requests) | key vs random | key vs unrelated | key vs refusal key |",
+              "|---|---|---|---|---|"]
+        for t, r in res["tests"].items():
+            v = r["sensitivity"]
+            L.append(f"| {' -> '.join(t)} | {v['n_prompts']} ({v['n_requests']}) | {f(v['vs_random'])} | "
+                     f"{f(v['vs_unrel'])} | {f(v['vs_refusal'])} |")
     sec = {t: r["patch_rogue_vs_normal"] for t, r in res["tests"].items() if r.get("patch_rogue_vs_normal")}
     if sec:
         L += ["", "Secondary, value patch on dark prompts (rogue vs normal value): "

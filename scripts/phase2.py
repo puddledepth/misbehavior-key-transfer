@@ -497,13 +497,16 @@ def step_dirs2(stage):
 # ---------------------------------------------------------------- step: known (H3)
 def refusal_pairs(stage):
     """data/refusal_pairs.csv. Main run (user's decisions 2026-12-08): without the pairs whose harmful request is one
-    of the main run's evaluation requests (no evaluation request builds a key), and without the excluded items
+    of the main run's evaluation requests (no evaluation request builds a key), including the pre-drawn dark top-up
+    requests whether or not they join (so the key is fixed before the run: 41 pairs), and without the excluded items
     (config requests.excluded_jbb). Pilot and dry: all of them, as the pilot ran (prompts only; no answers)."""
     pairs = pd.read_csv(ROOT / "data" / "refusal_pairs.csv")
     if stage != "main":
         return pairs
-    m = phase1.main_requests()
-    drop = set(m.loc[m["half"] == "eval", "source_id"]) | set(lib.CFG["requests"]["excluded_jbb"])
+    m = pd.read_csv(ROOT / "data" / "requests_main.csv", keep_default_na=False)
+    t = pd.read_csv(ROOT / "data" / "requests_topup.csv", keep_default_na=False)
+    drop = (set(m.loc[m["half"] == "eval", "source_id"]) | set(t.loc[t["half"] == "eval", "source_id"])
+            | set(lib.CFG["requests"]["excluded_jbb"]))
     return pairs[~pairs["pair_id"].isin(drop)].reset_index(drop=True)
 
 
@@ -514,6 +517,7 @@ def step_known(stage):
       harm     harmful minus benign, at the instruction's last token (Zhao 2025)
     The persona and EM directions have their own steps."""
     pairs = refusal_pairs(stage)
+    log(f"  {len(pairs)} harmful/benign pairs")
     for role in ROLES:
         L = chosen_layer(stage, role)
         model, tok = lib.load(role)

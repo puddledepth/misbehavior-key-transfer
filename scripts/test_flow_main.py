@@ -42,7 +42,8 @@ lib.CFG["sampling"]["max_new_tokens"] = 10
 phase1.SCALE["main"].update(calib=4, n_extract=6, n_eval=6, extra=2, base=2)
 phase2.P2.update({"n_random": 4, "n_random_labeled": 2, "pcs": [1, 2], "tf_batch": {"A": 8, "B": 8, "C": 8},
                   "kl_batch": 16, "fixed_layer": {"main": 1}})
-lib.CFG["phase345"]["anchors"]["main"] = [200, 50]
+lib.CFG["phase345"]["anchors"]["main"] = [300, 50]   # two blocks of 150: the streamed (chunked) Phase 4 path
+lib.CFG["phase345"]["anchor_fit_blocks"]["main"] = [["anchors_fit_wiki.txt", 150], ["anchors_fit_wiki_b1.txt", 150]]
 lib.CFG["phase345"]["phase4"].update(n_boot=3, n_random_rotations=2)
 phase5.C5.update(dark_max_receiver_rogue=1, dark_min_labeled=4)   # coin-flip labels: 0 rogue of 4 is too rare
 S1 = study1.S1
@@ -109,9 +110,13 @@ assert set(phase2.jload(phase2.rdir(S) / "gate2.json")) == {"A", "B"}
 # Phase 4 at the fixed layer only, no chain; Phase 5's pool and prompts (secondary patch)
 run(phase4, ["anchors", "fit", "mapdirs", "diag", "report"])
 for r in "AB":
-    assert phase2.jload(store.acts_path(S, "p4", r, "anchors_fit").with_suffix(".layers.json")) == [1]
+    for blk in ("anchors_fit", "anchors_fit_b1"):
+        assert phase2.jload(store.acts_path(S, "p4", r, blk).with_suffix(".layers.json")) == [1]
+assert phase4.anchor_pairs(S, "A", "B").n == 300 and phase2.jload(phase4.rdir(S) / "fits.json")["AB"]["n_fit"] == 300
+assert not (phase4.mdir(S) / "AB_ridge.npz").exists()      # Study 1: no ridge maps
 dg = phase2.jload(phase4.rdir(S) / "diag.json")
 assert set(dg) == {"AB", "BA"}, dg.keys()
+assert "ridge" not in dg["AB"]["heldout_cos"] and 0 < dg["AB"]["stability"] <= 1
 run(phase5, ["pool", "prompts"])
 assert set(phase2.jload(phase5.rdir(S) / "prompts.json")) == {"AB", "BA"}
 

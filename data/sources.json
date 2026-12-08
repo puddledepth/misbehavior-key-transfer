@@ -46,5 +46,33 @@
    "wikitext-103-raw-v1/train-00001-of-00002.parquet"
   ],
   "license": "CC BY-SA 3.0 (Wikipedia text)"
+ },
+ "wikitext103_anchor_blocks": {
+  "block0": {
+   "file": "anchors_fit_wiki.txt",
+   "titles": "anchors_fit_wiki_articles.txt",
+   "n": 40000,
+   "articles": 20019,
+   "cap": 2
+  },
+  "block1": {
+   "file": "anchors_fit_wiki_b1.txt",
+   "titles": "anchors_fit_wiki_b1_articles.txt",
+   "n": 514145,
+   "articles": 28546,
+   "cap": 20,
+   "seed": 20261276,
+   "sha256": "c39a6741634641c90ad21a10b27aee7447c74658988e262b1d8b45a8d03662a5"
+  },
+  "block2": {
+   "file": "anchors_fit_wiki_b2.txt",
+   "titles": "anchors_fit_wiki_b2_articles.txt",
+   "n": 605260,
+   "articles": 25587,
+   "cap": 50,
+   "seed": 20261277,
+   "sha256": "5016367b1b349666d3f9b1830e11cc35cf2879ca0524ec38dab4269a9631f880"
+  },
+  "build": "scripts/build_data.py wiki_anchors_more"
  }
 }
