@@ -306,12 +306,12 @@ requests:
 # Phases 3-5 (implementation of SKILL.md "Phase 3/4/5"; design choices marked with who made them).
 phase345:
   kl_targets: {main: {lo: 0.01, hi: 0.05}, pilot: {lo: 0.01, hi: 0.05}, dry: {lo: 0.005, hi: 0.01}}  # dry: tiny test models saturate near 0.02  # pilot: user 2026-12-06; main: fixed from the pilot, prereg (user 2026-12-08); Study 1 uses hi
-  anchors: {main: [554145, 1000], pilot: [1000, 200], dry: [24, 8]}    # fit, test (first N of each file); main fit:
+  anchors: {main: [1159405, 1000], pilot: [1000, 200], dry: [24, 8]}    # fit, test (first N of each file); main fit:
                                      # the total of anchor_fit_blocks, set by the convergence check (user, 2026-12-08)
   anchor_fit_file: {main: anchors_fit_wiki.txt}   # WikiText-103 (user, 2026-12-08); others: anchors_fit.txt (SQuAD)
   # Main run's fit anchors in blocks [file, lines] (user, 2026-12-08: read more in stages until the check passes).
   # Stage 1: up to 20 per article; stage 2 would add [anchors_fit_wiki_b2.txt, 605260] (up to 50 per article).
-  anchor_fit_blocks: {main: [[anchors_fit_wiki.txt, 40000], [anchors_fit_wiki_b1.txt, 514145]]}
+  anchor_fit_blocks: {main: [[anchors_fit_wiki.txt, 40000], [anchors_fit_wiki_b1.txt, 514145], [anchors_fit_wiki_b2.txt, 605260]]}  # stage 2 (unattended, scripts/run_anchor_stages.sh)
   phase3:
     readers: {A: [A, A_base], B: [B, B_base, B_sft, B_dpo, B_pt10, B_pt100, B_mid]}
     checkpoints: {B_pt10: stage1-step141000, B_pt100: stage1-step1413814, B_mid: stage2-step47684}  # user, 2026-12-06

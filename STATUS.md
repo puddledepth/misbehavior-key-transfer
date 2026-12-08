@@ -26,12 +26,15 @@ labels). `prereg.md` covers Study 1 only (Llama <-> OLMo dark test).
   `scripts/test_flow_main.py` (the main run's own paths, tiny models: top-up, gates, two anchor blocks with the
   streamed Phase 4, the sensitivity check, coherence) passed. Logs: `logs/test-flow-dry.log`, `logs/test-flow-main.log`.
 
-**Running now (started 13:37):** stage 1 anchor reads, 514,145 more sentences per model on the GPU
-(`tmux attach -t study-anchors`, log `logs/main-anchors-b1.log`; ~7 h, Llama then OLMo; resumable by rerunning
-`phase4.py --stage main anchors`). `scripts/run_anchor_stages.sh` (tmux `study-stages`, log `logs/anchor-stages.log`)
-waits for it, runs `scripts/diagnostics/anchor_convergence_blocks.py` (~40 min, CPU) and stops if settled; if not,
-it adds the pre-drawn block 2 to config.yaml, reads it (~7 h) and runs the check again. Verdict in
-`logs/anchor-stages.log` and `reports/anchor-convergence-<count>.md`. Then: fill prereg section 3, sign-off.
+**Anchors, stage 1 (checked 2026-12-08 18:59): not settled.** The jailbreak key's split-half agreement (halves
+split by article, about 277,000 each) is 0.874 (Llama to OLMo) and 0.866 (OLMo to Llama), bar 0.9
+(`reports/anchor-convergence-554145.md`). Curve per half: 0.57 at 20k, 0.73 at 70k, 0.81 at 140k, 0.87 at 277k.
+Gate 3 stability 0.92; the 40,000-anchor fit vs all, cosine 0.78.
+**Stage 2 next (your plan):** config.yaml now lists block 2 (1,159,405 anchors in all).
+`scripts/run_anchor_stages.sh` (tmux `study-stages`, log `logs/anchor-stages.log`) waits until the GPU has 8 GB
+free for 5 minutes. Its first try at 18:59 ran out of GPU memory while another program held 4 GB. Then it reads
+block 2 (~6 h) and runs the check (~1 h). Pause: `tmux kill-session -t study-stages`; rerunning the script resumes.
+Then: fill prereg section 3, sign-off.
 
 **Implemented after your decisions (Claude, 2026-12-08):** refusal key fixed at 41 pairs (`phase2.refusal_pairs`);
 the sensitivity check (config study1.sensitivity_drop, in `study1` analyze and report, prereg section 9); anchor
