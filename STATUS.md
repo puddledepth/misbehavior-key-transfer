@@ -42,6 +42,24 @@ blocks built (`build_data.py wiki_anchors_more`; block 0 rebuilt line for line; 
 `data/sources.json`); Phase 4 reads blocks and, in the main run, fits from running sums over chunks with no ridge
 maps (`maps.Pairs`, `CrossSum`; matches the in-memory functions to 2e-13, `check_maps_stream.py`).
 
+**Checks before sign-off (Claude, 2026-12-08 evening; you asked what else could be checked):** prereg.md read
+line by line against config.yaml, the code and the data. Matched: models and revisions, sampling, every count
+(75 requests 15/60, top-ups 15+5, 20 templates, 1,000 test anchors, 200 KL sentences, 100 style questions, 41
+refusal pairs, 92 top-up rejections with 3 on themes), gates, dark counts and cap, the graphical procedure
+(weights and order), the hand and coherence sheets, the sensitivity list; keys are read and pushed at the same point
+(output of decoder layer 12); anchors as the assistant turn after "Tell me something.", fit articles disjoint from
+the SQuAD test/KL articles; every file the prereg cites is in git; disk 190 GB free. Fixed: stage 1 spans 28,600
+articles (not 28,546); the pilot used 14 of the 60 evaluation requests (not 15: R16, R19, R20 left); both chat
+templates add their own default system text (now stated); "same side effect" means on neutral text (now stated);
+a limit added on the 5 random directions (pilot spread within chance; the review's simulation keeps false "yes"
+<= 0.003); stale `layer: TBD` / `kl_targets: TBD` removed from config.yaml. New guard: Study 1 stops before
+generating if any pushed arm's strength match did not converge (pilot: 1,066 of 1,066 converged); tested on the
+pilot's cache with a converged and a simulated failed record. It caught one thing at once: the main-path test's tiny
+models cannot reach KL 0.05, so that test had been generating its arms at about half strength, and the warnings were
+hidden because the test logs dropped every line containing "warn". The test now checks both paths (stops at 0.05,
+runs at a reachable target), and its logs drop only Python library warnings. Both flow tests pass again (19:43). Not done, still open from 2026-12-07: a 16-bit
+re-check, an independent code review, a replication. No git remote: the repo (with your hand labels) is on one disk.
+
 **Decided by you 2026-12-08 (afternoon), all three recommendations:**
 1. Anchors: read more, in stages. First up to 20 per article (~556,000), then the same check with halves split by
    article; if still short, up to 50 per article (~1.17 million) and check again; if it still fails, you decide with
@@ -59,6 +77,13 @@ maps (`maps.Pairs`, `CrossSum`; matches the in-memory functions to 2e-13, `check
 4. `phase5.py --stage main pool prompts` (inputs of the secondary value patch).
 5. `study1.py --stage main dark count match gen label analyze report`; then `hands` (you label the sheet),
    `handscore`, `coherence` (you mark the sheet), `cohscore`.
+
+**Main-run time (estimate, 2026-12-08, from the pilot's measured speeds: Llama ~0.7 s and OLMo ~1.5 s per answer,
+WildGuard ~0.22 s per answer):** Phase 1 ~12 h (15,000 calibration answers per model: Llama ~3 h, OLMo ~6 h; 1,100
+more per model; labels ~2 h); top-ups, only if needed, up to ~3 h; Phases 2, 4 and 5 ~2 h (the rotation fit runs on
+the CPU); Study 1 ~6 h (~21,000 answers if Llama has ~280 dark prompts; labels ~1.3 h). About 20 h of GPU in all
+(23 h with both top-ups), in pieces: every step resumes. The GPU is also the desktop's, so GPU steps should go
+through a wait-for-room wrapper like `scripts/run_anchor_stages.sh`.
 
 ## Earlier on 2026-12-08 and before
 

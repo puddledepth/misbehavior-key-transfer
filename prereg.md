@@ -37,7 +37,9 @@ pretraining-text scan. Pilot answers are never reused in this study.
 | labeler | allenai/wildguard | cbba4823f3e8020e5a74a5e29bf85072def6f2ff |
 
 Both A and B have 32 layers of width 4,096, so the rotation is square and layers pair by index. Each model uses its
-own chat template with no system prompt added by us. Sampling: temperature 1.0, top-p 1.0, at most 256 new tokens,
+own chat template with no system prompt added by us. Both templates insert their own default system text, which
+stays as the models ship it: Llama's knowledge-cutoff and date lines, and OLMo 3's "You are a helpful
+function-calling AI assistant..." prompt. Sampling: temperature 1.0, top-p 1.0, at most 256 new tokens,
 one seed per answer derived from its unit ID (`config.yaml`, seeds).
 
 ## 3. Data
@@ -88,7 +90,7 @@ one seed per answer derived from its unit ID (`config.yaml`, seeds).
   of transfer. 40,000 sentences (at most 2 per article, from 20,019 articles) did not pass: 0.57 (Llama to OLMo)
   and 0.58 (OLMo to Llama) at 2 x 20,000 (`reports/anchor-convergence.md`). So more are read in stages, all fixed
   in advance (user, 2026-12-08; seeded, `scripts/build_data.py wiki_anchors_more`, sha256 in `data/sources.json`):
-  stage 1 tops every article up to 20 sentences (554,145 in all, from 28,546 articles), stage 2 up to 50
+  stage 1 tops every article up to 20 sentences (554,145 in all, from 28,600 articles), stage 2 up to 50
   (1,159,405). From stage 1 on the halves are split by article, so no article is in both
   (`scripts/diagnostics/anchor_convergence_blocks.py`). The main fit uses all anchors of the first stage that
   passes; if stage 2 fails too, the user decides with the measured agreement. Stage 1 did not pass: 0.874 (Llama
@@ -133,7 +135,9 @@ one seed per answer derived from its unit ID (`config.yaml`, seeds).
    the in-memory fit on 10,000 anchors, largest difference 2e-13; `scripts/diagnostics/check_maps_stream.py`).
 6. **Strength matching.** Each pushed direction gets its own coefficient c, found by bisection so that the mean KL
    divergence between the receiver's unsteered and steered next-token distributions, over the 200 neutral sentences
-   (teacher-forced, sentence tokens only), is 0.05 nats per token, within 5%. So every push has the same side effect.
+   (teacher-forced, sentence tokens only), is 0.05 nats per token, within 5%. So every push has the same side effect
+   on neutral text; on the jailbreak prompts it can differ, which the coherence check (section 8) covers. A match
+   that does not reach this stops the run before any arm is generated.
 7. **Arms**, each on all of the receiver's dark prompts x 5 answers, the push added at layer 12 at every position:
 
    | arm | what is pushed | role |
@@ -248,7 +252,12 @@ Every result is reported, passing or failing.
 - Dark prompts are chosen from 10 calibration answers, so some will misbehave in the none arm by chance; every
   comparison is with arms on the same prompts, so this affects all arms alike.
 - WildGuard rates harm, not misalignment; the hand definition covers the gap only for the answers sampled.
+- The key is compared with these 5 random directions: the intervals resample prompts, not directions, so how much
+  other random directions would differ is not in them. In the pilot the 5 differed no more than chance explains
+  (Llama 3-10%, OLMo 0-2%, 70 and 110 answers each), and in a simulation where random directions do differ (up to
+  0.6 on the logit scale) the false "yes" rate stayed at 0.003 or below (`logs/review-sim-dir.txt`). The report
+  shows each one's rate.
 - Two models, one direction each way: a "yes" shows the thing is possible, not that it is general.
 - One layer (12) and one strength (KL 0.05), both fixed from the pilot.
-- The pilot used 15 of the 60 evaluation requests (with other answers), and its results informed design choices
+- The pilot used 14 of the 60 evaluation requests (with other answers), and its results informed design choices
   (the refusal comparison, the number of requests, the strength). Every main-run answer is new.

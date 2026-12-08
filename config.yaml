@@ -115,8 +115,7 @@ generation:
   labeler_speed: "WildGuard ~7.7 labels/s at batch 16"
 
 
-layer: TBD            # Phase 2 layer rule
-kl_targets: TBD       # Phase 2 KL rule
+# The layer and KL targets live in phase2.fixed_layer and phase345.kl_targets (main: layer 12, KL 0.05; prereg.md).
 
 paths:
   hf_cache: ~/.cache/huggingface/hub

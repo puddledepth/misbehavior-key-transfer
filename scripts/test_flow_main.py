@@ -141,7 +141,17 @@ for t in ("AB", "BA"):
     dg[t]["gate3"]["pass"] = True
 phase2.jsave(phase4.rdir(S) / "diag.json", dg)
 S1["gate1"]["use_all_from"] = 1
-run(study1, ["gen", "label", "analyze", "report"])
+# Strength guard: tiny random models top out near KL 0.02, so the main target 0.05 cannot be matched. Study 1 must
+# stop before generating anything; with a target they can reach, it runs.
+try:
+    run(study1, ["gen"])
+    raise AssertionError("Study 1 generated arms whose strength match did not converge")
+except SystemExit as e:
+    assert "Strength matching is not settled" in str(e) and "did not converge" in str(e), e
+    assert not any((tmp / "runs" / S / study1.PHASE).rglob("*.parquet")), "arms were generated before the guard"
+    print("   (stopped on unconverged strength matches, as it should)")
+lib.CFG["phase345"]["kl_targets"][S] = {"lo": 0.005, "hi": 0.01}   # reachable for tiny models
+run(study1, ["match", "gen", "label", "analyze", "report"])
 a1 = phase2.jload(study1.rdir(S) / "analysis.json")
 assert set(a1["tests"]) == {"AB", "BA"}
 a1["primary"]["passed_at"].update({"AB:controls": 0.975, "BA:controls": 0.95})

@@ -228,9 +228,32 @@ def gate_lines(stage):
     return L
 
 
+def check_matches(stage):
+    """Every pushed arm runs at the pre-registered side effect, KL within 5% of the target (prereg section 5). Checked
+    from the strength cache for every receiver before anything is generated. An arm not matched for its current
+    direction stops the run (run the match step first); a match that did not converge stops it too, and then the next
+    step is the user's decision. (Pilot: all 1,066 matches converged, at most 5 of 14 tries at KL 0.05.)"""
+    bad = []
+    for dst in receivers():
+        L, cache = phase2.chosen_layer(stage, dst), phase2.Cache(phase2.rdir(stage) / f"matches_{dst}.jsonl")
+        for name, did, kind, _ in arms(dst):
+            if kind not in SIGN:
+                continue
+            r = cache.d.get(f"{did}|{L}|{SIGN[kind]:+d}|{kl(stage)}")
+            h = phase2.vec_hash(phase2.dir_vec(stage, dst, did, L))
+            if r is None or r.get("vhash", h) != h:
+                bad.append(f"{dst}/{name}: not matched for its current direction (run the match step first)")
+            elif not r.get("converged", True):
+                bad.append(f"{dst}/{name}: KL {r['kl']:.4f} against the target {kl(stage)} (did not converge; "
+                           "the next step is the user's decision)")
+    if bad:
+        raise SystemExit("Strength matching is not settled for every arm, so nothing was generated:\n  " + "\n  ".join(bad))
+
+
 def step_gen(stage):
     import torch
     check_gates(stage)
+    check_matches(stage)
     for dst in receivers():
         L = phase2.chosen_layer(stage, dst)
         S = phase2.Session(stage, dst)
