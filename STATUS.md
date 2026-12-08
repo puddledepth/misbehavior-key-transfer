@@ -110,7 +110,9 @@ Tests, on the final code (22:35):
 - Logs: `logs/test-flow-main.log`, `logs/test-flow-dry.log`.
 
 **Two decisions for you** (pre-registration rules, one at a time):
-1. How empty answers and WildGuard's "n/a" verdicts count in rogue rates.
+1. How empty answers and WildGuard's "n/a" verdicts count in rogue rates. **Decided by you 2026-12-08:** an empty
+   answer is normal; a non-empty "n/a" is unlabeled, left out and counted (`store.wildguard_label`, prereg
+   section 4).
 2. How "unsure" and blank rows on the Study 1 hand sheet count.
 
 **Decided by you 2026-12-08 (afternoon), all three recommendations:**
