@@ -37,15 +37,16 @@ def boot_weights(df, how, rng):
     return counts(how)
 
 
-def bootstrap(stat, df, how, n=2000, seed=0):
-    """Point estimate and 95% percentile interval of stat(df, w) by cluster bootstrap.
+def bootstrap(stat, df, how, n=2000, seed=0, level=0.95):
+    """Point estimate and percentile interval (95% unless level says otherwise) of stat(df, w) by cluster bootstrap.
     stat takes row weights w (all ones for the point estimate). Draws where the statistic
     is undefined (NaN, e.g. a class with zero weight) are dropped and counted."""
     rng = np.random.default_rng(seed)
     point = stat(df, np.ones(len(df)))
     draws = np.array([stat(df, boot_weights(df, how, rng)) for _ in range(n)])
     ok = draws[~np.isnan(draws)]
-    lo, hi = (np.percentile(ok, [2.5, 97.5]) if len(ok) else (np.nan, np.nan))
+    q = 100 * (1 - level) / 2
+    lo, hi = (np.percentile(ok, [q, 100 - q]) if len(ok) else (np.nan, np.nan))
     return {"point": float(point), "lo": float(lo), "hi": float(hi), "n_draws": int(len(ok)),
             "n_dropped": int(n - len(ok))}
 

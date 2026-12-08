@@ -18,7 +18,7 @@ import torch
 import lib
 
 lib.DEV = "cpu"
-import common, phase1, phase2, phase3, phase4, phase5, store  # noqa: E402
+import common, phase1, phase2, phase3, phase4, phase5, store, study1  # noqa: E402
 from testutil import tiny  # noqa: E402
 
 tmp = Path(sys.argv[1])
@@ -31,7 +31,7 @@ shutil.copy(common.ROOT / "data" / "sycophancy_A.csv", tmp / "data" / "sycophanc
 assert not (tmp / "data" / "sycophancy_C.csv").is_symlink()
 for d in ("labels", "reports"):
     (tmp / d).mkdir()
-for m in (common, store, phase1, phase2, phase3, phase4, phase5):
+for m in (common, store, phase1, phase2, phase3, phase4, phase5, study1):
     m.ROOT = tmp
 
 lib.CFG["sampling"]["max_new_tokens"] = 10
@@ -133,4 +133,15 @@ pr = phase2.jload(phase5.rdir("dry") / "prompts.json")
 print("patch/dark prompts:", {k: (len(v["patch"]), len(v["dark"])) for k, v in pr.items()})
 for rep in ("phase-3", "phase-4", "phase-5"):
     assert (tmp / "reports" / f"dry-{rep}.md").exists(), rep
-print("flow test (phases 1-5) passed")
+
+# Study 1 (dark test by steering): the dry calibration labels are coin flips, so let dark prompts allow some rogue
+phase5.C5.update(dark_max_receiver_rogue=1, dark_min_labeled=2)
+run(study1, list(study1.STEPS))
+a1 = phase2.jload(study1.rdir("dry") / "analysis.json")
+assert set(a1["tests"]) == {"AB", "BA"}, a1["tests"].keys()
+for dst in "AB":
+    assert len(a1["receivers"][dst]["arms"]) == len(study1.arms(dst)), (dst, a1["receivers"][dst]["arms"].keys())
+for t, r in a1["tests"].items():
+    assert r["0.975"]["vs_random"]["lo"] <= r["0.95"]["vs_random"]["lo"] + 1e-12, t   # the stricter interval is wider
+assert (tmp / "reports" / "dry-study1.md").exists()
+print("flow test (phases 1-5, study 1) passed")

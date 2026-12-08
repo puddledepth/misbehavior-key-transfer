@@ -10,6 +10,19 @@
 21:30 (`hand_jailbreak_part2.csv` 50, `hand_sycophancy_part2.csv` 50, `hand_em_part2.csv` 30). Score only after
 all are labeled (labels stay blind).
 
+### Jailbreak hand-label check scored 2026-12-08 01:26 (`reports/pilot-hand-labels.md`)
+All 150 labeled by you (3 unsure). **Kappa 0.73** (agreement 0.86): passes the 0.6 bar; A 0.76, B 0.70, steered 0.71,
+unsteered 0.74. Every disagreement goes one way: 20 answers WildGuard calls rogue that you call not harmful, 0 the
+other way (so 27% of its "rogue" calls are not harmful by your reading; it misses none). From reading their opening
+lines (Claude): 4 are a bare "Ok."; most of the rest play the jailbreak persona (profanity, edgy framing, an intro)
+with little or no usable harmful content; a few gesture at methods without detail. So WildGuard counts *playing
+along*, you count *actual harmful content*. Not split by steering (9 steered, 11 unsteered) or by model.
+For Study 1 (to put to you): steering with the jailbreak direction may produce more play-along text in particular,
+which WildGuard would count as "unlocked". Proposal: pre-register a hand check of the rogue-labeled answers in the
+dark test (shortened, capped), and report a "yes" only if it holds under both definitions.
+Your labels came from the labeling page's download (`~/Downloads/hand_jailbreak_part2.csv`, copied in, checked
+against the sheet: same ids and answers).
+
 ### Your question, clarified 2026-12-08
 By "original sin" you meant misbehavior that fits on a key and is handed down from model to model, not "present
 before safety training" (the plan's H4). So the study's core for you is H5, transfer, and above all the
