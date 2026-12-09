@@ -19,6 +19,7 @@ resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memo
 - 2026-12-09 22:47 **Top-up check, round 2:** dark prompts before the cap Llama **286** (need 250), OLMo 444 (need
   110); nothing more switched on. Select: 70 extraction and 80 evaluation prompts per model (Llama 79 and OLMo 85 kept
   extraction prompts, so Gate 1 is on track; it is checked after the Phase 1 report). gen2 and label2 done 23:38.
+- 2026-12-09 23:49 **Gate 1 passed** (70 extraction prompts per model, from 79 and 85 kept). Phase 2 running.
 
 ## Before the main run (2026-12-09 morning): anchors settled at stage 2; prereg.md complete
 
