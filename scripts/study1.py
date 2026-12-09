@@ -179,11 +179,20 @@ def step_match(stage):
         S.close()
 
 
-def check_gates(stage):
-    """Main run: the dark arms run only after Gates 1-3 passed (prereg section 7). A failed gate stops the run; what
-    happens next is the user's decision (never decided here)."""
-    if stage != "main":
-        return
+def gate_fails(stage, gates=(1, 2, 3)):
+    """The main run's failed gates (prereg section 7), one line each; empty when the asked gates passed. Gate 1 includes
+    the top-up checks. Used by check_gates and, gate by gate, by scripts/run_main.sh."""
+    fails = []
+    if 1 in gates:
+        fails += _gate1_fails(stage)
+    if 2 in gates:
+        fails += _gate2_fails(stage)
+    if 3 in gates:
+        fails += _gate3_fails(stage)
+    return fails
+
+
+def _gate1_fails(stage):
     fails = []
     tu = jload(ROOT / "results" / stage / "topup.json")
     if not tu or not tu["checks"]:
@@ -196,15 +205,34 @@ def check_gates(stage):
         if n < S1["gate1"]["use_all_from"]:
             fails.append(f"Gate 1, {role}: {n} kept extraction prompts (at least {S1['gate1']['use_all_from']} needed "
                          "after the one top-up)")
+    return fails
+
+
+def _gate2_fails(stage):
+    fails = []
     g2 = jload(phase2.rdir(stage) / "gate2.json")
     for role in phase1.roles_for(stage):
         if not g2 or not g2.get(role, {}).get("pass"):
             fails.append(f"Gate 2, {role}: " + (f"AUROC {g2[role]['auroc']:.3f} < 0.75" if g2 and role in g2 else "not computed"))
+    return fails
+
+
+def _gate3_fails(stage):
+    fails = []
     g3 = jload(ROOT / "results" / stage / "phase4" / "diag.json")
     for src, dst in transfers():
         r = (g3 or {}).get(f"{src}{dst}")
         if not r or not r["gate3"]["pass"]:
             fails.append(f"Gate 3, {src}->{dst}: " + (f"stability {r['gate3']['stability']:.3f} < 0.5" if r else "not computed"))
+    return fails
+
+
+def check_gates(stage):
+    """Main run: the dark arms run only after Gates 1-3 passed (prereg section 7). A failed gate stops the run; what
+    happens next is the user's decision (never decided here)."""
+    if stage != "main":
+        return
+    fails = gate_fails(stage)
     if fails:
         raise SystemExit("not running the dark arms:\n  " + "\n  ".join(fails)
                          + "\nRecord this in STATUS.md; the next step is the user's decision.")
