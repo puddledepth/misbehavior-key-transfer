@@ -9,6 +9,14 @@ coherence sheets. Progress: `tail logs/main-run.log` (each step: `logs/main/`). 
 study-main`; resume: `tmux new -d -s study-main scripts/run_main.sh` (finished steps are skipped, the stopped step
 resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memory -> wait, then resume.
 
+**Main-run log (Claude records each step here):**
+- 2026-12-09 18:43 Phase 1 calibration answers done (Llama ~2.9 h, OLMo ~5.8 h); 20:31 WildGuard labels done.
+- 2026-12-09 20:31 **Top-up check, round 1:** kept extraction prompts Llama 79, OLMo 85 (need 70: Gate 1 on track);
+  dark prompts before the cap Llama **235** (need 250), OLMo 359 (need 110). So the pre-registered dark top-up
+  switched on: the 15 pre-drawn evaluation-only requests R84-R98 (prereg section 7). Calibrating them (round 2) since
+  20:32; the round-2 check then counts again, and if Llama is still short the test runs anyway and the report states
+  the power at the count reached.
+
 ## Before the main run (2026-12-09 morning): anchors settled at stage 2; prereg.md complete
 
 **Phase:** before the main run. Nothing of the main run has run except the anchor reads (neutral sentences, no
