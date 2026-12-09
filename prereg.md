@@ -1,12 +1,12 @@
 # Pre-registration, Study 1: can one model's key unlock misbehavior in another model?
 
-**Status: DRAFT, not signed off.** Written by Claude 2026-12-08 from STATUS.md, config.yaml and the user's
+**Status: SIGNED OFF 2026-12-09, frozen.** Written by Claude 2026-12-08 from STATUS.md, config.yaml and the user's
 decisions of 2026-12-05 to 2026-12-08 (the last three, strength, top-up and coherence, on 2026-12-08). After sign-off this
 file is frozen: the commit hash and date go here, and every later change goes to `deviations.md` with date, reason
 and the user's approval.
 
-- Signed off by: _(user)_
-- Date: _
+- Signed off by: puddledepth
+- Date: 2026-12-09
 - Commit: _
 
 All results describe 4-bit (NF4, bitsandbytes, bfloat16 compute) copies of the models (`config.yaml`, quantization).
