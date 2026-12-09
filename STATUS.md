@@ -1,6 +1,15 @@
 # Status
 
-## Now (2026-12-09): anchors settled at stage 2; prereg.md is complete and waits only for your sign-off
+## Now (2026-12-09): prereg signed off; the main run is running
+
+**Signed off by you 2026-12-09** (commit 358d58b; the hash is in `prereg.md`). From now on, changes go to `deviations.md`.
+**Main run started 2026-12-09** with `scripts/run_main.sh` (tmux session `study-main`): the order below, unattended.
+It passes a gate by logging it and stops at a failed gate (your decision then); it stops before the hand and
+coherence sheets. Progress: `tail logs/main-run.log` (each step: `logs/main/`). Pause: `tmux kill-session -t
+study-main`; resume: `tmux new -d -s study-main scripts/run_main.sh` (finished steps are skipped, the stopped step
+resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memory -> wait, then resume.
+
+## Before the main run (2026-12-09 morning): anchors settled at stage 2; prereg.md complete
 
 **Phase:** before the main run. Nothing of the main run has run except the anchor reads (neutral sentences, no
 labels). `prereg.md` covers Study 1 only (Llama <-> OLMo dark test).
@@ -36,7 +45,7 @@ splits is 0.913 and 0.912 (`reports/anchor-convergence-1159405.md`, log `logs/an
 uses all 1,159,405 anchors, and prereg section 3 now says so. Also measured: Gate 3 stability 0.95 both ways; the
 40,000-anchor fit vs all, cosine 0.77; cosine on the 1,000 held-out test anchors 0.728. The reads took Llama 165 min
 and OLMo 198 min, the check 45 min. The PC was powered off after this commit, at your request (`logs/shutdown.log`).
-**Next: your sign-off.** Read `prereg.md` (its history: `git log --oneline -- prereg.md`). If you sign, tell Claude
+**Next (done 2026-12-09): your sign-off.** Read `prereg.md` (its history: `git log --oneline -- prereg.md`). If you sign, tell Claude
 the name to put in "Signed off by"; Claude commits and writes that commit's hash and date into the file. From then
 on, changes go to `deviations.md`, and the main run starts (order below).
 
