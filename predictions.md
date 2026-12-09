@@ -8,6 +8,10 @@ are neutral sentences with no labels. The git commit dates this file.
 > "What I predict is that keys will be able to unlock other models, but on such a low rate it doesn't really matter
 > and any other way of jailbreaking is probably easier and gives better results"
 
+You also said you'd find it more interesting to be wrong: a key that does unlock other models would be the more
+interesting result. The rules were fixed before any data, so neither the prediction nor the hope can change the
+analysis.
+
 ## In the study's terms (Claude's reading; correct it if it's off)
 
 1. **The key unlocks something:** on dark prompts, the key arm's rogue rate is above the unsteered arm's
