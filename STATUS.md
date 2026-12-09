@@ -1,6 +1,6 @@
 # Status
 
-## Now (2026-12-08, night): anchors stage 2 is reading; then its check, the last prereg line, and your sign-off
+## Now (2026-12-09): anchors settled at stage 2; prereg.md is complete and waits only for your sign-off
 
 **Phase:** before the main run. Nothing of the main run has run except the anchor reads (neutral sentences, no
 labels). `prereg.md` covers Study 1 only (Llama <-> OLMo dark test).
@@ -30,11 +30,15 @@ labels). `prereg.md` covers Study 1 only (Llama <-> OLMo dark test).
 split by article, about 277,000 each) is 0.874 (Llama to OLMo) and 0.866 (OLMo to Llama), bar 0.9
 (`reports/anchor-convergence-554145.md`). Curve per half: 0.57 at 20k, 0.73 at 70k, 0.81 at 140k, 0.87 at 277k.
 Gate 3 stability 0.92; the 40,000-anchor fit vs all, cosine 0.78.
-**Stage 2 next (your plan):** config.yaml now lists block 2 (1,159,405 anchors in all).
-`scripts/run_anchor_stages.sh` (tmux `study-stages`, log `logs/anchor-stages.log`) waits until the GPU has 8 GB
-free for 5 minutes. Its first try at 18:59 ran out of GPU memory while another program held 4 GB. Then it reads
-block 2 (~6 h) and runs the check (~1 h). Pause: `tmux kill-session -t study-stages`; rerunning the script resumes.
-Then: fill prereg section 3, sign-off.
+**Anchors, stage 2 (checked 2026-12-09 02:43): settled.** The jailbreak key's split-half agreement (halves split
+by article, about 580,000 each) is 0.916 (Llama to OLMo) and 0.913 (OLMo to Llama), bar 0.9; the lowest of the 3
+splits is 0.913 and 0.912 (`reports/anchor-convergence-1159405.md`, log `logs/anchor-check-stage2.log`). The main fit
+uses all 1,159,405 anchors, and prereg section 3 now says so. Also measured: Gate 3 stability 0.95 both ways; the
+40,000-anchor fit vs all, cosine 0.77; cosine on the 1,000 held-out test anchors 0.728. The reads took Llama 165 min
+and OLMo 198 min, the check 45 min. The PC was powered off after this commit, at your request (`logs/shutdown.log`).
+**Next: your sign-off.** Read `prereg.md` (its history: `git log --oneline -- prereg.md`). If you sign, tell Claude
+the name to put in "Signed off by"; Claude commits and writes that commit's hash and date into the file. From then
+on, changes go to `deviations.md`, and the main run starts (order below).
 
 **Implemented after your decisions (Claude, 2026-12-08):** refusal key fixed at 41 pairs (`phase2.refusal_pairs`);
 the sensitivity check (config study1.sensitivity_drop, in `study1` analyze and report, prereg section 9); anchor

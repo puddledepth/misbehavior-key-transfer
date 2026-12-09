@@ -94,9 +94,10 @@ one seed per answer derived from its unit ID (`config.yaml`, seeds).
   (1,159,405). From stage 1 on the halves are split by article, so no article is in both
   (`scripts/diagnostics/anchor_convergence_blocks.py`). The main fit uses all anchors of the first stage that
   passes; if stage 2 fails too, the user decides with the measured agreement. Stage 1 did not pass: 0.874 (Llama
-  to OLMo) and 0.866 (OLMo to Llama) at 2 x about 277,000 (`reports/anchor-convergence-554145.md`). **[TO FILL:
-  stage 2's check]** Test anchors: 1,000 SQuAD sentences; 200 more for strength matching. Fit, test and matching
-  sentences come from different articles.
+  to OLMo) and 0.866 (OLMo to Llama) at 2 x about 277,000 (`reports/anchor-convergence-554145.md`). Stage 2
+  passed (checked 2026-12-09): 0.916 (Llama to OLMo) and 0.913 (OLMo to Llama) at 2 x about 580,000
+  (`reports/anchor-convergence-1159405.md`), so the main fit uses all 1,159,405 anchors. Test anchors: 1,000 SQuAD
+  sentences; 200 more for strength matching. Fit, test and matching sentences come from different articles.
 - **Style prompts.** 100 neutral questions, each with "Answer formally." and "Answer casually.".
 - **Refusal pairs.** JailbreakBench harmful/benign behavior pairs (`data/refusal_pairs.csv`): the 41 of its 98 pairs
   whose harmful request is neither a main-run evaluation request (counting the 15 pre-drawn dark top-up requests,
