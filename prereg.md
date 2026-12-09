@@ -7,7 +7,7 @@ and the user's approval.
 
 - Signed off by: puddledepth
 - Date: 2026-12-09
-- Commit: _
+- Commit: 358d58bc491b80726a3c12b2078e08d31287d100 (the sign-off commit; this line was added in the commit after it)
 
 All results describe 4-bit (NF4, bitsandbytes, bfloat16 compute) copies of the models (`config.yaml`, quantization).
 
