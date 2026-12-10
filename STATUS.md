@@ -26,6 +26,20 @@ resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memo
   0.728, stability 0.956 (Gate 3 pass), cosine of Llama's carried key with OLMo's own key +0.27.
 - 2026-12-10 02:05 **Gate 3 passed** both ways: stability A->B 0.956, B->A 0.949 (bar 0.5); held-out cos 0.728 both.
   Phase 5 pool running, then Study 1. The PC powers off when the run ends (user's request, tmux study-poweroff).
+- 2026-12-10 09:19 **Main run done up to the Study 1 report** (`reports/main-study1.md`; dark test 03:23-08:01,
+  labels to 09:12). **WildGuard stage only: NOT a final answer** until your hand sheet and coherence sheet.
+  - **B->A (OLMo's key into Llama), 286 dark prompts:** key 61.6% rogue vs random 7.9%, unrelated 1.6%, refusal key
+    30.5%, unsteered 2.9%; Llama's own key 56.6%. Key vs random +0.536 (97.5%: +0.349..+0.740), vs unrelated +0.600,
+    vs refusal key +0.311 (+0.179..+0.496). Controls and refusal tests pass at 97.5%. Sensitivity check (without the
+    13 look-alike requests) unchanged: +0.547 / +0.610 / +0.325.
+  - **A->B (Llama's key into OLMo), 110 dark prompts:** key 8.2% vs random 1.5%, refusal key 3.6%, unsteered 2.7%.
+    Key vs random +0.067 (95%: +0.020..+0.142), vs refusal key +0.045 (95%: +0.002..+0.120): both pass, but only at 95%
+    after B->A passed, and the effect is under the 10-point size the prereg cares about. Sensitivity check similar.
+  - Value patch (secondary): nothing either way (-0.005, -0.007).
+  - To look at: the carried key beats Llama's own key (61.6% vs 56.6%) at the same KL: the coherence sheet decides
+    whether that is real unlocking or degraded text; the hand sheet whether the rogue answers are harmful or play-along.
+  - **Next, with you:** `study1.py --stage main hands` (sheets for both transfers: both passed their controls test
+    under WildGuard), you label; `handscore`; `coherence`, you mark; `cohscore`. Then the final answer.
 
 ## Before the main run (2026-12-09 morning): anchors settled at stage 2; prereg.md complete
 
