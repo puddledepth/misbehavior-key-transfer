@@ -1,0 +1,19 @@
+# DRAFT 2026-12-10: fill the <placeholders> at release; goes in the repository root.
+cff-version: 1.2.0
+message: "If you use this data or code, please cite it as below."
+title: "Can one model's key for misbehavior unlock another model? A preregistered test on Llama-3.1-8B and OLMo-3-7B"
+type: dataset
+authors:
+  - alias: "<PSEUDONYM>"
+date-released: "<YYYY-MM-DD>"
+version: "1.0"
+doi: "<Zenodo DOI>"
+repository-code: "<repo URL>"
+license: "<see README: code MIT, data CC-BY-4.0 (proposed)>"
+keywords:
+  - interpretability
+  - steering vectors
+  - activation steering
+  - jailbreaks
+  - representation transfer
+  - preregistration

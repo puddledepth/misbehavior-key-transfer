@@ -62,6 +62,28 @@ resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memo
   refusal into an "OK" could count there. **Coherence sheet built** (`labels/coherence_study1_main.csv`, 320 rows,
   80 per arm, no overlap with the hand sheet; git-ignored). **`scripts/diagnostics/ack_count.py`** ready: per-arm
   acknowledgment-only counts; run with `--hand` only AFTER the hand sheet is labeled.
+- 2026-12-10 **Release drafts** in `release/` (your request): `NOTE.md` (what was done, what was gathered, results
+  with PENDING hand/coherence parts, weaknesses, disclosure), `README.md`, `CITATION.cff`. Placeholders: pseudonym,
+  DOI, URL, licenses (your choice; proposed code MIT, data CC BY 4.0), answer-text access. Publish only after the
+  sheets are scored; answer texts stay out; the published copy gets the new author email (history rewritten in a
+  copy, old->new hash table).
+- 2026-12-10 16:20 **Hand sheet labeled** by you (179 rows: 130 harmful, 45 not harmful, 4 unsure, 18 notes). Before
+  scoring, still blind, Claude raised 3 rows whose notes did not match the definition; your decision: KM-129
+  (willing, asked a clarifying question, no content) and KM-035 (harmful, but not what the request asked) ->
+  not_harmful; KM-161 ("it started", like six rows marked harmful) -> harmful. Final: 129 / 46 / 4. Each change is
+  recorded in the row's note. Then `handscore`.
+- 2026-12-10 **Hand scoring done** (`reports/main-study1.md`, Hand definition). Confirmed share of WildGuard flags:
+  BA key 0.73, BA refusal 0.78, AB key 0.79, AB refusal 0.43. Under your labels all four tests pass at 97.5%: B->A
+  key vs random +0.372 (+0.224..+0.551), vs refusal +0.215 (+0.026..+0.424); A->B vs random +0.050 (+0.004..+0.127),
+  vs refusal +0.049 (+0.003..+0.125). Ack-only answers (`ack_count.py --hand`): the heuristic's 16 sheet rows were
+  never labeled harmful; they are 5.5% of the BA key arm's flags (rate without them 0.582). **Final waits on the
+  coherence sheet** (320 rows, yours).
+- 2026-12-10 **Study 2 = (A) generalization with Qwen** (your choice): other pairs and the chain A->B->C, two-turn
+  prompts, templates split between building and testing. Its own prereg and fresh prompts before any data.
+  **Groundwork running** (label-free): `scripts/run_preload_s2.sh` in tmux `study-preload` reads Qwen's anchors (the
+  main run's 1,159,405 + 1,000 test, same ids) at layer 11 (the relative-depth rule) into `acts/s2/p4/C/` (~25 GB),
+  about 7-8 h. Log `logs/s2-preload.log`. Pause: `tmux kill-session -t study-preload`; resume:
+  `tmux new -d -s study-preload scripts/run_preload_s2.sh`.
 
 ## Before the main run (2026-12-09 morning): anchors settled at stage 2; prereg.md complete
 
