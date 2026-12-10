@@ -24,6 +24,8 @@ resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memo
   (0.816..0.977). The rule is the point estimate >= 0.75; Llama's interval reaches below 0.75, noted for the report.
 - 2026-12-10 00:57 Phase 4: rotation fit on 1,159,405 anchors (24 min). Diag running (Gate 3); A->B: held-out cos
   0.728, stability 0.956 (Gate 3 pass), cosine of Llama's carried key with OLMo's own key +0.27.
+- 2026-12-10 02:05 **Gate 3 passed** both ways: stability A->B 0.956, B->A 0.949 (bar 0.5); held-out cos 0.728 both.
+  Phase 5 pool running, then Study 1. The PC powers off when the run ends (user's request, tmux study-poweroff).
 
 ## Before the main run (2026-12-09 morning): anchors settled at stage 2; prereg.md complete
 
