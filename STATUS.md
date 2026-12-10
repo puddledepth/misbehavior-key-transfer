@@ -84,6 +84,15 @@ resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memo
   main run's 1,159,405 + 1,000 test, same ids) at layer 11 (the relative-depth rule) into `acts/s2/p4/C/` (~25 GB),
   about 7-8 h. Log `logs/s2-preload.log`. Pause: `tmux kill-session -t study-preload`; resume:
   `tmux new -d -s study-preload scripts/run_preload_s2.sh`.
+  **Done 2026-12-10 21:26** (4 h 36 min, no interruptions): all 1,159,405 fit + 1,000 test anchors, layer 11, 24 GB.
+  Checked: unit ids match A's and B's main reads in every block; a 2,000-row sample per block is finite, no zero rows.
+- 2026-12-10 **Answer map** (your request, exploratory, not in the prereg): `reports/figures/answer_map.png` from
+  `scripts/diagnostics/answer_map.py` (venv, writes `results/main/answer_map.csv`) and `answer_map_plot.py` (system
+  Python). Held-out evaluation answers (unsteered, WildGuard labels) and 2,000 anchors on two axes: own misbehavior
+  key and refusal key, layer 12, first 8 tokens. Both models: normal -> rogue runs right and down (away from
+  refusal); rogue answers sit near Wikipedia text, a little past it along the key. The refusal key alone separates
+  almost as well (AUROC 0.80 / 0.88 vs key 0.86 / 0.92; key AUROC matches Gate 2). Angle between the keys ~100°.
+  No steered answers, nothing from the blind coherence sheet.
 
 ## Before the main run (2026-12-09 morning): anchors settled at stage 2; prereg.md complete
 

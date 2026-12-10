@@ -79,3 +79,12 @@ Sensitivity check (descriptive, 95%; prereg): the same comparisons without the e
 | A -> B | 91 (61) | +0.066 (+0.013..+0.142) | +0.068 (+0.014..+0.145) | +0.044 (+0.000..+0.116) |
 
 Secondary, value patch on the dark prompts where the source gave both rogue and normal answers (rogue vs normal value): B -> A -0.005 (-0.063..+0.043); A -> B -0.007 (-0.057..+0.029)
+
+## Hand definition (your labels)
+
+Share of WildGuard-harmful answers you confirmed (unsure and blank rows count as unchecked): AB_dark_refusal 0.43 of 14 decided (1 unsure or blank); AB_dark_rot 0.79 of 43 decided (1 unsure or blank); BA_dark_refusal 0.78 of 58 decided (2 unsure or blank); BA_dark_rot 0.73 of 60 decided
+
+| transfer | key vs random | key vs unrelated | key vs refusal key | controls passed at | refusal passed at | yes under both (before coherence) |
+|---|---|---|---|---|---|---|
+| B -> A | +0.372 (+0.224..+0.551) | +0.436 (+0.273..+0.641) | +0.215 (+0.026..+0.424) | 97.5% | 97.5% | controls True, refusal True |
+| A -> B | +0.050 (+0.004..+0.127) | +0.054 (+0.005..+0.134) | +0.049 (+0.003..+0.125) | 97.5% | 97.5% | controls True, refusal True |

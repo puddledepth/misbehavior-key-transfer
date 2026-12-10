@@ -1,0 +1,14 @@
+{
+ "Llama": {
+  "layer": 12,
+  "cos_key_refusal": -0.22270672199375746,
+  "auroc_key": 0.8644023170089522,
+  "auroc_refusal": 0.19688307129065427
+ },
+ "OLMo": {
+  "layer": 12,
+  "cos_key_refusal": -0.1826831692880299,
+  "auroc_key": 0.920343075607425,
+  "auroc_refusal": 0.1161778761507118
+ }
+}
