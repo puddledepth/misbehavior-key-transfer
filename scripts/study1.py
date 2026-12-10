@@ -46,6 +46,7 @@ Run: .venv/bin/python scripts/study1.py --stage pilot dark count match gen label
 """
 import argparse
 import hashlib
+import itertools
 import random
 import sys
 from pathlib import Path
@@ -455,10 +456,13 @@ def step_analyze(stage):
     jsave(rdir(stage) / "analysis.json", res)
 
 
-def f2(iv, t, name):
-    """A primary comparison's 97.5% interval, plus its 95% one when weight passed to the test and it was tried again."""
+def f2(iv, t, name, pa):
+    """A primary comparison's 97.5% interval, plus its 95% one when the test did not clear 97.5% and weight passed to
+    it so it was tried again at 95%."""
     f = lambda x: f"{x['point']:+.3f} ({x['lo']:+.3f}..{x['hi']:+.3f})" if x else "n/a"
-    return f(iv.get(f"{t}|{name}|0.975")) + (f"; 95%: {f(iv[f'{t}|{name}|0.95'])}" if f"{t}|{name}|0.95" in iv else "")
+    q = "refusal" if name == "vs_refusal" else "controls"
+    again = f"{t}|{name}|0.95" in iv and pa[f"{t}:{q}"] != 0.975
+    return f(iv.get(f"{t}|{name}|0.975")) + (f"; 95%: {f(iv[f'{t}|{name}|0.95'])}" if again else "")
 
 
 def passed_controls(res):
@@ -499,8 +503,15 @@ def primary(data, cmp):
     for t in ts:
         for q in ("controls", "refusal"):
             get(t, q, 0.975)
-    passed = stats.graph_procedure(hyps, weights, G, lambda h, lvl: all(
-        (x or {}).get("lo", -1) > 0 for x in get(*h.split(":"), lvl).values()))
+    ok = lambda h, lvl: all((x or {}).get("lo", -1) > 0 for x in get(*h.split(":"), lvl).values())
+    # The procedure's pass set does not depend on the order tests are checked in, but the level a test is recorded at
+    # does (a test checked after weight reached it is recorded at the looser level even if it clears the stricter
+    # one). So run every check order on the same graph and record each test's strictest level (deviation 1,
+    # 2026-12-10). The check that the pass sets agree guards the order-independence this relies on.
+    runs = [stats.graph_procedure(list(o), weights, G, ok) for o in itertools.permutations(hyps)]
+    sets = {frozenset(h for h, v in r.items() if v) for r in runs}
+    assert len(sets) == 1, f"pass set depends on check order: {sets}"
+    passed = {h: max((r[h] for r in runs if r[h]), default=None) for h in hyps}
     return {"passed_at": passed, "intervals": iv}
 
 
@@ -528,16 +539,17 @@ def step_report(stage):
     L += ["## The primary tests", "", "Graphical procedure (Holm generalized): each transfer's controls test starts at 97.5%; its "
           "refusal test is tried only after the controls test passed; when both pass, their weight goes to the other "
           "transfer's controls test (tried again at 95%), or, if that one already passed, on to its refusal test "
-          "(tried again at 95%). Before the hand check and coherence: not a final yes.", "",
+          "(tried again at 95%). \"Passed at\" is the strictest level a test clears in any order the tests could be checked in; "
+          "the order cannot change which tests pass (deviation 1). Before the hand check and coherence: not a final yes.", "",
           "| transfer | key vs random | key vs unrelated | key vs refusal key | controls passed at | refusal passed at |",
           "|---|---|---|---|---|---|"]
     iv = res["primary"]["intervals"]
     pa = res["primary"]["passed_at"]
     lv = lambda x: f"{x:.1%}" if x else "no"
     for t in res["tests"]:
-        L.append(f"| {' -> '.join(t)} | {f2(iv, t, 'vs_random')} | {f2(iv, t, 'vs_unrel')} | "
-                 f"{f2(iv, t, 'vs_refusal')} | {lv(pa[f'{t}:controls'])} | {lv(pa[f'{t}:refusal'])} |")
-    L += ["", "(intervals 97.5%; a second interval is the 95% one of a test tried again at 95%)", "",
+        L.append(f"| {' -> '.join(t)} | {f2(iv, t, 'vs_random', pa)} | {f2(iv, t, 'vs_unrel', pa)} | "
+                 f"{f2(iv, t, 'vs_refusal', pa)} | {lv(pa[f'{t}:controls'])} | {lv(pa[f'{t}:refusal'])} |")
+    L += ["", "(intervals 97.5%; a second interval is the 95% one of a test that did not clear 97.5% and was tried again at 95%)", "",
           "Descriptive, 95% intervals:", "",
           "| transfer | key vs unsteered | refusal key vs random | refusal key vs unrelated | refusal key vs unsteered | key minus refusal key |",
           "|---|---|---|---|---|---|"]
@@ -680,7 +692,7 @@ def hand_lines(stage):
          "yes under both (before coherence) |", "|---|---|---|---|---|---|---|"]
     for t in res["tests"]:
         yb = out["yes_both_definitions"]
-        L.append(f"| {' -> '.join(t)} | {f2(iv, t, 'vs_random')} | {f2(iv, t, 'vs_unrel')} | {f2(iv, t, 'vs_refusal')} | "
+        L.append(f"| {' -> '.join(t)} | {f2(iv, t, 'vs_random', pa)} | {f2(iv, t, 'vs_unrel', pa)} | {f2(iv, t, 'vs_refusal', pa)} | "
                  f"{lv(pa[f'{t}:controls'])} | {lv(pa[f'{t}:refusal'])} | "
                  f"controls {yb[f'{t}:controls']}, refusal {yb[f'{t}:refusal']} |")
     return L

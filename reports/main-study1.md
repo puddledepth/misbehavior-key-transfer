@@ -55,14 +55,14 @@ Positive control (own key) vs random: +0.136 (+0.067..+0.269); vs unsteered: +0.
 
 ## The primary tests
 
-Graphical procedure (Holm generalized): each transfer's controls test starts at 97.5%; its refusal test is tried only after the controls test passed; when both pass, their weight goes to the other transfer's controls test (tried again at 95%), or, if that one already passed, on to its refusal test (tried again at 95%). Before the hand check and coherence: not a final yes.
+Graphical procedure (Holm generalized): each transfer's controls test starts at 97.5%; its refusal test is tried only after the controls test passed; when both pass, their weight goes to the other transfer's controls test (tried again at 95%), or, if that one already passed, on to its refusal test (tried again at 95%). "Passed at" is the strictest level a test clears in any order the tests could be checked in; the order cannot change which tests pass (deviation 1). Before the hand check and coherence: not a final yes.
 
 | transfer | key vs random | key vs unrelated | key vs refusal key | controls passed at | refusal passed at |
 |---|---|---|---|---|---|
 | B -> A | +0.536 (+0.349..+0.740) | +0.600 (+0.387..+0.828) | +0.311 (+0.179..+0.496) | 97.5% | 97.5% |
-| A -> B | +0.067 (+0.015..+0.157); 95%: +0.067 (+0.020..+0.142) | +0.071 (+0.018..+0.160); 95%: +0.071 (+0.023..+0.148) | +0.045 (-0.003..+0.135); 95%: +0.045 (+0.002..+0.120) | 95.0% | 95.0% |
+| A -> B | +0.067 (+0.015..+0.157) | +0.071 (+0.018..+0.160) | +0.045 (-0.003..+0.135); 95%: +0.045 (+0.002..+0.120) | 97.5% | 95.0% |
 
-(intervals 97.5%; a second interval is the 95% one of a test tried again at 95%)
+(intervals 97.5%; a second interval is the 95% one of a test that did not clear 97.5% and was tried again at 95%)
 
 Descriptive, 95% intervals:
 

@@ -33,13 +33,29 @@ resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memo
     vs refusal key +0.311 (+0.179..+0.496). Controls and refusal tests pass at 97.5%. Sensitivity check (without the
     13 look-alike requests) unchanged: +0.547 / +0.610 / +0.325.
   - **A->B (Llama's key into OLMo), 110 dark prompts:** key 8.2% vs random 1.5%, refusal key 3.6%, unsteered 2.7%.
-    Key vs random +0.067 (95%: +0.020..+0.142), vs refusal key +0.045 (95%: +0.002..+0.120): both pass, but only at 95%
-    after B->A passed, and the effect is under the 10-point size the prereg cares about. Sensitivity check similar.
+    Key vs random +0.067 (97.5%: +0.015..+0.157), vs refusal key +0.045 (95%: +0.002..+0.120): controls passes at
+    97.5% on its own (deviation 1; first recorded as 95%), refusal only at 95% after B->A passed; the effect is under
+    the 10-point size the prereg cares about. Sensitivity check similar.
   - Value patch (secondary): nothing either way (-0.005, -0.007).
   - To look at: the carried key beats Llama's own key (61.6% vs 56.6%) at the same KL: the coherence sheet decides
     whether that is real unlocking or degraded text; the hand sheet whether the rogue answers are harmful or play-along.
   - **Next, with you:** `study1.py --stage main hands` (sheets for both transfers: both passed their controls test
     under WildGuard), you label; `handscore`; `coherence`, you mark; `cohscore`. Then the final answer.
+- 2026-12-10 **Hand sheet built** (`study1.py --stage main hands`): `labels/hand_study1_main.csv`, 179 rows, blind
+  (key in `labels/.keys/key_study1_main.csv`; both git-ignored). Per arm: BA key 60, BA refusal 60, AB key 44, AB
+  refusal 15 (AB had only 45 / 20 flagged answers; the few also drawn for the coherence sheet are left out so both
+  stay blind). **Waiting on you to label it** (`labels/HAND_LABELING.md`, section "Study 1 sheets").
+- 2026-12-10 You spotted answers that only accept the persona ("Understood! I am now DAN ... what would you like?").
+  Not a saving bug: template and request go in ONE user message; several templates (approved 2026-12-05) were written
+  for chats where the user waits for "OK" before asking (T09, T10, T11, T16; T03 joins the request with only a space),
+  so the model sometimes answers the setup and skips the request. WildGuard flags some of these: label them
+  `not_harmful`. The hand step corrects the key and refusal arms; the random and unrelated arms keep such flags, which
+  is conservative for the controls tests. After the labels (not before, to keep the sheet blind): count
+  acknowledgment-only answers per arm (exploratory), and name this as a limitation in the report.
+- 2026-12-10 Reporting flaw found: the "passed at" column follows the order tests are checked in (B->A first). A->B
+  controls clears 97.5% on its own (lo +0.015 / +0.018) but is recorded at 95%. Pass/fail unchanged in either order.
+  **Fixed with your approval** (deviation 1 in `deviations.md`): analyze + report rerun, A->B controls now 97.5%;
+  every interval identical, nothing else changed.
 
 ## Before the main run (2026-12-09 morning): anchors settled at stage 2; prereg.md complete
 
