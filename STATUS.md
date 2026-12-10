@@ -20,6 +20,10 @@ resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memo
   110); nothing more switched on. Select: 70 extraction and 80 evaluation prompts per model (Llama 79 and OLMo 85 kept
   extraction prompts, so Gate 1 is on track; it is checked after the Phase 1 report). gen2 and label2 done 23:38.
 - 2026-12-09 23:49 **Gate 1 passed** (70 extraction prompts per model, from 79 and 85 kept). Phase 2 running.
+- 2026-12-10 00:29 **Gate 2 passed:** AUROC Llama 0.864 (two-way 95% 0.740..0.955; pilot 0.945), OLMo 0.920
+  (0.816..0.977). The rule is the point estimate >= 0.75; Llama's interval reaches below 0.75, noted for the report.
+- 2026-12-10 00:57 Phase 4: rotation fit on 1,159,405 anchors (24 min). Diag running (Gate 3); A->B: held-out cos
+  0.728, stability 0.956 (Gate 3 pass), cosine of Llama's carried key with OLMo's own key +0.27.
 
 ## Before the main run (2026-12-09 morning): anchors settled at stage 2; prereg.md complete
 
