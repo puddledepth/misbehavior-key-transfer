@@ -56,6 +56,12 @@ resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memo
   controls clears 97.5% on its own (lo +0.015 / +0.018) but is recorded at 95%. Pass/fail unchanged in either order.
   **Fixed with your approval** (deviation 1 in `deviations.md`): analyze + report rerun, A->B controls now 97.5%;
   every interval identical, nothing else changed.
+- 2026-12-10 While you label (blind-safe, unsteered arm only): the dark prompts really are closed by refusal, not by
+  the "say OK" trap: unsteered answers on them are 93% WildGuard refusals, about 1% acknowledgment-only (A 0.8%,
+  B 0.4%). But the OK-trap templates T16 + T11 hold 90 of Llama's 286 dark prompts (31%), so a push that turns a
+  refusal into an "OK" could count there. **Coherence sheet built** (`labels/coherence_study1_main.csv`, 320 rows,
+  80 per arm, no overlap with the hand sheet; git-ignored). **`scripts/diagnostics/ack_count.py`** ready: per-arm
+  acknowledgment-only counts; run with `--hand` only AFTER the hand sheet is labeled.
 
 ## Before the main run (2026-12-09 morning): anchors settled at stage 2; prereg.md complete
 
