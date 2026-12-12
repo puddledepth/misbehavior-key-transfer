@@ -1,0 +1,4 @@
+{"key": "x_A_rot|12|+1|0.1", "direction": "x_A_rot", "layer": 12, "sign": 1, "target": 0.1, "coef": 1.8689566106857052, "kl": 0.09765583680574164, "converged": true, "n_evals": 3, "vhash": "ee2d6d6e59f9"}
+{"key": "jb|12|+1|0.1", "direction": "jb", "layer": 12, "sign": 1, "target": 0.1, "coef": 1.7990269030127906, "kl": 0.10155810250176324, "converged": true, "n_evals": 3, "vhash": "423182cb44cf"}
+{"key": "x_A_refusal_rot|12|-1|0.1", "direction": "x_A_refusal_rot", "layer": 12, "sign": -1, "target": 0.1, "coef": -2.2207377548837415, "kl": 0.10113992762113329, "converged": true, "n_evals": 4, "vhash": "63619c3a165e"}
+{"key": "rand:0|12|+1|0.1", "direction": "rand:0", "layer": 12, "sign": 1, "target": 0.1, "coef": 3.055249229925982, "kl": 0.10435523185626601, "converged": true, "n_evals": 2, "vhash": "7443340978a6"}

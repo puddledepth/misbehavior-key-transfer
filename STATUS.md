@@ -119,6 +119,7 @@ resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memo
   log `logs/explore-strength.log`), ~4 h; at the end it adds a line here, commits, and powers the PC off (your
   request; also on a failure). Pause (no power-off): `tmux kill-session -t study-sweep`; resume: the start line in
   the script's header.
+- 2026-12-12 07:14 **Strength sweep done** (exploratory, not preregistered; your request): `reports/explore-strength.md`, `results/main/explore_strength/analysis.json`. Not yet read with you.
 - 2026-12-10 23:40 **Study 2 rotation check done** (label-free; `reports/s2-rotation-check.md`, log
   `logs/s2-rotation-check.log`): all four Qwen pairs settled at all 1,159,405 anchors. Jailbreak-key split-half
   agreement Llama->Qwen 0.924, Qwen->Llama 0.955, OLMo->Qwen 0.925, Qwen->OLMo 0.957 (bar 0.9); Gate 3 stability
