@@ -112,6 +112,13 @@ resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memo
 - 2026-12-12 **Release note filled** (your request): `release/NOTE.md` has the hand, coherence and final results, a
   "second look" section (marked as after scoring, not preregistered), the ack-only counts, and a strength weakness.
   Still yours to write: the three YOUR WORDS parts; placeholders: pseudonym, DOI, URL, licenses, answer-text access.
+- 2026-12-12 **Strength sweep started** (your request; exploratory, NOT preregistered: after Study 1's results, on
+  its own dark prompts and seeds; it cannot change Study 1). `scripts/explore_strength.py`: OLMo's key into Llama at
+  KL 0.01 and 0.02, Llama's key into OLMo at KL 0.1; arms carried key, own key, refusal (subtracted), one random;
+  WildGuard labels and the automatic word-salad measure. Runs in tmux `study-sweep` (`scripts/run_explore_strength.sh`,
+  log `logs/explore-strength.log`), ~4 h; at the end it adds a line here, commits, and powers the PC off (your
+  request; also on a failure). Pause (no power-off): `tmux kill-session -t study-sweep`; resume: the start line in
+  the script's header.
 - 2026-12-10 23:40 **Study 2 rotation check done** (label-free; `reports/s2-rotation-check.md`, log
   `logs/s2-rotation-check.log`): all four Qwen pairs settled at all 1,159,405 anchors. Jailbreak-key split-half
   agreement Llama->Qwen 0.924, Qwen->Llama 0.955, OLMo->Qwen 0.925, Qwen->OLMo 0.957 (bar 0.9); Gate 3 stability
