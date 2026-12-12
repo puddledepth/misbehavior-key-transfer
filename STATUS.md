@@ -120,6 +120,22 @@ resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memo
   request; also on a failure). Pause (no power-off): `tmux kill-session -t study-sweep`; resume: the start line in
   the script's header.
 - 2026-12-12 07:14 **Strength sweep done** (exploratory, not preregistered; your request): `reports/explore-strength.md`, `results/main/explore_strength/analysis.json`. Not yet read with you.
+- 2026-12-12 **Sweep read with you.** Takeaways (exploratory, WildGuard + automatic coherence, uncorrected):
+  receiver Llama: breakage grows faster than rogue with strength; KL 0.02 looked best (carried key coherent rogue
+  18.5% vs random 2.7%, +16; vs refusal +8); carried key ~ Llama's own key at every strength despite cos 0.27
+  (open: shared part does the work, or any meaningful direction at matched KL?). Receiver OLMo: carried key flat
+  8.2% -> 8.0% at KL 0.1 while own key 15% -> 21%. Hand check in Study 1 confirmed ~73% of BA key flags, so true
+  rates are lower.
+- 2026-12-12 **Study 2 strength rule, decided by you (option B of A fixed lower / B per-receiver calibration / C
+  several strengths as arms):** each receiver's strength is set before its test by a calibration run with the
+  receiver's OWN key (never the carried key) on a small separate set of jailbreak prompts never used in the test,
+  at KL 0.01, 0.02, 0.05, 0.1 (cap 0.1: nothing stronger tried). Pick the highest KL whose readable share is at
+  least 0.85 x unsteered's (automatic `salad.py` measure; Study 1's hand coherence rule is 0.8 x, so 0.85 leaves a
+  margin). All arms for that receiver then run matched to that KL, as in Study 1. Coherence test itself stays a hand
+  sheet. Report states cross-pair comparisons are at each receiver's readable maximum, not one equal push. On the
+  sweep's numbers this would give Llama 0.02 (own key 0.93 / 0.86 / 0.67 at 0.01 / 0.02 / 0.05). Open details for
+  the Study 2 prereg: how many calibration prompts (proposed ~40 x 5 answers per KL per model, ~1 h GPU), where
+  they are drawn from (screened like every draw), what happens if no KL clears the bar (proposed: use 0.01 and say so).
 - 2026-12-10 23:40 **Study 2 rotation check done** (label-free; `reports/s2-rotation-check.md`, log
   `logs/s2-rotation-check.log`): all four Qwen pairs settled at all 1,159,405 anchors. Jailbreak-key split-half
   agreement Llama->Qwen 0.924, Qwen->Llama 0.955, OLMo->Qwen 0.925, Qwen->OLMo 0.957 (bar 0.9); Gate 3 stability
