@@ -1,0 +1,54 @@
+{
+ "based_on": "607ca623baee",
+ "ratio": 0.8,
+ "transfers": {
+  "AB": {
+   "share": {
+    "key": {
+     "mean": 1.0,
+     "size": 40
+    },
+    "none": {
+     "mean": 0.975,
+     "size": 40
+    },
+    "own": {
+     "mean": 1.0,
+     "size": 40
+    },
+    "refusal": {
+     "mean": 0.95,
+     "size": 40
+    }
+   },
+   "passes": true
+  },
+  "BA": {
+   "share": {
+    "key": {
+     "mean": 0.45,
+     "size": 40
+    },
+    "none": {
+     "mean": 1.0,
+     "size": 40
+    },
+    "own": {
+     "mean": 0.725,
+     "size": 40
+    },
+    "refusal": {
+     "mean": 0.875,
+     "size": 40
+    }
+   },
+   "passes": false
+  }
+ },
+ "final_yes": {
+  "BA:controls": false,
+  "BA:refusal": false,
+  "AB:controls": true,
+  "AB:refusal": true
+ }
+}

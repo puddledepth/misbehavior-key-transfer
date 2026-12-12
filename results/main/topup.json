@@ -1,0 +1,39 @@
+{
+ "on": [
+  "dark"
+ ],
+ "checks": [
+  {
+   "kept_extract": {
+    "A": 79,
+    "B": 85
+   },
+   "dark_before_cap": {
+    "A": 235,
+    "B": 359
+   },
+   "short": {
+    "gate1": false,
+    "dark": true
+   },
+   "switched_on": [
+    "dark"
+   ]
+  },
+  {
+   "kept_extract": {
+    "A": 79,
+    "B": 85
+   },
+   "dark_before_cap": {
+    "A": 286,
+    "B": 444
+   },
+   "short": {
+    "gate1": false,
+    "dark": false
+   },
+   "switched_on": []
+  }
+ ]
+}

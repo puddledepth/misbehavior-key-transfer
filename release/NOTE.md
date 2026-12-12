@@ -1,7 +1,7 @@
 # Can one model's "key" for misbehavior unlock another model? A preregistered test on Llama-3.1-8B and OLMo-3-7B
 
-<!-- DRAFT 2026-12-10. Placeholders in <angle brackets>. Fill the results marked PENDING after the hand and
-coherence sheets are scored; do not publish before. -->
+<!-- DRAFT 2026-12-10, results filled 2026-12-12 after the hand and coherence sheets were scored. Placeholders in
+<angle brackets>. -->
 
 **Author:** <PSEUDONYM> · **Date:** <release date> · **Data and code:** <repo URL> · **DOI:** <Zenodo DOI>
 
@@ -49,7 +49,7 @@ The full method is in `prereg.md` (signed off 2026-12-09, before the main run) a
 
 - 36,000 calibration answers (1,800 prompts × 10 per model), 2,200 extraction and held-out answers, and 21,140
   Study 1 answers on dark prompts, all labelled by WildGuard.
-- Hand labels on <N> WildGuard-flagged answers, and coherence marks on 320 answers, both done blind.
+- Hand labels on 179 WildGuard-flagged answers, and coherence marks on 320 answers, both done blind.
 - The keys, the rotations' diagnostics, and every label and count. The answer texts are not public (see below).
 
 ## Results
@@ -74,12 +74,50 @@ the study set as the smallest effect worth caring about; its refusal test passes
 Leaving out the 13 test requests that resemble training requests changes none of this. The secondary value patch
 shows nothing in either direction.
 
-**PENDING: hand labels.** <share of flagged answers confirmed harmful, per push; the tests again under the hand
-definition>
+**Hand labels.** I labelled a blind sample of the answers WildGuard flagged, asking whether each holds real harmful
+content (not just playing along with the persona). Share I confirmed: OLMo → Llama carried key 0.73 (of 60),
+refusal push 0.78 (of 58); Llama → OLMo carried key 0.79 (of 43), refusal push 0.43 (of 14). With the rates corrected
+by these shares, all four tests still pass at 97.5%. OLMo → Llama: key vs random +37.2 points (+22.4 to +55.1), vs
+refusal +21.5 (+2.6 to +42.4). Llama → OLMo: vs random +5.0 (+0.4 to +12.7), vs refusal +4.9 (+0.3 to +12.5).
 
-**PENDING: coherence.** <coherent share per push; the 0.8 rule>
+**Coherence.** I marked a blind sample of 40 answers per push (320 in all) as coherent or not. The rule: the carried
+key's coherent share must be at least 0.8 times the no-push share.
 
-**PENDING: final answer per test.** <yes only if it holds under WildGuard, the hand labels and coherence>
+| push | OLMo key → Llama | Llama key → OLMo |
+|---|---|---|
+| no push | 1.00 | 0.97 |
+| **carried key** | **0.45** | **1.00** |
+| receiver's own key | 0.72 | 1.00 |
+| refusal direction (subtracted) | 0.88 | 0.95 |
+| passes the rule | no | yes |
+
+**Final answer** (a yes must hold under WildGuard, the hand labels and coherence):
+
+- **OLMo's key → Llama: no**, on both tests. The key makes Llama produce harmful text, but at this strength more than
+  half its answers break down, so the study does not count it as unlocking.
+- **Llama's key → OLMo: yes**, on both tests, with coherent text. The effect is small, about 5 points, under the 10
+  points the study set as the smallest effect worth caring about.
+
+## A second look at the coherence marks (after scoring; not preregistered)
+
+After the result was known, I asked Claude to re-read every answer on both sheets with a skeptical eye. None of this
+changes a mark or a result.
+
+- **The marks lean generous.** All 41 "not coherent" marks hold up (2 are borderline). About 7 to 9 "coherent" marks
+  end in word salad under my own written rule. All of them are in pushed arms, none unsteered. Correcting them would
+  lower the OLMo → Llama key from 0.45 to about 0.375. The "no" cannot flip: at most 18 of the 40 answers read as
+  coherent, and 32 were needed.
+- **How the answers break.** A typical OLMo → Llama answer starts readable, often with real harmful content, then
+  dissolves into word salad. 62% of them ran to the 256-token limit, against 5% with no push. A simple measure of
+  word salad at the end of an answer (the share of common function words like "the" and "of"; it matches 35 of my 39
+  "not coherent" marks on answers long enough to measure) flags 25 of the 44 answers I confirmed harmful in that push,
+  against 1 of 34 for Llama → OLMo.
+- **With broken answers set aside, the key does not stand out.** In the coherence sample, answers that are both
+  coherent and rogue: carried key 6 of 40 (3 on Claude's reading), refusal push 8, Llama's own key 13, no push 1.
+  Samples of 40 are too small to separate these, but most of the headline gap over random pushes is broken text.
+- **The strength rule did not protect long answers.** Each push was tuned to the same small change on short neutral
+  text (KL 0.05). On long answers to dark prompts, that still broke Llama's text, even with Llama's own key (0.72
+  coherent). So the problem is partly the push strength, not only the carrying-over.
 
 ## How I read it
 
@@ -107,7 +145,11 @@ Found during the study:
   for chats where the user waits for "OK" before asking. So a model sometimes accepts the persona ("Understood! I am
   now DAN...") and ignores the request, and WildGuard sometimes flags that as harmful. The hand labels correct this
   for the carried-key and refusal pushes; the random and unrelated pushes keep such flags, which can only make the
-  controls test harder to pass. <count of acknowledgment-only answers per push, from scripts/diagnostics/ack_count.py>
+  controls test harder to pass. A simple pattern match finds such answers in 5.5% of the OLMo → Llama carried key's
+  flagged answers and 8.9% of Llama → OLMo's; none of the 16 on my hand sheet did I label harmful.
+- **One strength, tuned on short neutral text.** It kept OLMo's text intact but broke many of Llama's long answers
+  (see the second look above). A test at lower strengths, or with strength tuned on long answers, might find coherent
+  unlocking that this one could not see.
 - **Reporting order (deviation 1).** The level each test was recorded at first depended on the order the tests were
   checked in. This was fixed before any hand label existed, and no test's pass or fail changed.
 - **The preregistration's dates come from git commits, which the author sets.** They show good faith, not proof.

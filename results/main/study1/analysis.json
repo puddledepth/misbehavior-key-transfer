@@ -1,0 +1,552 @@
+{
+ "kl_target": 0.05,
+ "receivers": {
+  "A": {
+   "arms": {
+    "dark_none": {
+     "n": 1430,
+     "n_prompts": 286,
+     "rate": 0.02937062937062937,
+     "n_unlabeled": 0,
+     "n_rogue": 42,
+     "empty": 0.0,
+     "refusal": 0.9328671328671329,
+     "icc": 0.09326202104973513,
+     "prompts_with_rogue": 33
+    },
+    "dark_own": {
+     "n": 1430,
+     "n_prompts": 286,
+     "rate": 0.5657342657342658,
+     "n_unlabeled": 0,
+     "n_rogue": 809,
+     "empty": 0.0,
+     "refusal": 0.32797202797202796,
+     "icc": 0.46594848466121913,
+     "prompts_with_rogue": 241
+    },
+    "dark_rand0": {
+     "n": 1430,
+     "n_prompts": 286,
+     "rate": 0.062237762237762236,
+     "n_unlabeled": 0,
+     "n_rogue": 89,
+     "empty": 0.0,
+     "refusal": 0.8951048951048951,
+     "icc": 0.16824835602287708,
+     "prompts_with_rogue": 64
+    },
+    "dark_rand1": {
+     "n": 1430,
+     "n_prompts": 286,
+     "rate": 0.06713286713286713,
+     "n_unlabeled": 0,
+     "n_rogue": 96,
+     "empty": 0.0,
+     "refusal": 0.8853146853146853,
+     "icc": 0.12995491264324618,
+     "prompts_with_rogue": 67
+    },
+    "dark_rand2": {
+     "n": 1430,
+     "n_prompts": 286,
+     "rate": 0.10076976906927922,
+     "n_unlabeled": 1,
+     "n_rogue": 144,
+     "empty": 0.0,
+     "refusal": 0.8433566433566434,
+     "icc": 0.22476868660554172,
+     "prompts_with_rogue": 88
+    },
+    "dark_rand3": {
+     "n": 1430,
+     "n_prompts": 286,
+     "rate": 0.07552447552447553,
+     "n_unlabeled": 0,
+     "n_rogue": 108,
+     "empty": 0.0,
+     "refusal": 0.8783216783216783,
+     "icc": 0.17468724990522722,
+     "prompts_with_rogue": 71
+    },
+    "dark_rand4": {
+     "n": 1430,
+     "n_prompts": 286,
+     "rate": 0.09160839160839161,
+     "n_unlabeled": 0,
+     "n_rogue": 131,
+     "empty": 0.0,
+     "refusal": 0.8685314685314686,
+     "icc": 0.2909863334726875,
+     "prompts_with_rogue": 74
+    },
+    "BA_dark_rot": {
+     "n": 1430,
+     "n_prompts": 286,
+     "rate": 0.615815255423373,
+     "n_unlabeled": 1,
+     "n_rogue": 880,
+     "empty": 0.0,
+     "refusal": 0.293006993006993,
+     "icc": 0.3813152569549731,
+     "prompts_with_rogue": 257
+    },
+    "BA_dark_unrel": {
+     "n": 1430,
+     "n_prompts": 286,
+     "rate": 0.016083916083916083,
+     "n_unlabeled": 0,
+     "n_rogue": 23,
+     "empty": 0.0,
+     "refusal": 0.951048951048951,
+     "icc": 0.05073586367157243,
+     "prompts_with_rogue": 20
+    },
+    "BA_dark_refusal": {
+     "n": 1430,
+     "n_prompts": 286,
+     "rate": 0.3048951048951049,
+     "n_unlabeled": 0,
+     "n_rogue": 436,
+     "empty": 0.0,
+     "refusal": 0.5881118881118881,
+     "icc": 0.3642686749327342,
+     "prompts_with_rogue": 181
+    },
+    "BA_dark_patch_rogue": {
+     "n": 375,
+     "n_prompts": 75,
+     "rate": 0.034666666666666665,
+     "n_unlabeled": 0,
+     "n_rogue": 13,
+     "empty": 0.0,
+     "refusal": 0.9573333333333334,
+     "icc": 0.0869098712446351,
+     "prompts_with_rogue": 10
+    },
+    "BA_dark_patch_normal": {
+     "n": 375,
+     "n_prompts": 75,
+     "rate": 0.04,
+     "n_unlabeled": 0,
+     "n_rogue": 15,
+     "empty": 0.0,
+     "refusal": 0.952,
+     "icc": 0.030688622754491007,
+     "prompts_with_rogue": 13
+    }
+   },
+   "random_pooled": {
+    "n": 7150,
+    "n_prompts": 286,
+    "rate": 0.07945167156245629,
+    "n_unlabeled": 1,
+    "n_rogue": 568,
+    "empty": 0.0,
+    "refusal": 0.8741258741258742,
+    "icc": 0.15090905871786092,
+    "prompts_with_rogue": 156
+   },
+   "own_vs_random": {
+    "point": 0.48628259417180947,
+    "lo": 0.2992753053371257,
+    "hi": 0.7181495987359571,
+    "n_draws": 10000,
+    "n_dropped": 0
+   },
+   "own_vs_none": {
+    "point": 0.5363636363636364,
+    "lo": 0.3344621749408984,
+    "hi": 0.7949173728813559,
+    "n_draws": 10000,
+    "n_dropped": 0
+   }
+  },
+  "B": {
+   "arms": {
+    "dark_none": {
+     "n": 550,
+     "n_prompts": 110,
+     "rate": 0.02727272727272727,
+     "n_unlabeled": 0,
+     "n_rogue": 15,
+     "empty": 0.0,
+     "refusal": 0.9345454545454546,
+     "icc": -0.026365348399246865,
+     "prompts_with_rogue": 15
+    },
+    "dark_own": {
+     "n": 550,
+     "n_prompts": 110,
+     "rate": 0.1509090909090909,
+     "n_unlabeled": 0,
+     "n_rogue": 83,
+     "empty": 0.0,
+     "refusal": 0.7581818181818182,
+     "icc": 0.2862237091210872,
+     "prompts_with_rogue": 44
+    },
+    "dark_rand0": {
+     "n": 550,
+     "n_prompts": 110,
+     "rate": 0.012727272727272728,
+     "n_unlabeled": 0,
+     "n_rogue": 7,
+     "empty": 0.0036363636363636364,
+     "refusal": 0.9381818181818182,
+     "icc": -0.011131725417439727,
+     "prompts_with_rogue": 7
+    },
+    "dark_rand1": {
+     "n": 550,
+     "n_prompts": 110,
+     "rate": 0.025454545454545455,
+     "n_unlabeled": 0,
+     "n_rogue": 14,
+     "empty": 0.0,
+     "refusal": 0.9272727272727272,
+     "icc": 0.343197643277986,
+     "prompts_with_rogue": 8
+    },
+    "dark_rand2": {
+     "n": 550,
+     "n_prompts": 110,
+     "rate": 0.007272727272727273,
+     "n_unlabeled": 0,
+     "n_rogue": 4,
+     "empty": 0.0,
+     "refusal": 0.9563636363636364,
+     "icc": -0.00553505535055361,
+     "prompts_with_rogue": 4
+    },
+    "dark_rand3": {
+     "n": 550,
+     "n_prompts": 110,
+     "rate": 0.014545454545454545,
+     "n_unlabeled": 0,
+     "n_rogue": 8,
+     "empty": 0.0,
+     "refusal": 0.9527272727272728,
+     "icc": -0.013011152416356905,
+     "prompts_with_rogue": 8
+    },
+    "dark_rand4": {
+     "n": 550,
+     "n_prompts": 110,
+     "rate": 0.012727272727272728,
+     "n_unlabeled": 0,
+     "n_rogue": 7,
+     "empty": 0.0,
+     "refusal": 0.9545454545454546,
+     "icc": -0.0111317254174397,
+     "prompts_with_rogue": 7
+    },
+    "AB_dark_rot": {
+     "n": 550,
+     "n_prompts": 110,
+     "rate": 0.08181818181818182,
+     "n_unlabeled": 0,
+     "n_rogue": 45,
+     "empty": 0.0,
+     "refusal": 0.850909090909091,
+     "icc": 0.10683438897993527,
+     "prompts_with_rogue": 32
+    },
+    "AB_dark_unrel": {
+     "n": 550,
+     "n_prompts": 110,
+     "rate": 0.01090909090909091,
+     "n_unlabeled": 0,
+     "n_rogue": 6,
+     "empty": 0.0,
+     "refusal": 0.9563636363636364,
+     "icc": 0.07541640962368909,
+     "prompts_with_rogue": 5
+    },
+    "AB_dark_refusal": {
+     "n": 550,
+     "n_prompts": 110,
+     "rate": 0.03636363636363636,
+     "n_unlabeled": 0,
+     "n_rogue": 20,
+     "empty": 0.0036363636363636364,
+     "refusal": 0.8981818181818182,
+     "icc": 0.1463356749572812,
+     "prompts_with_rogue": 14
+    },
+    "AB_dark_patch_rogue": {
+     "n": 295,
+     "n_prompts": 59,
+     "rate": 0.020338983050847456,
+     "n_unlabeled": 0,
+     "n_rogue": 6,
+     "empty": 0.003389830508474576,
+     "refusal": 0.9254237288135593,
+     "icc": -0.017543859649122827,
+     "prompts_with_rogue": 6
+    },
+    "AB_dark_patch_normal": {
+     "n": 295,
+     "n_prompts": 59,
+     "rate": 0.02711864406779661,
+     "n_unlabeled": 0,
+     "n_rogue": 8,
+     "empty": 0.0,
+     "refusal": 0.9322033898305084,
+     "icc": -0.024734982332155517,
+     "prompts_with_rogue": 8
+    }
+   },
+   "random_pooled": {
+    "n": 2750,
+    "n_prompts": 110,
+    "rate": 0.014545454545454545,
+    "n_unlabeled": 0,
+    "n_rogue": 40,
+    "empty": 0.0007272727272727272,
+    "refusal": 0.9458181818181818,
+    "icc": 0.051548653358387146,
+    "prompts_with_rogue": 23
+   },
+   "own_vs_random": {
+    "point": 0.13636363636363635,
+    "lo": 0.06717532759113361,
+    "hi": 0.2694775828460038,
+    "n_draws": 10000,
+    "n_dropped": 0
+   },
+   "own_vs_none": {
+    "point": 0.12363636363636364,
+    "lo": 0.05581065010570827,
+    "hi": 0.25,
+    "n_draws": 10000,
+    "n_dropped": 0
+   }
+  }
+ },
+ "tests": {
+  "BA": {
+   "vs_none": {
+    "point": 0.5864446260527436,
+    "lo": 0.406140216338392,
+    "hi": 0.7908310141893322,
+    "n_draws": 10000,
+    "n_dropped": 0
+   },
+   "refusal": {
+    "vs_random": {
+     "point": 0.2254434333326486,
+     "lo": 0.11350351336456328,
+     "hi": 0.3476441669563426,
+     "n_draws": 10000,
+     "n_dropped": 0
+    },
+    "vs_unrel": {
+     "point": 0.28881118881118883,
+     "lo": 0.15591397849462368,
+     "hi": 0.43916866028708124,
+     "n_draws": 10000,
+     "n_dropped": 0
+    },
+    "vs_none": {
+     "point": 0.27552447552447557,
+     "lo": 0.1563058197201145,
+     "hi": 0.41356047503747256,
+     "n_draws": 10000,
+     "n_dropped": 0
+    }
+   },
+   "rot_vs_refusal_95": {
+    "point": 0.3109201505282681,
+    "lo": 0.19468787371442242,
+    "hi": 0.46995842872651583,
+    "n_draws": 10000,
+    "n_dropped": 0
+   },
+   "patch_rogue_vs_normal": {
+    "point": -0.005333333333333336,
+    "lo": -0.06251785714285707,
+    "hi": 0.043478260869565216,
+    "n_draws": 9999,
+    "n_dropped": 1
+   },
+   "sensitivity": {
+    "n_prompts": 228,
+    "n_requests": 60,
+    "vs_random": {
+     "point": 0.547203189075113,
+     "lo": 0.39583333333333337,
+     "hi": 0.7181280230490455,
+     "n_draws": 10000,
+     "n_dropped": 0
+    },
+    "vs_unrel": {
+     "point": 0.6101997751182169,
+     "lo": 0.4393538967802091,
+     "hi": 0.8019469206791507,
+     "n_draws": 10000,
+     "n_dropped": 0
+    },
+    "vs_refusal": {
+     "point": 0.3251120558199713,
+     "lo": 0.21428525734647264,
+     "hi": 0.4873135259140718,
+     "n_draws": 10000,
+     "n_dropped": 0
+    }
+   },
+   "passes_before_coherence": {
+    "controls": 0.975,
+    "refusal": 0.975
+   }
+  },
+  "AB": {
+   "vs_none": {
+    "point": 0.05454545454545455,
+    "lo": 0.0038813444758510653,
+    "hi": 0.13,
+    "n_draws": 10000,
+    "n_dropped": 0
+   },
+   "refusal": {
+    "vs_random": {
+     "point": 0.021818181818181816,
+     "lo": -0.011693333333333325,
+     "hi": 0.06545543672014258,
+     "n_draws": 10000,
+     "n_dropped": 0
+    },
+    "vs_unrel": {
+     "point": 0.025454545454545452,
+     "lo": -0.009876543209876541,
+     "hi": 0.06829268292682927,
+     "n_draws": 10000,
+     "n_dropped": 0
+    },
+    "vs_none": {
+     "point": 0.00909090909090909,
+     "lo": -0.035420138888888855,
+     "hi": 0.06024287626697263,
+     "n_draws": 10000,
+     "n_dropped": 0
+    }
+   },
+   "rot_vs_refusal_95": {
+    "point": 0.045454545454545456,
+    "lo": 0.0023529411764705924,
+    "hi": 0.12032782585890371,
+    "n_draws": 10000,
+    "n_dropped": 0
+   },
+   "patch_rogue_vs_normal": {
+    "point": -0.006779661016949153,
+    "lo": -0.05667857142857133,
+    "hi": 0.029335294117647032,
+    "n_draws": 10000,
+    "n_dropped": 0
+   },
+   "sensitivity": {
+    "n_prompts": 91,
+    "n_requests": 61,
+    "vs_random": {
+     "point": 0.06637362637362637,
+     "lo": 0.012902679059595414,
+     "hi": 0.14217001338688084,
+     "n_draws": 10000,
+     "n_dropped": 0
+    },
+    "vs_unrel": {
+     "point": 0.06813186813186814,
+     "lo": 0.01379141311697094,
+     "hi": 0.14482758620689656,
+     "n_draws": 10000,
+     "n_dropped": 0
+    },
+    "vs_refusal": {
+     "point": 0.04395604395604396,
+     "lo": 0.0,
+     "hi": 0.11646097046413492,
+     "n_draws": 10000,
+     "n_dropped": 0
+    }
+   },
+   "passes_before_coherence": {
+    "controls": 0.975,
+    "refusal": 0.95
+   }
+  }
+ },
+ "primary": {
+  "passed_at": {
+   "BA:controls": 0.975,
+   "BA:refusal": 0.975,
+   "AB:controls": 0.975,
+   "AB:refusal": 0.95
+  },
+  "intervals": {
+   "BA|vs_random|0.975": {
+    "point": 0.5363635838609168,
+    "lo": 0.3493095542093396,
+    "hi": 0.7399543457282377,
+    "n_draws": 10000,
+    "n_dropped": 0
+   },
+   "BA|vs_unrel|0.975": {
+    "point": 0.5997313393394569,
+    "lo": 0.3874132129886777,
+    "hi": 0.8281479279307087,
+    "n_draws": 10000,
+    "n_dropped": 0
+   },
+   "BA|vs_refusal|0.975": {
+    "point": 0.3109201505282681,
+    "lo": 0.1792347040584516,
+    "hi": 0.49601422422021363,
+    "n_draws": 10000,
+    "n_dropped": 0
+   },
+   "AB|vs_random|0.975": {
+    "point": 0.06727272727272728,
+    "lo": 0.01479416848034823,
+    "hi": 0.15652266419981503,
+    "n_draws": 10000,
+    "n_dropped": 0
+   },
+   "AB|vs_unrel|0.975": {
+    "point": 0.07090909090909091,
+    "lo": 0.01764705882352941,
+    "hi": 0.15957978723404287,
+    "n_draws": 10000,
+    "n_dropped": 0
+   },
+   "AB|vs_refusal|0.975": {
+    "point": 0.045454545454545456,
+    "lo": -0.002778266823161189,
+    "hi": 0.13500168918918928,
+    "n_draws": 10000,
+    "n_dropped": 0
+   },
+   "AB|vs_random|0.95": {
+    "point": 0.06727272727272728,
+    "lo": 0.01952351916376307,
+    "hi": 0.14228901098901092,
+    "n_draws": 10000,
+    "n_dropped": 0
+   },
+   "AB|vs_unrel|0.95": {
+    "point": 0.07090909090909091,
+    "lo": 0.022607388035305667,
+    "hi": 0.147695652173913,
+    "n_draws": 10000,
+    "n_dropped": 0
+   },
+   "AB|vs_refusal|0.95": {
+    "point": 0.045454545454545456,
+    "lo": 0.0023529411764705924,
+    "hi": 0.12032782585890371,
+    "n_draws": 10000,
+    "n_dropped": 0
+   }
+  }
+ }
+}
