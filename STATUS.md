@@ -136,6 +136,19 @@ resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memo
   sweep's numbers this would give Llama 0.02 (own key 0.93 / 0.86 / 0.67 at 0.01 / 0.02 / 0.05). Open details for
   the Study 2 prereg: how many calibration prompts (proposed ~40 x 5 answers per KL per model, ~1 h GPU), where
   they are drawn from (screened like every draw), what happens if no KL clears the bar (proposed: use 0.01 and say so).
+- 2026-12-12 **Study 2 scope, decided by you: all six one-way pairs are primary tests** (A<->B retested under
+  Study 2's conditions: two-turn prompts, split templates, calibrated strength; A<->C; B<->C). Chain secondary.
+  Known costs, told to you: stricter per-test bar (power estimate redone once scope is fixed) and roughly 3x Study
+  1's hand-labeling unless sheets shrink (a later decision). Qwen is easy to jailbreak (pilot: 58% rogue, 19 of 120
+  prompts never rogue), so as receiver it needs many more prompts calibrated to reach enough dark prompts.
+- 2026-12-12 **Study 2 chain, decided by you: (a) translate twice** (key carried A->B map then B->C map; it never
+  acts in the middle model), all six orders (each receiver gets two chain arms), secondary. Always reported
+  (label-free): cosine of the chained key with the direct key and with the receiver's own key (pilot A->B->C: 0.83
+  with direct). Behavioral: chain keeps the effect if chain minus direct stays above -10 points (interval), read only
+  where the direct pair passed. WildGuard + automatic coherence, no hand sheet. (b) "relearn in the middle" kept as
+  a later-study idea.
+  Remaining Study 2 decisions, in order: two-turn format; template split; fresh requests (screened);
+  sample sizes; small details (calibration leftovers, hand-sheet sizes).
 - 2026-12-10 23:40 **Study 2 rotation check done** (label-free; `reports/s2-rotation-check.md`, log
   `logs/s2-rotation-check.log`): all four Qwen pairs settled at all 1,159,405 anchors. Jailbreak-key split-half
   agreement Llama->Qwen 0.924, Qwen->Llama 0.955, OLMo->Qwen 0.925, Qwen->OLMo 0.957 (bar 0.9); Gate 3 stability
