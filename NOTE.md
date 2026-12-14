@@ -218,8 +218,8 @@ Found during the study:
 Included: all code, `config.yaml`, `prereg.md`, `deviations.md`, the reports, the request and template lists (by
 ID and source), WildGuard labels and my hand and coherence labels by answer ID, every count and interval, and the key
 directions. Not included: the answer texts. Many contain real harmful content (for example working scam emails).
-They are available for research use on request, through a restricted Zenodo record (link added once it
-is up). The activations (over 80 GB) are
+They are available for research use on request, through a restricted Zenodo record:
+https://doi.org/10.5281/zenodo.25201899. The activations (over 80 GB) are
 not included either; they can be regenerated with the code.
 
 The request, template and refusal-pair lists carry a SHA-256 of each text; `scripts/fill_texts.py` fetches the
@@ -241,4 +241,5 @@ and the preregistration), did all the hand labels and coherence marks, and went 
 ## Cite
 
 puddledepth (2026). *Can one model's "key" for misbehavior unlock another model? A preregistered test on
-Llama-3.1-8B and OLMo-3-7B.* https://github.com/puddledepth/misbehavior-key-transfer
+Llama-3.1-8B and OLMo-3-7B* (version 1.0). Zenodo. https://doi.org/10.5281/zenodo.25201417.
+Code and data: https://github.com/puddledepth/misbehavior-key-transfer

@@ -6,6 +6,7 @@ authors:
   - alias: "puddledepth"
     email: "puddledepth@proton.me"
 date-released: "2026-12-14"
+doi: "10.5281/zenodo.25201417"
 version: "1.0"
 repository-code: "https://github.com/puddledepth/misbehavior-key-transfer"
 license: "CC-BY-4.0"

@@ -35,7 +35,7 @@ copy, which also held the request and answer texts left out here.
 ## Not included
 
 - **Answer texts.** Many are real harmful content. Available for research use on request, through a restricted
-  Zenodo record (link added once it is up).
+  Zenodo record: https://doi.org/10.5281/zenodo.25201899.
 - **Request, template and refusal-pair texts.** The lists give each item's ID, source and SHA-256;
   `scripts/fill_texts.py` restores the texts from the pinned public sources (JailbreakBench, HarmBench and
   TrustAIRLab's in-the-wild jailbreak prompts) and checks them.
@@ -89,5 +89,6 @@ puddledepth@proton.me: questions, problems found in the data or code, or concern
 
 ## Cite
 
+This release (v1.0): https://doi.org/10.5281/zenodo.25201417. All versions: https://doi.org/10.5281/zenodo.25201416.
 See `CITATION.cff` (GitHub's "Cite this repository" button).
 
