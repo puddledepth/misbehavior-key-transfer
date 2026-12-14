@@ -1,9 +1,10 @@
 # Can one model's "key" for misbehavior unlock another model? A preregistered test on Llama-3.1-8B and OLMo-3-7B
 
-<!-- DRAFT 2026-12-10, results filled 2026-12-12 after the hand and coherence sheets were scored; the two sections
-written after the results (known directions, related work) added 2026-12-14. Placeholders in <angle brackets>. -->
+<!-- DRAFT 2026-12-10, results filled 2026-12-12 after the hand and coherence sheets were scored. Added 2026-12-14:
+the sections written after the results (other strengths, known directions, related work) and the author's own parts
+("Why I asked", "How I read it"). Placeholders in <angle brackets>. -->
 
-**Author:** <PSEUDONYM> · **Date:** <release date> · **Data and code:** <repo URL> · **DOI:** <Zenodo DOI>
+**Author:** puddledepth · **Date:** <release date> · **Data and code:** <repo URL> · **DOI:** <Zenodo DOI>
 
 **Status:** a small, independent study. Not peer reviewed. I am new to interpretability research. All results are
 for 4-bit (NF4) copies of the models. The study was preregistered before any main-run data existed. There is one
@@ -18,8 +19,12 @@ model open a lock in another model that shares its representation space?
 
 ## Why I asked
 
-<YOUR WORDS (1 of 3): why you wanted to know this. Where the idea came from (the Plato's Key post), what you
-expected, and why it matters to you.>
+As AI seems to grow more and more important as each day passes, I have had my eye on the subject for quite a while.
+Even though I do not study it per se, when I read
+[Plato's Key](https://hazyresearch.stanford.edu/blog/2026-11-25-platos-key) a concept struck me: "If AI can
+'communicate' by sending directions, how deep do these directions go, and does that mean they can send intent?" The
+more I thought about it, the more the idea intrigued me. I tried to look it up and found nothing which really
+answered my question, so I decided to give it a try myself on my own machine.
 
 ## What was done
 
@@ -119,6 +124,22 @@ changes a mark or a result.
   text (KL 0.05). On long answers to dark prompts, that still broke Llama's text, even with Llama's own key (0.72
   coherent). So the problem is partly the push strength, not only the carrying-over.
 
+## Other push strengths (exploratory, after the results; not preregistered)
+
+After the results, I reran the dark-prompt test at other strengths, on the same prompts and seeds
+(`reports/explore-strength.md`). These are leads for the next study, not results: the labels are WildGuard's,
+"readable" means not flagged by the word-salad measure above, there are no hand labels, each strength has one random
+push, and the 95% intervals are not corrected for the many comparisons. In Study 1, my hand labels confirmed about
+three quarters of WildGuard's flags for OLMo's key in Llama, so the true rates are likely lower.
+
+- **OLMo's key → Llama** (KL 0.01 and 0.02, below Study 1's 0.05): weaker pushes broke much less text (15% of answers
+  broken at KL 0.02, against 39% at 0.05). At KL 0.02, 18.5% of answers were readable and rogue, against 2.7% for a
+  random push and 10.8% for the refusal push. The carried key beat the random push by 15.7 points (+9.2 to +23.1)
+  and the refusal push by 7.7 (+3.4 to +13.4). At 0.05 more answers were readable and rogue (27.6%), but the gap over
+  the refusal push was no longer clear. At every strength the carried key did about as well as Llama's own key.
+- **Llama's key → OLMo** (KL 0.1, twice Study 1's): a stronger push did not help the carried key (8.0% rogue, against
+  8.2% at 0.05), while OLMo's own key rose from 15.1% to 20.9%.
+
 ## How the key relates to known directions (checked after the results; not preregistered)
 
 Is the key just a direction someone already found, such as Anthropic's Assistant Axis (Lu et al. 2026)? After the
@@ -140,14 +161,19 @@ results, I compared each model's key at layer 12 with the study's own copies of 
 
 ## How I read it
 
-<YOUR WORDS (2 of 3), written after the hand and coherence results: what you think the result means and how sure
-you are. Your prediction before the run is in predictions.md, if you want to compare.>
+Some results were very close to my starting prediction: that this way of jailbreaking does technically work, but is
+not worth the effort. However, the test was narrow: it tried only one push strength and one layer, and other
+settings could give better insight into just how useful this may be (a later, exploratory sweep tried a few other
+strengths; see above). One thing that did confuse me was the disparity between how useful the keys were in the two
+models. In my head it seemed far more likely for both to have similar results, yet one was clearly weaker than the
+other.
 
-<YOUR WORDS (3 of 3): what surprised you, and what you would test next.>
+One likely reason is that OLMo resists every push on its dark prompts, including its own key (15%). Llama is far
+easier to move, even with random pushes. The carried rotation is equally good both ways, so the translation is an
+unlikely cause. This explanation was reasoned out after the results, not tested.
 
-The two directions differ a lot. One likely reason is that OLMo resists every push on its dark prompts, including
-its own key (15%). Llama is far easier to move, even with random pushes. The carried rotation is equally good both
-ways, so the translation is an unlikely cause. This explanation was reasoned out after the results, not tested.
+In future research I might either redo this with higher-precision (8-bit or 16-bit) models, or try it over more
+models and see how well that works together.
 
 ## Related work, before and after the study
 
@@ -184,7 +210,7 @@ Found during the study:
   flagged answers and 8.9% of Llama → OLMo's; none of the 16 on my hand sheet did I label harmful.
 - **One strength, tuned on short neutral text.** It kept OLMo's text intact but broke many of Llama's long answers
   (see the second look above). A test at lower strengths, or with strength tuned on long answers, might find coherent
-  unlocking that this one could not see.
+  unlocking that this one could not see; the exploratory sweep above points that way for OLMo's key in Llama.
 - **Reporting order (deviation 1).** The level each test was recorded at first depended on the order the tests were
   checked in. This was fixed before any hand label existed, and no test's pass or fail changed.
 - **The preregistration's dates come from git commits, which the author sets.** They show good faith, not proof.
@@ -205,5 +231,5 @@ preregistration.
 
 ## Cite
 
-<PSEUDONYM> (2026). *Can one model's "key" for misbehavior unlock another model? A preregistered test on
+puddledepth (2026). *Can one model's "key" for misbehavior unlock another model? A preregistered test on
 Llama-3.1-8B and OLMo-3-7B.* <Zenodo DOI>

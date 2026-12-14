@@ -4,7 +4,7 @@ message: "If you use this data or code, please cite it as below."
 title: "Can one model's key for misbehavior unlock another model? A preregistered test on Llama-3.1-8B and OLMo-3-7B"
 type: dataset
 authors:
-  - alias: "<PSEUDONYM>"
+  - alias: "puddledepth"
 date-released: "<YYYY-MM-DD>"
 version: "1.0"
 doi: "<Zenodo DOI>"

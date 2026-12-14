@@ -169,9 +169,13 @@ resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memo
   (arXiv 2612.11053; posted 12-07): carried refusal written into unaligned models with a rotation like ours, the
   mirror image of our refusal arm. Neither shaped Study 1; both are known for Study 2.
 - 2026-12-14 **Release note** (your request): two sections added, both marked as after the results: "How the key
-  relates to known directions" and "Related work, before and after the study". Still yours: the three YOUR WORDS
-  parts and the placeholders.
-- 2026-12-14 **Your new GitHub account for the release: `puddledepth`.** Nothing pushed, no remote added. This
+  relates to known directions" and "Related work, before and after the study". Then your own parts, written by
+  you ("Why I asked", "How I read it"), copy-edited with your approval (language; one self-critical phrase ->
+  "narrow"; the push-strength sentence points to the sweep; Claude's paragraph on why the two directions differ
+  moved after your surprise), and a third after-results section, "Other push strengths" (the exploratory sweep,
+  with its caveats). Left before release: date, repo URL, DOI, answer-text access, licenses.
+- 2026-12-14 **Your new GitHub account for the release: `puddledepth`,** also the release's author name (your
+  decision; filled in `release/NOTE.md` and `release/CITATION.cff`). Nothing pushed, no remote added. This
   folder must never be pushed as it is (harmful requests and answers); the release is a cleaned copy. For the
   copy: your real name is in `prereg.md` (sign-off line) and 2 commit messages, and all 128 commits carry the old
   author address (the matches in the Wikipedia anchor files are other people).
