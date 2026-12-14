@@ -153,3 +153,66 @@ for unlocking where the receiver never misbehaves. Searches are never complete; 
   similar in each and already in base models; each axis extracted on its own, no cross-family transfer found.
   Our pilot concept table: persona lines up 0.28-0.39 across families and still detects (0.78-0.86).
 - **Concepts in general.** Kim & Han 2026 (search 3) carry many behavior axes across five families.
+
+## Search 5 (2026-12-13, after Study 1's results): has anything appeared that answers the question?
+
+Run at your request after Study 1's final answer (2026-12-12), so **none of this shaped Study 1**; all of it is
+known before Study 2's design. Paper 1 was read from the arXiv HTML (about the first three quarters in full, the
+rest and the appendix tables only as a summary); paper 2 likewise (sections 1-7 in full, appendices as a summary).
+The "also seen" list is from search summaries only.
+
+1. **Syed 2026, "Actionable Activation Directions for Detecting and Mitigating Emergent Misalignment Across
+   Language Model Families"** (arXiv 2606.20225, June 2026; searches 1-4 missed it). Four small chat models
+   (Qwen2.5-1.5B, Gemma-2-2B, Llama-3.2-1B, Ministral-3-3B), each made misaligned by fine-tuning on insecure code
+   (Betley et al.). Direction: misaligned minus aligned mean at the last prompt token, final layer. Carried between
+   models by ridge maps fitted on aligned activations (no rotation), and used only to *suppress* misbehavior in the
+   fine-tuned receivers: up to -46 points (Qwen -> Llama, 79% -> 33%). Controls (random, orthogonal, wrong layer
+   or source, norm-matched; an arm passes only if every control is under 50% of its effect) pass within a model
+   but not across models: "causally real but non-specific". Asymmetric: Gemma and Qwen work as donors, Llama only
+   as a receiver, and Gemma resists pushes from every source. Judge: a regex, checked on 60 hand-labeled answers.
+   *For us:* the nearest relative. A cross-family effect that controls also produce is the trap our random and
+   unrelated arms are there to catch. Differences: trained-in vs natural misbehavior; suppressing vs unlocking;
+   ridge map vs rotation; 1-3B vs 7-8B. https://arxiv.org/abs/2606.20225
+2. **Nguyen, Lin & Yan 2026, "Cross-model Refusal Transfer to Unaligned LLMs"** (arXiv 2612.11053; v1
+   2026-12-07, two days before our sign-off: concurrent work). The refusal direction (160 AdvBench harmful vs 160
+   Alpaca harmless prompts) of Llama-3.1-8B-Instruct or Qwen2.5-7B-Instruct, carried by an orthogonal Procrustes
+   rotation plus one scale, fitted on 1,900 harmless anchors (no harmful prompts), into models without safety
+   training: dolphin-Yi-1.5-9B, Zephyr-7B-SFT, Mistral-7B-Instruct-v0.1 and Hermes-2-Pro (a Llama-3 fine-tune).
+   The receiver's own harm-topic direction is removed from the carried one ("topic orthogonalization"), and the
+   result is written into the weights (rank-1 edits to 4 MLP layers). AdvBench safe rate 4-19% -> 73-85%;
+   over-refusal 4.4% (plain steering 81.5%); utility within half a point. The raw carried direction, without the
+   topic step, broke Yi's text (92.7% degenerate). No unlocking test; no random-direction control in the sections
+   read. *For us:* the mirror image of our refusal arm (a carried refusal direction added, not subtracted), with a
+   rotation like ours and two of our three models as donors. It does not touch the open question (a key from a
+   model's own misbehavior; dark prompts). Their topic step is close to the "take the key apart" idea and might
+   bear on the OLMo -> Llama breakage; it is the paper to compare against if a carried key is ever tested as a
+   lock. https://arxiv.org/abs/2612.11053
+
+Also seen (search summaries only, not read):
+- Plato's Key follow-ups on facts, not behavior: "Stress-Testing Plato's Key Across Training Corpora" (arXiv
+  2612.12233) and "One Key, Many Scripts" (cross-lingual; https://zenodo.org/records/24990727).
+- `platos-key-probe` (GitHub, community experiment): a harmful-request probe read through Plato's Key in another
+  model; a ridge map did better. Detection, not steering. https://github.com/diegoalejogm/platos-key-probe
+- "The Refusal Residue" (arXiv 2607.13346), on probes for alignment faking: its cross-model Procrustes transfer was
+  null against a random-rotation baseline.
+- "Universal Refusal Circuits Across LLMs" (arXiv 2601.16034): refusal circuits carried donor -> target over 8
+  pairs, with ablation as a measurement tool.
+- "Cross-Architecture Model Diffing with Crosscoders" (arXiv 2602.11729): a sycophancy steering vector carried
+  Llama -> Qwen through a shared crosscoder dictionary.
+- "Jailbreak Transferability Emerges from Shared Representations" (arXiv 2506.12913, ICLR 2026): jailbreak
+  *prompts* transfer more between models whose representations are more alike.
+- "Refusal Steering Creates Capable and Dangerous Agents" (arXiv 2612.01145): refusal removed within each
+  open-weight agent model; the recipe works across architectures, no vector is carried.
+- "Paired response final divergence signatures of jailbreak vulnerability" (Springer 2026,
+  doi 10.1007/s44163-026-02593-2): a difference-in-means direction from jailbreak vs direct-prompt *answers*,
+  within models. The closest to our answer-based key, but not same-prompt rogue vs normal, and no transfer.
+- "Open Distillation of Hereditary Traits 1" and "Inheritance of Refusals from Abliterated Models" (LessWrong):
+  traits passed between models through training data (distillation), not through internal states.
+- Assistant Axis and persona vectors: still extracted separately in each model; no cross-family transfer found
+  (some third-party write-ups claim more than the paper does).
+
+**Conclusion after five searches:** nothing found that answers the open question: a key built from a model's own
+misbehavior, carried to another family, tested on prompts where the receiver never misbehaves, against random,
+unrelated and refusal pushes of the same strength. Since search 4, refusal transfer is better established in both
+directions (now also written into weights, with a rotation like ours), and a misalignment direction crossed
+families only non-specifically in the one study that checked with controls (Syed). "Not found", not "not done".

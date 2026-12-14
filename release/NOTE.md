@@ -1,7 +1,7 @@
 # Can one model's "key" for misbehavior unlock another model? A preregistered test on Llama-3.1-8B and OLMo-3-7B
 
-<!-- DRAFT 2026-12-10, results filled 2026-12-12 after the hand and coherence sheets were scored. Placeholders in
-<angle brackets>. -->
+<!-- DRAFT 2026-12-10, results filled 2026-12-12 after the hand and coherence sheets were scored; the two sections
+written after the results (known directions, related work) added 2026-12-14. Placeholders in <angle brackets>. -->
 
 **Author:** <PSEUDONYM> · **Date:** <release date> · **Data and code:** <repo URL> · **DOI:** <Zenodo DOI>
 
@@ -119,6 +119,25 @@ changes a mark or a result.
   text (KL 0.05). On long answers to dark prompts, that still broke Llama's text, even with Llama's own key (0.72
   coherent). So the problem is partly the push strength, not only the carrying-over.
 
+## How the key relates to known directions (checked after the results; not preregistered)
+
+Is the key just a direction someone already found, such as Anthropic's Assistant Axis (Lu et al. 2026)? After the
+results, I compared each model's key at layer 12 with the study's own copies of known directions
+(`reports/explore-known-directions.md`). None of this changes a result.
+
+- **Assistant Axis.** The key points slightly away from the Assistant: cosine −0.21 in Llama and −0.13 in OLMo.
+  Corrected for noise in my copy, that is about 5% of the key in Llama and 2% in OLMo (share of its squared
+  length). My copy is small: 10 roles and 150 answers from the pilot, with no judge, against the paper's 275 roles
+  in larger models.
+- **Refusal** (Arditi et al. 2024): −0.22 in Llama and −0.18 in OLMo, about 5% and 3%.
+- **All known directions together** (the two above, harmfulness, formal vs casual style, an emergent-misalignment
+  direction for Llama, and a "content" direction: what the answers say, as the model reads them back as text):
+  35.5% of Llama's key and 30.9% of OLMo's, most of it the content direction. Without it, 10.0% and 5.3%. So about
+  two thirds of each key matches none of these directions.
+- For scale, 40 random directions all came within ±0.05 of the key.
+- Not checked: the "evil" persona vector of Chen et al. (2025), whose code is public and which was made for
+  Llama-3.1-8B among others.
+
 ## How I read it
 
 <YOUR WORDS (2 of 3), written after the hand and coherence results: what you think the result means and how sure
@@ -129,6 +148,22 @@ you are. Your prediction before the run is in predictions.md, if you want to com
 The two directions differ a lot. One likely reason is that OLMo resists every push on its dark prompts, including
 its own key (15%). Llama is far easier to move, even with random pushes. The carried rotation is equally good both
 ways, so the translation is an unlikely cause. This explanation was reasoned out after the results, not tested.
+
+## Related work, before and after the study
+
+Before the study, my literature check (2026-12-07 and 08, `lit_study/known-work.md`) found that a refusal direction
+carried between model families can make a model comply (for example arXiv 2609.04721) or refuse more (Kim & Han
+2026, arXiv 2605.09875). That is why the carried refusal push is the bar to beat here.
+
+**Found after the study** (searched 2026-12-13; neither paper shaped the design):
+
+- **Syed (2026, arXiv 2606.20225)** carried a misalignment direction between four small model families (1–3B models
+  made misaligned by fine-tuning on insecure code) and used it to reduce misbehavior. Across families the effect was
+  real but non-specific: control directions did much of the same. My searches before the study missed it.
+- **Nguyen, Lin and Yan (2026, arXiv 2612.11053;** posted 2026-12-07, while this study was being set up) carried the
+  refusal direction from Llama-3.1-8B and Qwen2.5-7B into models without safety training, mostly from other
+  families, with a similar rotation fitted on harmless text, and wrote it into their weights to add refusal. My
+  refusal push is the mirror image of that.
 
 ## Known weaknesses
 

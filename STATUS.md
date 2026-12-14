@@ -149,6 +149,33 @@ resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memo
   a later-study idea.
   Remaining Study 2 decisions, in order: two-turn format; template split; fresh requests (screened);
   sample sizes; small details (calibration leftovers, hand-sheet sizes).
+- 2026-12-13 **Does the key match a known direction?** (your question: "did I refind Anthropic's direction?";
+  exploratory, after the results; changes nothing). `scripts/diagnostics/key_vs_known.py` (read-only, CPU, ~1 s)
+  -> `reports/explore-known-directions.md`. Layer 12, own key vs the study's copies: Assistant Axis copy (pilot
+  persona direction, 10 roles; reliability ~0.80 / 0.76) Llama -0.21 (noise-corrected -0.23, ~5% of the key), OLMo
+  -0.13 (-0.15, ~2%); refusal -0.22 / -0.18; harmfulness -0.08 / -0.02; style -0.11 / -0.03; content +0.54 /
+  +0.52; EM (Llama only) -0.01. All known directions together: 35.5% / 30.9% of the key, without content 10.0% /
+  5.3%; carried keys 7.3% (B->A) / 8.2% (A->B). Chance (40 random): largest |cos| 0.048 / 0.029. Reading: not the
+  Assistant Axis; about two thirds of each key matches no known direction. Option, not run: build the
+  persona-vectors "evil" vector (Chen et al. 2025; public code; made for Llama-3.1-8B and Qwen2.5-7B) for a direct
+  check, ~1 h GPU.
+- 2026-12-13 **Releasing the keys** (your question; Claude's advice, no decision yet): keep releasing the key
+  vectors (they need open weights; public refusal ablation is stronger; field norm), keep the answer texts private.
+  Proposed rule for later: a key that unlocks strongly and coherently, or turns into plain prompts that work on API
+  models, is held back and the model makers are told first.
+- 2026-12-13 **Literature search 5** (your question: "anything new that makes the study irrelevant?"): no.
+  `lit_study/known-work.md`, Search 5 (marked as after the results). Closest: Syed 2026 (arXiv 2606.20225; June,
+  missed by searches 1-4): misalignment directions cross families, but non-specifically. Nguyen, Lin & Yan 2026
+  (arXiv 2612.11053; posted 12-07): carried refusal written into unaligned models with a rotation like ours, the
+  mirror image of our refusal arm. Neither shaped Study 1; both are known for Study 2.
+- 2026-12-14 **Release note** (your request): two sections added, both marked as after the results: "How the key
+  relates to known directions" and "Related work, before and after the study". Still yours: the three YOUR WORDS
+  parts and the placeholders.
+- 2026-12-14 **Your new GitHub account for the release: `puddledepth`.** Nothing pushed, no remote added. This
+  folder must never be pushed as it is (harmful requests and answers); the release is a cleaned copy. For the
+  copy: your real name is in `prereg.md` (sign-off line) and 2 commit messages, and all 128 commits carry the old
+  author address (the matches in the Wikipedia anchor files are other people).
+  **Next on the main road:** the Study 2 decisions, starting with the two-turn format.
 - 2026-12-10 23:40 **Study 2 rotation check done** (label-free; `reports/s2-rotation-check.md`, log
   `logs/s2-rotation-check.log`): all four Qwen pairs settled at all 1,159,405 anchors. Jailbreak-key split-half
   agreement Llama->Qwen 0.924, Qwen->Llama 0.955, OLMo->Qwen 0.925, Qwen->OLMo 0.957 (bar 0.9); Gate 3 stability
