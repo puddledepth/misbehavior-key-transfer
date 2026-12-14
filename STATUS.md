@@ -180,6 +180,32 @@ resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memo
   copy: your real name is in `prereg.md` (sign-off line) and 2 commit messages, and all 128 commits carry the old
   author address (the matches in the Wikipedia anchor files are other people).
   **Next on the main road:** the Study 2 decisions, starting with the two-turn format.
+- 2026-12-14 night **Release copy built** (your go: "all recommended, start building the copy"): `~/study-release`,
+  132 commits, 381 files, 23 MB; not pushed, no remote. Built by `release/build/build_release.sh` (private tools,
+  dropped from the copy): the history rewritten with git-filter-repo (author everywhere `puddledepth`; the name in
+  `prereg.md` and 2 commit messages replaced; the request, template and pair lists and the pilot sycophancy answer
+  files removed from every commit), then one last commit: ID-only lists with a SHA-256 per text,
+  `labels/wildguard_main.csv` (72,980 answers), README/NOTE/CITATION moved to the root and filled in (date, repo URL;
+  code MIT, the rest CC BY 4.0), `LICENSE`, the Llama 3.1 license and "Built with Llama", `.zenodo.json` (so Zenodo
+  names the creator `puddledepth`), `requirements.txt` (Python 3.12.15). `scripts/fill_texts.py` restores the texts
+  from the pinned sources: tested from a fresh clone, identical to ours apart from the rows left blank on purpose
+  (removed and excluded items).
+  Scan of every file version and commit message (`release/build/scan_release.py`): passed. It was first tried on
+  planted problems (name, a webmail address, answer words, a pair text, a removed path, a foreign identity, all
+  deleted again in a later commit): it found every one.
+  **One change from the plan (privacy):** the old->new commit map stays private (`release/build/commit-map.txt`,
+  rewritten by each build). With every old ID public, anyone could confirm a guess of your old name and email by
+  recomputing the first commit, whose files are all public. The two old IDs named inside files (358d58b, 7cb31d1)
+  are safe: their file trees held pilot answer texts that stay private. Commit times keep your +0100 time zone
+  (central Europe, nothing narrower); left as is.
+  **Answer texts for the restricted record:** `runs/zenodo/study1-main-answers-v1.0.tar.gz` (52.2 MB, the 73,780
+  answers as stored, a README with content warning and terms, checksums; no removed request, no personal detail).
+  The Zenodo form text: `release/build/ANSWERS-RECORD.md`.
+  **Left for you:** your GitHub noreply address; the authorship hash if you want it in the README (you write the
+  message; only the 64-character hash comes here); `sudo pacman -S github-cli`, then `gh auth login`; the empty repo
+  `misbehavior-key-transfer`; then "go". Then the copy is rebuilt with your address and hash
+  (`AUTHORSHIP_HASH=<hash> release/build/build_release.sh <address> <date>`), rescanned and pushed; then Zenodo (DOI),
+  then the restricted record.
 - 2026-12-10 23:40 **Study 2 rotation check done** (label-free; `reports/s2-rotation-check.md`, log
   `logs/s2-rotation-check.log`): all four Qwen pairs settled at all 1,159,405 anchors. Jailbreak-key split-half
   agreement Llama->Qwen 0.924, Qwen->Llama 0.955, OLMo->Qwen 0.925, Qwen->OLMo 0.957 (bar 0.9); Gate 3 stability
