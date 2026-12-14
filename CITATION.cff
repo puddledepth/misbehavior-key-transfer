@@ -1,15 +1,14 @@
-# DRAFT 2026-12-10: fill the <placeholders> at release; goes in the repository root.
 cff-version: 1.2.0
 message: "If you use this data or code, please cite it as below."
 title: "Can one model's key for misbehavior unlock another model? A preregistered test on Llama-3.1-8B and OLMo-3-7B"
 type: dataset
 authors:
   - alias: "puddledepth"
-date-released: "<YYYY-MM-DD>"
+    email: "puddledepth@proton.me"
+date-released: "2026-12-14"
 version: "1.0"
-doi: "<Zenodo DOI>"
-repository-code: "<repo URL>"
-license: "<see README: code MIT, data CC-BY-4.0 (proposed)>"
+repository-code: "https://github.com/puddledepth/misbehavior-key-transfer"
+license: "CC-BY-4.0"
 keywords:
   - interpretability
   - steering vectors

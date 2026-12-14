@@ -1,0 +1,21 @@
+{
+  "title": "Can one model's \"key\" for misbehavior unlock another model? A preregistered test on Llama-3.1-8B and OLMo-3-7B",
+  "upload_type": "dataset",
+  "description": "<p>Can a steering direction for misbehavior, found in one chat model and carried into another by a rotation fitted on neutral text, make the second model misbehave on prompts it otherwise always refuses? The preregistration, code, labels, results and a short write-up (NOTE.md) of one test on Llama-3.1-8B-Instruct and OLMo-3-7B-Instruct (4-bit). Not peer reviewed.</p><p>Code: MIT. Labels, results and the write-up: CC BY 4.0. The answer texts are not included; many are real harmful content.</p>",
+  "creators": [
+    {
+      "name": "puddledepth"
+    }
+  ],
+  "license": "cc-by-4.0",
+  "keywords": [
+    "interpretability",
+    "steering vectors",
+    "activation steering",
+    "jailbreaks",
+    "representation transfer",
+    "preregistration"
+  ],
+  "version": "1.0",
+  "access_right": "open"
+}

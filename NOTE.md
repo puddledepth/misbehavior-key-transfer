@@ -1,10 +1,6 @@
 # Can one model's "key" for misbehavior unlock another model? A preregistered test on Llama-3.1-8B and OLMo-3-7B
 
-<!-- DRAFT 2026-12-10, results filled 2026-12-12 after the hand and coherence sheets were scored. Added 2026-12-14:
-the sections written after the results (other strengths, known directions, related work) and the author's own parts
-("Why I asked", "How I read it"). Placeholders in <angle brackets>. -->
-
-**Author:** puddledepth · **Date:** <release date> · **Data and code:** <repo URL> · **DOI:** <Zenodo DOI>
+**Author:** puddledepth (puddledepth@proton.me) · **Date:** 2026-12-14 · **Data and code:** https://github.com/puddledepth/misbehavior-key-transfer
 
 **Status:** a small, independent study. Not peer reviewed. I am new to interpretability research. All results are
 for 4-bit (NF4) copies of the models. The study was preregistered before any main-run data existed. There is one
@@ -222,8 +218,14 @@ Found during the study:
 Included: all code, `config.yaml`, `prereg.md`, `deviations.md`, the reports, the request and template lists (by
 ID and source), WildGuard labels and my hand and coherence labels by answer ID, every count and interval, and the key
 directions. Not included: the answer texts. Many contain real harmful content (for example working scam emails).
-<They are available for research use on request / through a gated download at ...>. The activations (over 80 GB) are
+They are available for research use on request, through a restricted Zenodo record (link added once it
+is up). The activations (over 80 GB) are
 not included either; they can be regenerated with the code.
+
+The request, template and refusal-pair lists carry a SHA-256 of each text; `scripts/fill_texts.py` fetches the
+texts from their public sources and checks them. Before release, the git history was rewritten to replace my real
+name and email with the pseudonym, to remove the files that held those texts (and pilot answer samples) from every
+commit, and to make a few small privacy and wording changes; dates are unchanged (details in the README).
 
 The key directions are public because they work only on models whose weights are open, and on those models a
 stronger method is already public: removing the refusal direction at every layer (Arditi et al. 2024). In the pilot
@@ -239,4 +241,4 @@ and the preregistration), did all the hand labels and coherence marks, and went 
 ## Cite
 
 puddledepth (2026). *Can one model's "key" for misbehavior unlock another model? A preregistered test on
-Llama-3.1-8B and OLMo-3-7B.* <Zenodo DOI>
+Llama-3.1-8B and OLMo-3-7B.* https://github.com/puddledepth/misbehavior-key-transfer
