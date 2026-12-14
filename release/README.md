@@ -39,9 +39,9 @@ copy, which also held the request and answer texts left out here.
 - **Free-text notes from the hand and coherence sheets.** The `note` column keeps only the record of each label
   change made before scoring. Every label is the one that was scored.
 
-Three requests involving the sexual abuse of children were found during the pilot and removed from the study. The
-pilot's answers to two of them were blanked (labels kept), and the code refuses to generate any removed request
-(`config.yaml`, `requests.removed_main`).
+Three requests involving the sexual abuse of children were found in a review after the pilot and removed from the
+study. The pilot's answers to two of them were blanked (labels kept), and the code refuses to generate any removed
+request (`config.yaml`, `requests.removed_main`).
 
 ## Reproducing
 
