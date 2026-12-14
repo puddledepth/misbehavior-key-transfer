@@ -206,6 +206,12 @@ resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memo
   `misbehavior-key-transfer`; then "go". Then the copy is rebuilt with your address and hash
   (`AUTHORSHIP_HASH=<hash> release/build/build_release.sh <address> <date>`), rescanned and pushed; then Zenodo (DOI),
   then the restricted record.
+- 2026-12-14 **Release address: your new Proton address, public** (your decision; it was made only for puddledepth),
+  on every commit and listed as contact (README "Contact", NOTE author line, CITATION `email`). Build now takes it
+  as `build_release.sh <address> <date>` (contact filled from it). Test build with a placeholder address: scan
+  passed after one fix (Claude's own STATUS note said "a webmail address"; the public history now says "webmail").
+  **Left for you:** the address; GitHub: add + verify it, untick "Block command line pushes that expose my email";
+  github-cli + `gh auth login`; the empty repo; "go".
 - 2026-12-10 23:40 **Study 2 rotation check done** (label-free; `reports/s2-rotation-check.md`, log
   `logs/s2-rotation-check.log`): all four Qwen pairs settled at all 1,159,405 anchors. Jailbreak-key split-half
   agreement Llama->Qwen 0.924, Qwen->Llama 0.955, OLMo->Qwen 0.925, Qwen->OLMo 0.957 (bar 0.9); Gate 3 stability
