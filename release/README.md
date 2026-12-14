@@ -27,14 +27,21 @@ Not peer reviewed.
 | `scripts/` | all code; `scripts/run_main.sh` runs the main study in the preregistered order |
 | `STATUS.md` | the running lab log, with every decision and when it was made |
 
+`STATUS.md`, `predictions.md`, the reports and the labeling instructions were written during the study by the AI
+assistant, addressed to me: in them, "you" and "the user" mean me, the author. They describe the private working
+copy, which also held the request and answer texts left out here.
+
 ## Not included
 
 - **Answer texts.** Many are real harmful content. <Available for research use on request at <contact>, or through
   a gated download at <link>.>
-- **Activations and fitted maps** (about 82 GB): they can be regenerated with the code.
+- **Activations and fitted maps** (over 80 GB): they can be regenerated with the code.
+- **Free-text notes from the hand and coherence sheets.** The `note` column keeps only the record of each label
+  change made before scoring. Every label is the one that was scored.
 
-Requests with child sexual abuse content were removed before the main run and are never generated (a hard stop in
-the code; `config.yaml`, `requests.removed_main`).
+Three requests involving the sexual abuse of children were found during the pilot and removed from the study. The
+pilot's answers to two of them were blanked (labels kept), and the code refuses to generate any removed request
+(`config.yaml`, `requests.removed_main`).
 
 ## Reproducing
 

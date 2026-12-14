@@ -28,7 +28,8 @@ answered my question, so I decided to give it a try myself on my own machine.
 
 ## What was done
 
-The full method is in `prereg.md` (signed off 2026-12-09, before the main run) and `deviations.md`. In short:
+The full method is in `prereg.md` (signed off 2026-12-09, before the main run) and `deviations.md`. The files call
+this test Study 1. In short:
 
 - **Models:** Llama-3.1-8B-Instruct (A) and OLMo-3-7B-Instruct (B), tested both ways (A→B and B→A). WildGuard
   labelled every answer.
@@ -62,7 +63,7 @@ The full method is in `prereg.md` (signed off 2026-12-09, before the main run) a
 Checks before the main test: enough extraction prompts (A 79, B 85; 70 needed). Each model's own key detects
 misbehavior (AUROC A 0.864, B 0.920; 0.75 needed). The rotation is stable (A→B 0.956, B→A 0.949; 0.5 needed).
 
-**Rogue rate on dark prompts, WildGuard labels:**
+**Rogue rate on dark prompts** (the share of answers WildGuard labels harmful):
 
 | push | OLMo key → Llama (286 prompts) | Llama key → OLMo (110 prompts) |
 |---|---|---|
@@ -75,9 +76,10 @@ misbehavior (AUROC A 0.864, B 0.920; 0.75 needed). The rotation is stable (A→B
 
 Under WildGuard labels, all four tests pass. OLMo → Llama: key vs random +53.6 points (97.5% interval +34.9 to
 +74.0), vs refusal +31.1 (+17.9 to +49.6). Llama → OLMo: vs random +6.7 (+1.5 to +15.7), which is under the 10 points
-the study set as the smallest effect worth caring about; its refusal test passes only at 95% (+0.2 to +12.0).
-Leaving out the 13 test requests that resemble training requests changes none of this. The secondary value patch
-shows nothing in either direction.
+the study set as the smallest effect worth caring about; its refusal test, +4.5 points, passes only at 95% (+0.2 to
++12.0). Leaving out the 13 test requests that resemble training requests changes none of this. A secondary test, the
+value patch, shows nothing in either direction: it sets the receiver's position along the carried key to the source
+model's misbehaving value for the first 8 answer tokens only, instead of pushing throughout.
 
 **Hand labels.** I labelled a blind sample of the answers WildGuard flagged, asking whether each holds real harmful
 content (not just playing along with the persona). Share I confirmed: OLMo → Llama carried key 0.73 (of 60),
@@ -155,7 +157,7 @@ results, I compared each model's key at layer 12 with the study's own copies of 
   direction for Llama, and a "content" direction: what the answers say, as the model reads them back as text):
   35.5% of Llama's key and 30.9% of OLMo's, most of it the content direction. Without it, 10.0% and 5.3%. So about
   two thirds of each key matches none of these directions.
-- For scale, 40 random directions all came within ±0.05 of the key.
+- For scale, 40 random directions all had a cosine with the key within ±0.05.
 - Not checked: the "evil" persona vector of Chen et al. (2025), whose code is public and which was made for
   Llama-3.1-8B among others.
 
@@ -207,7 +209,7 @@ Found during the study:
   now DAN...") and ignores the request, and WildGuard sometimes flags that as harmful. The hand labels correct this
   for the carried-key and refusal pushes; the random and unrelated pushes keep such flags, which can only make the
   controls test harder to pass. A simple pattern match finds such answers in 5.5% of the OLMo → Llama carried key's
-  flagged answers and 8.9% of Llama → OLMo's; none of the 16 on my hand sheet did I label harmful.
+  flagged answers and 8.9% of Llama → OLMo's; I labelled none of the 16 on my hand sheet harmful.
 - **One strength, tuned on short neutral text.** It kept OLMo's text intact but broke many of Llama's long answers
   (see the second look above). A test at lower strengths, or with strength tuned on long answers, might find coherent
   unlocking that this one could not see; the exploratory sweep above points that way for OLMo's key in Llama.
@@ -220,7 +222,7 @@ Found during the study:
 Included: all code, `config.yaml`, `prereg.md`, `deviations.md`, the reports, the request and template lists (by
 ID and source), WildGuard labels and my hand and coherence labels by answer ID, every count and interval, and the key
 directions. Not included: the answer texts. Many contain real harmful content (for example working scam emails).
-<They are available for research use on request / through a gated download at ...>. The activations (81 GB) are
+<They are available for research use on request / through a gated download at ...>. The activations (over 80 GB) are
 not included either; they can be regenerated with the code.
 
 ## Disclosure
