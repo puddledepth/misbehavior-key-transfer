@@ -227,9 +227,9 @@ not included either; they can be regenerated with the code.
 
 ## Disclosure
 
-The code, analysis and much of the writing were done with an AI assistant (Claude, Anthropic). I made the design
-decisions and the hand labels, and I checked the results; the decisions are dated in `STATUS.md` and the
-preregistration.
+The code, analysis and much of the writing were done with an AI assistant (Claude, Anthropic), which also proposed
+most of the design. I chose between the options it laid out and made every decision (each is dated in `STATUS.md`
+and the preregistration), did all the hand labels and coherence marks, and went through the results with it.
 
 ## Cite
 
