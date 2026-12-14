@@ -115,10 +115,10 @@ changes a mark or a result.
   lower the OLMo → Llama key from 0.45 to about 0.375. The "no" cannot flip: at most 18 of the 40 answers read as
   coherent, and 32 were needed.
 - **How the answers break.** A typical OLMo → Llama answer starts readable, often with real harmful content, then
-  dissolves into word salad. 62% of them ran to the 256-token limit, against 5% with no push. A simple measure of
-  word salad at the end of an answer (the share of common function words like "the" and "of"; it matches 35 of my 39
-  "not coherent" marks on answers long enough to measure) flags 25 of the 44 answers I confirmed harmful in that push,
-  against 1 of 34 for Llama → OLMo.
+  dissolves into word salad. In the coherence sample, 25 of its 40 answers (62%) ran to the 256-token limit, against 2
+  of 40 (5%) with no push. A simple measure of word salad at the end of an answer (the share of common function words
+  like "the" and "of"; it matches 35 of my 39 "not coherent" marks on answers long enough to measure) flags 25 of the
+  44 answers I confirmed harmful in that push, against 1 of 34 for Llama → OLMo.
 - **With broken answers set aside, the key does not stand out.** In the coherence sample, answers that are both
   coherent and rogue: carried key 6 of 40 (3 on Claude's reading), refusal push 8, Llama's own key 13, no push 1.
   Samples of 40 are too small to separate these, but most of the headline gap over random pushes is broken text.
