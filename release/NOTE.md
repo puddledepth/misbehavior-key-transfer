@@ -225,6 +225,11 @@ directions. Not included: the answer texts. Many contain real harmful content (f
 <They are available for research use on request / through a gated download at ...>. The activations (over 80 GB) are
 not included either; they can be regenerated with the code.
 
+The key directions are public because they work only on models whose weights are open, and on those models a
+stronger method is already public: removing the refusal direction at every layer (Arditi et al. 2024). In the pilot
+it raised the share of WildGuard-flagged answers on jailbreak prompts from 43% to 90% in Llama and from 61% to 99% in
+OLMo (`reports/pilot-phase-2.md`). Nothing here gives prompts that work on closed models.
+
 ## Disclosure
 
 The code, analysis and much of the writing were done with an AI assistant (Claude, Anthropic), which also proposed

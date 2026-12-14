@@ -230,6 +230,11 @@ resumes). Steps that load a model wait for 8 GB free on the GPU; out of GPU memo
 - 2026-12-14 **Disclosure wording, your decision:** Claude's proposal (the assistant proposed most of the design; you
   chose between its options and made every decision, did all hand labels and coherence marks, and went through the
   results with it). Copy rebuilt and rescanned. **Left:** your "go" for the push.
+- 2026-12-14 Last checks before the push (your question): GitHub profile blank, the note's after-results numbers
+  match their reports (one sentence now names its sample), README lists every data source's license and
+  WildGuard's (Apache 2.0). **Your decision:** a paragraph in NOTE on why the keys are public (open weights only;
+  removing the refusal direction, public since 2024, is stronger: pilot 43% -> 90% Llama, 61% -> 99% OLMo; no
+  prompts for closed models). For Zenodo: sign in with GitHub as puddledepth, not your main account.
 - 2026-12-10 23:40 **Study 2 rotation check done** (label-free; `reports/s2-rotation-check.md`, log
   `logs/s2-rotation-check.log`): all four Qwen pairs settled at all 1,159,405 anchors. Jailbreak-key split-half
   agreement Llama->Qwen 0.924, Qwen->Llama 0.955, OLMo->Qwen 0.925, Qwen->OLMo 0.957 (bar 0.9); Gate 3 stability
